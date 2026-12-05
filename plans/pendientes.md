@@ -79,8 +79,8 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 
 | PR | Estado |
 | --- | --- |
-| PR-01 | bloqueado (código en 8ed6d63; faltan criterios de dispositivo) |
-| PR-02 | pendiente |
+| PR-01 | hecho (8ed6d63) — criterios de dispositivo diferidos, ver Bloqueos |
+| PR-02 | hecho (e0b99ee) |
 | PR-03 | pendiente |
 | PR-04 | pendiente |
 | PR-05 | pendiente |
