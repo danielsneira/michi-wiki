@@ -87,7 +87,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-06 | hecho (fcdbacf) |
 | PR-07 | hecho (78fb9ae) |
 | PR-08 | hecho (5173b29) |
-| PR-09 | pendiente |
+| PR-09 | hecho (fd34e38) |
 | PR-10 | pendiente |
 | PR-11 | pendiente |
 | PR-12 | pendiente |
