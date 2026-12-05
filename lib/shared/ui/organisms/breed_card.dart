@@ -1,0 +1,132 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/app_strings.dart';
+import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/theme/app_colors.dart';
+import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/core/theme/app_typography.dart';
+import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
+import 'package:michi_wiki/shared/ui/network_image_factory.dart';
+
+/// The breed card: header with the name and `Más...`, the photo, then the
+/// origin and intelligence columns.
+///
+/// Everything arrives by constructor — the card reads no provider, so it mounts
+/// without a `ProviderScope`.
+class BreedCard extends StatelessWidget {
+  const BreedCard({
+    required this.breed,
+    required this.imageFactory,
+    required this.onOpen,
+    required this.onMore,
+    super.key,
+  });
+
+  /// The breed rendered by this card.
+  final Breed breed;
+
+  /// Injected image factory, propagated to the photo atom.
+  final NetworkImageFactory imageFactory;
+
+  /// Called when the card itself is tapped.
+  final void Function(Breed breed) onOpen;
+
+  /// Called when the `Más...` action is tapped.
+  final void Function(Breed breed) onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors =
+        Theme.of(context).extension<AppColorsExtension>() ??
+        AppColorsExtension.light;
+    final spacing =
+        Theme.of(context).extension<AppSpacingExtension>() ??
+        AppSpacingExtension.standard;
+    final typography =
+        Theme.of(context).extension<AppTypographyExtension>() ??
+        AppTypographyExtension.standard();
+
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(spacing.radiusMedium),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onOpen(breed),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStatePropertyAll(colors.surfaceContainerHighest),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                spacing.space16,
+                spacing.space16,
+                spacing.space8,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      breed.name,
+                      style: typography.title.copyWith(color: colors.onSurface),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => onMore(breed),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.onSurfaceVariant,
+                      minimumSize: const Size(0, AppSpacing.touchTargetMin),
+                      padding: EdgeInsets.symmetric(horizontal: spacing.space8),
+                      textStyle: typography.action,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          spacing.radiusSmall,
+                        ),
+                      ),
+                    ),
+                    child: const Text(AppStrings.moreActionLabel),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: spacing.space8),
+            AspectRatio(
+              aspectRatio: AppSpacing.cardPhotoAspect,
+              child: AppNetworkImage(
+                imageUrl: breed.imageUrl,
+                imageFactory: imageFactory,
+              ),
+            ),
+            SizedBox(height: spacing.space16),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: spacing.space16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: InfoRow(
+                      label: AppStrings.originLabel,
+                      value: breed.origin,
+                    ),
+                  ),
+                  SizedBox(width: spacing.space16),
+                  Expanded(
+                    child: InfoRow(
+                      label: AppStrings.intelligenceLabel,
+                      value: breed.intelligence?.toString(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: spacing.space16),
+          ],
+        ),
+      ),
+    );
+  }
+}
