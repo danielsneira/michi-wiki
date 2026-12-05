@@ -9,6 +9,7 @@ abstract final class AppStrings {
   static const String adaptabilityLabel = 'Adaptabilidad';
   static const String lifeSpanLabel = 'Tiempo de vida';
   static const String searchHint = 'Buscar por raza';
+  static const String clearSearchLabel = 'Limpiar búsqueda';
   static const String retryActionLabel = 'Reintentar';
   static const String backActionLabel = 'Volver';
   static const String emptyValue = '—';

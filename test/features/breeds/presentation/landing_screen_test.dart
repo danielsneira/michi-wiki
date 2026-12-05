@@ -1,0 +1,479 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/app_strings.dart';
+import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
+import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/navigation/app_router.dart';
+import 'package:michi_wiki/core/navigation/app_routes.dart';
+import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
+import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
+import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_field.dart';
+import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/network_image_factory.dart';
+import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
+
+import '../../../fakes/fake_breeds_repository.dart';
+import '../../../helpers/ui_test_helpers.dart';
+
+/// The landing filters 250 ms after the last keystroke.
+const Duration _debounce = Duration(milliseconds: 250);
+const Duration _afterDebounce = Duration(milliseconds: 251);
+
+Breed _breed(
+  int index, {
+  String? name,
+  String? origin = 'Egypt',
+  int? intelligence,
+  String? imageUrl = 'https://example.test/cat.jpg',
+}) {
+  final label = index.toString().padLeft(2, '0');
+  return Breed(
+    id: 'breed-$label',
+    name: name ?? 'Breed $label',
+    description: 'Description $label',
+    temperament: 'Temperament $label',
+    lifeSpan: '12-15',
+    origin: origin,
+    intelligence: intelligence,
+    imageUrl: imageUrl,
+  );
+}
+
+/// Three breeds whose names exercise the name-only, case-insensitive filter.
+final List<Breed> _threeBreeds = [
+  _breed(1, name: 'Persian', origin: 'Iran'),
+  _breed(2, name: 'Siamese', origin: 'Thailand'),
+  _breed(3, name: 'Sphynx', origin: 'Egypt'),
+];
+
+/// Completes only when the test says so: the loading state stays observable.
+final class _PendingRepository implements IBreedsRepository {
+  _PendingRepository(this.breeds);
+
+  final List<Breed> breeds;
+  final Completer<List<Breed>> completer = Completer<List<Breed>>();
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() {
+    fetchCalls++;
+    return completer.future;
+  }
+}
+
+/// Fails until [failure] is cleared, which is exactly what a retry needs.
+final class _RetryRepository implements IBreedsRepository {
+  _RetryRepository(this.breeds);
+
+  final List<Breed> breeds;
+  AppException? failure = const NetworkException();
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() async {
+    fetchCalls++;
+    final error = failure;
+    if (error != null) throw error;
+    return breeds;
+  }
+}
+
+/// Mounts the real router and theme over a scope the test owns.
+Future<GoRouter> _pumpLanding(
+  WidgetTester tester, {
+  required IBreedsRepository repository,
+  Size size = const Size(1200, 900),
+  bool settle = true,
+}) async {
+  GoogleFonts.config.allowRuntimeFetching = false;
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+
+  final router = createAppRouter();
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        breedsRepositoryProvider.overrideWithValue(repository),
+        networkImageFactoryProvider.overrideWithValue(
+          FakeNetworkImageFactory().call,
+        ),
+      ],
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ),
+  );
+  router.go(AppRoutes.breeds);
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // Two frames: one resolves the navigation, one paints the landing.
+    await tester.pump();
+    await tester.pump();
+  }
+  return router;
+}
+
+/// Types [query] in the search field and waits out the debounce.
+Future<void> _search(WidgetTester tester, String query) async {
+  await tester.enterText(find.byKey(LandingSearchField.fieldKey), query);
+  await tester.pump(_afterDebounce);
+  await tester.pump();
+}
+
+List<String> _renderedNames(WidgetTester tester) => tester
+    .widgetList<BreedCard>(find.byType(BreedCard))
+    .map((card) => card.breed.name)
+    .toList();
+
+/// Cards sharing a top edge belong to the same grid row.
+void _expectColumns(WidgetTester tester, int expected) {
+  final cards = find.byType(BreedCard);
+  final perRow = <double, int>{};
+  for (var i = 0; i < cards.evaluate().length; i++) {
+    final top = tester.getTopLeft(cards.at(i)).dy.roundToDouble();
+    perRow[top] = (perRow[top] ?? 0) + 1;
+  }
+  expect(perRow.values.reduce(math.max), expected);
+}
+
+void _expectPhotoAspect(WidgetTester tester) {
+  final size = tester.getSize(find.byType(AppNetworkImage).first);
+  expect(size.width / size.height, closeTo(1.5, 0.01));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  group('list', () {
+    testWidgets('renders the repository breeds in their own order', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(400, 2400),
+      );
+
+      expect(find.byType(BreedCard), findsNWidgets(3));
+      expect(_renderedNames(tester), ['Persian', 'Siamese', 'Sphynx']);
+
+      final first = tester.getTopLeft(find.text('Persian')).dy;
+      final second = tester.getTopLeft(find.text('Siamese')).dy;
+      final third = tester.getTopLeft(find.text('Sphynx')).dy;
+      expect(first, lessThan(second));
+      expect(second, lessThan(third));
+    });
+
+    testWidgets('a card shows the name, Más... and the foot labels', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [_breed(1, name: 'Persian', intelligence: 3)],
+        ),
+      );
+
+      expect(find.text('Persian'), findsOneWidget);
+      expect(find.text(AppStrings.moreActionLabel), findsOneWidget);
+      expect(find.text(AppStrings.originLabel), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+    });
+
+    testWidgets('twenty breeds scroll down to the last card with no overflow', (
+      tester,
+    ) async {
+      final breeds = [for (var i = 1; i <= 20; i++) _breed(i)];
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: breeds),
+        size: const Size(400, 800),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.dragUntilVisible(
+        find.text('Breed 20'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Breed 20'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a breed without a photo shows the design system placeholder', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [_breed(1, name: 'Persian', imageUrl: null)],
+        ),
+      );
+
+      expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a breed without intelligence shows the em dash', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [_breed(1, name: 'Persian', intelligence: null)],
+        ),
+      );
+
+      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text(AppStrings.emptyValue), findsOneWidget);
+      expect(find.text('null'), findsNothing);
+    });
+
+    testWidgets(
+      'Más... opens the breed detail and going back does not refetch',
+      (tester) async {
+        final repository = FakeBreedsRepository(breeds: _threeBreeds);
+        final router = await _pumpLanding(tester, repository: repository);
+        expect(repository.fetchCalls, 1);
+
+        await tester.tap(find.text(AppStrings.moreActionLabel).first);
+        await tester.pumpAndSettle();
+
+        final detail = tester.widget<BreedDetailScreen>(
+          find.byType(BreedDetailScreen),
+        );
+        expect(detail.id, 'breed-01');
+        expect(find.byType(BreedCard), findsNothing);
+
+        router.pop();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BreedCard), findsNWidgets(3));
+        expect(repository.fetchCalls, 1);
+      },
+    );
+  });
+
+  group('search', () {
+    testWidgets('the header shows the placeholder and no clear button', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      expect(find.text(AppStrings.searchHint), findsOneWidget);
+      expect(find.byKey(LandingSearchField.clearButtonKey), findsNothing);
+    });
+
+    testWidgets('typing siam filters by name after the debounce', (
+      tester,
+    ) async {
+      final repository = FakeBreedsRepository(breeds: _threeBreeds);
+      await _pumpLanding(tester, repository: repository);
+
+      await _search(tester, 'siam');
+
+      expect(_renderedNames(tester), ['Siamese']);
+      expect(repository.fetchCalls, 1);
+    });
+
+    testWidgets('the filter does not care about case', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      await _search(tester, 'SIAM');
+
+      expect(_renderedNames(tester), ['Siamese']);
+    });
+
+    testWidgets('the filter waits for the debounce window', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      await tester.enterText(find.byKey(LandingSearchField.fieldKey), 'siam');
+      await tester.pump(_debounce - const Duration(milliseconds: 100));
+      expect(find.byType(BreedCard), findsNWidgets(3));
+
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(_renderedNames(tester), ['Siamese']);
+    });
+
+    testWidgets('a query that only matches a country returns no card', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      await _search(tester, 'egypt');
+
+      expect(find.byType(BreedCard), findsNothing);
+      expect(find.text(AppStrings.emptySearchMessage('egypt')), findsOneWidget);
+    });
+
+    testWidgets('zzz shows the quoted query and zero cards', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      await _search(tester, 'zzz');
+
+      expect(find.text('No se encontraron razas para "zzz"'), findsOneWidget);
+      expect(find.text(AppStrings.emptySearchHint), findsOneWidget);
+      expect(find.byType(BreedCard), findsNothing);
+    });
+
+    testWidgets('the clear button restores the full list', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+      );
+
+      await _search(tester, 'siam');
+      expect(find.byKey(LandingSearchField.clearButtonKey), findsOneWidget);
+
+      await tester.tap(find.byKey(LandingSearchField.clearButtonKey));
+      await tester.pump(_afterDebounce);
+      await tester.pump();
+
+      expect(find.byType(BreedCard), findsNWidgets(3));
+      expect(find.byKey(LandingSearchField.clearButtonKey), findsNothing);
+    });
+
+    testWidgets('typing never triggers a request', (tester) async {
+      final repository = FakeBreedsRepository(breeds: _threeBreeds);
+      await _pumpLanding(tester, repository: repository);
+
+      await _search(tester, 'siam');
+      await _search(tester, 'sph');
+      await _search(tester, 'zzz');
+
+      expect(repository.fetchCalls, 1);
+    });
+  });
+
+  group('layout', () {
+    testWidgets('one column below the compact breakpoint', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(400, 900),
+      );
+
+      _expectColumns(tester, 1);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('two columns between compact and medium', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(800, 900),
+      );
+
+      _expectColumns(tester, 2);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('three columns above the medium breakpoint', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(1200, 900),
+      );
+
+      _expectColumns(tester, 3);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the order survives every breakpoint', (tester) async {
+      for (final size in const [
+        Size(400, 900),
+        Size(800, 900),
+        Size(1200, 900),
+      ]) {
+        await _pumpLanding(
+          tester,
+          repository: FakeBreedsRepository(breeds: _threeBreeds),
+          size: size,
+        );
+
+        final names = _renderedNames(tester);
+        expect(
+          names,
+          _threeBreeds.take(names.length).map((breed) => breed.name).toList(),
+          reason: 'order changed at ${size.width} logical pixels',
+        );
+      }
+    });
+  });
+
+  group('states', () {
+    testWidgets('the loading indicator shows before the list resolves', (
+      tester,
+    ) async {
+      final repository = _PendingRepository(_threeBreeds);
+      await _pumpLanding(tester, repository: repository, settle: false);
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BreedCard), findsNothing);
+
+      repository.completer.complete(_threeBreeds);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(BreedCard), findsNWidgets(3));
+    });
+
+    testWidgets('a NetworkException shows its message and retries', (
+      tester,
+    ) async {
+      final repository = _RetryRepository(_threeBreeds);
+      await _pumpLanding(tester, repository: repository);
+
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+      expect(find.byType(BreedCard), findsNothing);
+      expect(repository.fetchCalls, 1);
+
+      repository.failure = null;
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BreedCard), findsNWidgets(3));
+      expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
+      expect(repository.fetchCalls, 2);
+    });
+  });
+}
