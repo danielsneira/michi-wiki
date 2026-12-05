@@ -1,0 +1,115 @@
+# Cola de implementación — Catbreeds (`michi_wiki`)
+
+## 1. Qué es esto y cómo se lee
+
+Este archivo es la cola: dice qué se hace a continuación y cuándo detenerse.
+La especificación es `AGENTS.md` más `plans/`; este archivo no la reemplaza, la referencia.
+
+## 2. Estado del repo
+
+`main` trae el scaffold de Flutter y el corpus de `plans/` (índice, arquitectura, contrato de la API, cobertura). No hay código de producto.
+La implementación se hace en la rama `feat/implementation`, creada desde `main`. La app sigue siendo el contador del template: **PR-01 lo elimina**.
+
+## 3. Entorno del server — restricciones duras
+
+Máquina de 2 cores, sin simulador, sin emulador y sin dispositivo conectado.
+
+| Permitido | Prohibido |
+| --- | --- |
+| `fvm install` (una vez) · `fvm flutter pub get` · `fvm flutter analyze` · `fvm dart format lib test` · `fvm flutter test` · `fvm flutter test --coverage` · `fvm dart run cover check --min-coverage 80 --exclude-generated` · el script de cobertura por ámbito `fvm dart run tool/coverage_scope_check.dart` (`plans/test_coverage.md`, Fase 3) | `flutter` sin `fvm` desde el PATH · `fvm flutter run` · `fvm flutter build` (apk, appbundle, ios) · Gradle · emulador · simulador · `fvm flutter devices` |
+
+- SDK: siempre `fvm flutter` / `fvm dart`; `.fvmrc` fija `3.50.2` y un `flutter` global es otra versión.
+- La key vive en `.env`, en la raíz, como `THECATAPIKEY`: nunca la imprimas, nunca la commitees, y pasala sólo con `--dart-define-from-file=.env` cuando un comando la pida. `.env` está en `.gitignore`.
+- Las dependencias se fijan en PR-01 con `fvm flutter pub add`, como manda su documento; ningún PR posterior toca `pubspec.yaml` salvo lo que ese PR enumere.
+- Todo criterio de aceptación que pida simulador, emulador, `fvm flutter run` o `fvm flutter build` **no es ejecutable acá**: va a `## Bloqueos` por §6 y ese PR no se marca `hecho`.
+
+## 4. La cola
+
+`Depende de` es estricto: no empieces un PR cuyas dependencias no estén `hecho`.
+
+### `plans/plan/01-pr-01-05.md`
+
+| PR | Documento que lo especifica | Depende de | Gate de salida |
+| --- | --- | --- | --- |
+| PR-01 | `01-pr-01-05.md` § PR-01 | — | § PR-01, *Acceptance criteria* |
+| PR-02 | `01-pr-01-05.md` § PR-02 | PR-01 | § PR-02, *Acceptance criteria* |
+| PR-03 | `01-pr-01-05.md` § PR-03 | PR-02 | § PR-03, *Acceptance criteria* |
+| PR-04 | `01-pr-01-05.md` § PR-04 | PR-03 | § PR-04, *Acceptance criteria* |
+| PR-05 | `01-pr-01-05.md` § PR-05 | PR-04 | § PR-05, *Acceptance criteria* |
+
+### `plans/plan/02-pr-06-12.md`
+
+| PR | Documento que lo especifica | Depende de | Gate de salida |
+| --- | --- | --- | --- |
+| PR-06 | `02-pr-06-12.md` § PR-06 | PR-02 | § PR-06, *Acceptance criteria* |
+| PR-07 | `02-pr-06-12.md` § PR-07 | PR-02 | § PR-07, *Acceptance criteria* |
+| PR-08 | `02-pr-06-12.md` § PR-08 | PR-05, PR-06, PR-07 | § PR-08, *Acceptance criteria* |
+| PR-09 | `02-pr-06-12.md` § PR-09 | PR-05, PR-06, PR-07 | § PR-09, *Acceptance criteria* |
+| PR-10 | `02-pr-06-12.md` § PR-10 | PR-08, PR-09 | § PR-10, *Acceptance criteria* |
+| PR-11 | `02-pr-06-12.md` § PR-11 | PR-10 | § PR-11, *Acceptance criteria* |
+| PR-12 | `02-pr-06-12.md` § PR-12 | PR-11 | § PR-12, *Acceptance criteria* |
+
+### `plans/plan/03-pr-13-14.md`
+
+| PR | Documento que lo especifica | Depende de | Gate de salida |
+| --- | --- | --- | --- |
+| PR-13 | `03-pr-13-14.md` § PR-13 | PR-01, PR-02 | § PR-13, *Acceptance criteria* |
+| PR-14 | `03-pr-13-14.md` § PR-14 | PR-01, PR-06 | § PR-14, *Acceptance criteria* |
+
+PR-06 y PR-07 son independientes entre sí; PR-13 sólo necesita PR-02. Esos tres son los únicos que se pueden tomar fuera del orden del índice.
+
+## 5. Ciclo de trabajo por PR — el bucle exacto
+
+1. Leé el documento del rango hasta el final (no sólo la sección del PR) y `AGENTS.md` antes de escribir.
+2. Implementá **sólo** los archivos que ese PR enumera. Nada fuera de esa lista.
+3. Corré sus comandos de verificación, con los permitidos de §3, y mirá la salida: sin criterio observado no hay PR.
+4. Commit con Conventional Commits, en inglés, con los tests y la doc de ese comportamiento en el mismo commit.
+5. `git push` de `feat/implementation`. Nunca a `main`. Nunca `git push --force`.
+6. Un PR por commit, salvo que el documento del PR diga otra cosa. Actualizá la tabla de §7 después del push.
+7. Si volvés a `main` por cualquier motivo, no mergees ni rebasees la rama: reportá y detenete.
+
+## 6. Protocolo de bloqueo
+
+Dos intentos máximo por criterio de aceptación que falla. Si sigue fallando: parás ese PR, agregás una entrada en `## Bloqueos` (PR id, criterio citado textual, comando exacto y salida observada, qué intentaste) y seguís con el próximo PR que no dependa de él.
+Nunca marques un PR `hecho` con un check en rojo. Nunca debilites un test para que pase.
+
+## 7. Tabla de estado
+
+El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<hash>)` / `bloqueado`.
+
+| PR | Estado |
+| --- | --- |
+| PR-01 | pendiente |
+| PR-02 | pendiente |
+| PR-03 | pendiente |
+| PR-04 | pendiente |
+| PR-05 | pendiente |
+| PR-06 | pendiente |
+| PR-07 | pendiente |
+| PR-08 | pendiente |
+| PR-09 | pendiente |
+| PR-10 | pendiente |
+| PR-11 | pendiente |
+| PR-12 | pendiente |
+| PR-13 | pendiente |
+| PR-14 | pendiente |
+
+## 8. Lo que el humano hace antes de empezar
+
+1. Pushear `main` al remoto.
+2. Clonar el repo en el server.
+3. `cp .env.example .env` y completar `THECATAPIKEY` en ese archivo local.
+4. Dejar credenciales de push (`deploy key` o token con escritura) para que el agente pueda pushear `feat/implementation`.
+
+## 9. Pendientes conocidos, no supuestos
+
+`test/fixtures/` no existe todavía y el agente no puede inventarlo. Los dos fixtures los crea la Fase 1 de `plans/test_coverage.md` con lo que fija `plans/api_reference.md`:
+
+- `test/fixtures/breeds.json`: copia **sin editar** de los 107 registros reales, tomada una sola vez contra la API viva.
+- `test/fixtures/breeds_full_schema.json`: muestra de 3 razas con el full breed schema poblado (`plans/api_reference.md` §9).
+
+Si cualquiera de los dos falta cuando el PR que los consume los necesita (§ PR-03 de `01-pr-01-05.md`), eso **es** un bloqueo: entrada en `## Bloqueos`. No inventes razas ni achiques el fixture en silencio.
+
+## 10. Bloqueos
+
+Sin entradas al inicio. Una entrada por PR bloqueado, con el formato de §6.

@@ -2,6 +2,8 @@
 
 Instructions for any AI coding agent working in this repository: Claude Code, Pi, Cursor, Copilot, or anything else. Read this file and the code; nothing here depends on external context. If a rule here conflicts with a suggestion you would normally make, this file wins.
 
+The execution queue for the fourteen PRs lives in `plans/pendientes.md`: it says what to do next and when to stop, and this file plus `plans/` remain the specification.
+
 ## What this project is
 
 `michi_wiki` (product name: **Catbreeds**) is a Flutter mobile app for iOS and Android. It consumes `GET https://api.thecatapi.com/v1/breeds` from TheCatAPI and shows the 107 cat breeds the API returns as photo cards with a name search. Tapping a card opens a detail screen with a fixed photo and scrollable breed data.
