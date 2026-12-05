@@ -68,13 +68,25 @@ class BreedCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      breed.name,
-                      style: typography.title.copyWith(color: colors.onSurface),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    // One node for the name, marked as the card's heading: the
+                    // screen reader reads the breed, not a word at a time.
+                    child: Semantics(
+                      container: true,
+                      header: true,
+                      label: breed.name,
+                      excludeSemantics: true,
+                      child: Text(
+                        breed.name,
+                        style: typography.title.copyWith(
+                          color: colors.onSurface,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
+                  // The text button already exposes the button role and the
+                  // `Más...` label; it is never merged into the card's node.
                   TextButton(
                     onPressed: () => onMore(breed),
                     style: TextButton.styleFrom(

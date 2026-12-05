@@ -31,6 +31,25 @@ void main() {
     expect(logo.fit, BoxFit.contain);
   });
 
+  testWidgets('the screen reader reads Catbreeds and skips the illustration', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+
+    await pumpMichiWikiApp(tester);
+
+    expect(find.bySemanticsLabel(AppStrings.appTitle), findsOneWidget);
+    expect(
+      tester
+          .widget<Image>(find.byKey(const Key('splash-logo')))
+          .excludeFromSemantics,
+      isTrue,
+      reason: 'the illustration is decorative: it adds no label to read',
+    );
+
+    semantics.dispose();
+  });
+
   testWidgets('the splash stays until the duration elapses, then lands', (
     tester,
   ) async {

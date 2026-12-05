@@ -31,6 +31,9 @@ AppTypographyExtension _typographyOf(BuildContext context) =>
 /// The platform's top app bar: [CupertinoNavigationBar] on iOS, [AppBar] on
 /// Android. Both branches show the same title, in the same style, and the same
 /// back action.
+///
+/// The title is a heading for the screen reader, so the bar announces the
+/// screen the user just entered as a single node.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     required this.title,
@@ -53,16 +56,23 @@ class AppTopBar extends StatelessWidget {
     final colors = _colorsOf(context);
     final back = onBack;
     final style = titleStyle;
+    final heading = Semantics(
+      container: true,
+      header: true,
+      label: title,
+      excludeSemantics: true,
+      child: Text(
+        title,
+        style: style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
 
     if (isCupertino(context)) {
       return CupertinoNavigationBar(
         backgroundColor: colors.surfaceContainer,
-        middle: Text(
-          title,
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        middle: heading,
         // The bar's own back chevron: no hand-drawn control. The action stays
         // the caller's, so a deep-linked page still offers a way back.
         leading: back == null
@@ -76,7 +86,7 @@ class AppTopBar extends StatelessWidget {
 
     return AppBar(
       backgroundColor: colors.surfaceContainer,
-      title: Text(title, style: style),
+      title: heading,
       // The same `BackButton` the AppBar implies on its own, passed explicitly
       // so a deep-linked page, whose route cannot pop, keeps a way back.
       leading: back == null ? null : BackButton(onPressed: back),
@@ -267,33 +277,56 @@ class AppRefreshControl extends StatelessWidget {
 /// The platform's alert for a failure: [CupertinoAlertDialog] on iOS,
 /// [AlertDialog] on Android.
 ///
-/// Both branches render the same message and the same `Reintentar` action, so
-/// a failure reads the same on both platforms and only the chrome changes.
+/// Both branches render the same message, the same `Reintentar` action and the
+/// same disabled state, so a failure reads the same on both platforms and only
+/// the chrome changes. The message is a live region: it is announced when the
+/// counter behind it changes.
 class AppErrorDialog extends StatelessWidget {
   const AppErrorDialog({
     required this.message,
     required this.onRetry,
+    this.retryEnabled = true,
+    this.onBack,
     super.key,
   });
 
   /// Copy of the failure, resolved by the caller from the exception type.
   final String message;
 
-  /// Invoked once per tap on `Reintentar`.
+  /// Invoked once per tap on `Reintentar`, and only while it is enabled.
   final VoidCallback onRetry;
+
+  /// Whether `Reintentar` is tappable. A rate limit penalty disables it while
+  /// the visible counter is still above zero.
+  final bool retryEnabled;
+
+  /// Optional secondary action, drawn before the retry: the detail offers a
+  /// way back out of a failure.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
     final colors = _colorsOf(context);
     final typography = _typographyOf(context);
     final style = typography.body.copyWith(color: colors.onSurface);
+    final back = onBack;
+    final body = Semantics(
+      liveRegion: true,
+      child: Text(message, style: style),
+    );
 
     if (isCupertino(context)) {
       return CupertinoAlertDialog(
-        content: Text(message, style: style),
+        content: body,
         actions: [
+          if (back != null)
+            CupertinoDialogAction(
+              onPressed: back,
+              child: const Text(AppStrings.backActionLabel),
+            ),
           CupertinoDialogAction(
-            onPressed: onRetry,
+            onPressed: retryEnabled ? onRetry : null,
+            isDefaultAction: retryEnabled,
             child: const Text(AppStrings.retryActionLabel),
           ),
         ],
@@ -302,10 +335,15 @@ class AppErrorDialog extends StatelessWidget {
 
     return AlertDialog(
       backgroundColor: colors.surface,
-      content: Text(message, style: style),
+      content: body,
       actions: [
+        if (back != null)
+          TextButton(
+            onPressed: back,
+            child: const Text(AppStrings.backActionLabel),
+          ),
         TextButton(
-          onPressed: onRetry,
+          onPressed: retryEnabled ? onRetry : null,
           child: const Text(AppStrings.retryActionLabel),
         ),
       ],

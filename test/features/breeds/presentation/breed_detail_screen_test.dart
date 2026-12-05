@@ -15,6 +15,7 @@ import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart'
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
+import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
@@ -75,6 +76,23 @@ final class _PendingRepository implements IBreedsRepository {
   Future<List<Breed>> fetchBreeds() {
     fetchCalls++;
     return completer.future;
+  }
+}
+
+/// Fails until [failure] is cleared, which is exactly what a retry needs.
+final class _RetryRepository implements IBreedsRepository {
+  _RetryRepository(this.breeds);
+
+  final List<Breed> breeds;
+  AppException? failure = const NetworkException();
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() async {
+    fetchCalls++;
+    final error = failure;
+    if (error != null) throw error;
+    return breeds;
   }
 }
 
@@ -472,24 +490,70 @@ void main() {
       expect(repository.fetchCalls, 1);
     });
 
-    testWidgets('a failed load shows the error view and retries the list', (
-      tester,
-    ) async {
-      final repository = FakeBreedsRepository(
-        breeds: [_siamese()],
-        error: const NetworkException(),
-      );
+    testWidgets('a failed load shows the error view, offers a way back and '
+        'retries the list', (tester) async {
+      final repository = _RetryRepository([_siamese()]);
       await _pumpDetail(tester, repository: repository);
       await tester.pumpAndSettle();
 
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+      expect(find.text(AppStrings.backActionLabel), findsOneWidget);
       expect(repository.fetchCalls, 1);
 
+      repository.failure = null;
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
       expect(repository.fetchCalls, 2);
+      expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
+      expect(find.text('Siamese'), findsNWidgets(2));
+    });
+  });
+
+  group('accessibility', () {
+    testWidgets('the bar announces the breed name as a heading', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: find.byType(AppTopBar),
+            matching: find.text('Siamese'),
+          ),
+        ),
+        isSemantics(label: 'Siamese', isHeader: true),
+      );
+
+      semantics.dispose();
+    });
+
+    testWidgets('the photo carries a descriptive label', (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(find.byType(AppNetworkImage)),
+        isSemantics(
+          label: AppStrings.photoSemanticsLabel('Siamese'),
+          isImage: true,
+        ),
+      );
+
+      semantics.dispose();
     });
   });
 }

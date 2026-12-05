@@ -61,6 +61,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 key: _logoKey,
                 width: _logoWidth,
                 fit: BoxFit.contain,
+                // Decorative: the screen reader reads the product name above,
+                // not an asset path.
+                excludeFromSemantics: true,
               ),
             ],
           ),

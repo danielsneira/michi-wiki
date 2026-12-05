@@ -37,7 +37,9 @@ class BreedDetailScreen extends ConsumerWidget {
       // A retry must show the indicator again instead of the stale error.
       skipLoadingOnRefresh: false,
       loading: () => _stateShell(const AppLoadingIndicator()),
-      error: (error, stackTrace) => _stateShell(BreedsErrorState(error: error)),
+      error: (error, stackTrace) => _stateShell(
+        BreedsErrorState(error: error, onBack: () => _goBack(context)),
+      ),
       data: (breeds) {
         final breed = _findById(breeds);
         if (breed == null) {
@@ -134,9 +136,16 @@ class _DetailLayout extends StatelessWidget {
                 SizedBox(
                   height: photoHeight,
                   width: double.infinity,
-                  child: AppNetworkImage(
-                    imageUrl: breed.imageUrl,
-                    imageFactory: imageFactory,
+                  // The photo is informative, not decorative: the label names
+                  // the breed the reader is looking at.
+                  child: Semantics(
+                    container: true,
+                    image: true,
+                    label: AppStrings.photoSemanticsLabel(breed.name),
+                    child: AppNetworkImage(
+                      imageUrl: breed.imageUrl,
+                      imageFactory: imageFactory,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -178,7 +187,15 @@ class _NotFoundView extends StatelessWidget {
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(AppStrings.notFoundMessage, textAlign: TextAlign.center),
+          // Announced when it appears; the action stays its own node so the
+          // reader can focus `Volver` on its own.
+          Semantics(
+            liveRegion: true,
+            child: const Text(
+              AppStrings.notFoundMessage,
+              textAlign: TextAlign.center,
+            ),
+          ),
           SizedBox(height: spacing.space8),
           TextButton(
             onPressed: onBack,

@@ -87,6 +87,23 @@ final class _RetryRepository implements IBreedsRepository {
   }
 }
 
+/// Answers the first call at once and keeps every later one in flight, so the
+/// loading state stays observable while the list is still on screen.
+final class _SlowSecondFetchRepository implements IBreedsRepository {
+  _SlowSecondFetchRepository(this.breeds);
+
+  final List<Breed> breeds;
+  final Completer<List<Breed>> pending = Completer<List<Breed>>();
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() {
+    fetchCalls++;
+    if (fetchCalls == 1) return Future<List<Breed>>.syncValue(breeds);
+    return pending.future;
+  }
+}
+
 /// Mounts the real router and theme over a scope the test owns.
 Future<GoRouter> _pumpLanding(
   WidgetTester tester, {
@@ -345,6 +362,9 @@ void main() {
       expect(find.text('No se encontraron razas para "zzz"'), findsOneWidget);
       expect(find.text(AppStrings.emptySearchHint), findsOneWidget);
       expect(find.byType(BreedCard), findsNothing);
+      // Zero results is not a failure: there is nothing to retry.
+      expect(find.text(AppStrings.retryActionLabel), findsNothing);
+      expect(find.byType(TextButton), findsNothing);
     });
 
     testWidgets('the clear button restores the full list', (tester) async {
@@ -474,6 +494,38 @@ void main() {
       expect(find.byType(BreedCard), findsNWidgets(3));
       expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
       expect(repository.fetchCalls, 2);
+    });
+
+    testWidgets('a refresh that lands while the request is in flight spends '
+        'no second request', (tester) async {
+      final repository = _SlowSecondFetchRepository(_threeBreeds);
+      // Three columns: the whole fixture list fits on screen, so the card count
+      // below is not a viewport artefact.
+      await _pumpLanding(tester, repository: repository);
+      expect(repository.fetchCalls, 1);
+
+      // The pull gesture fires this very action, taken from the grid while it
+      // is still mounted.
+      final refresh = tester
+          .widget<BreedGrid>(find.byType(BreedGrid))
+          .onRefresh;
+
+      unawaited(refresh());
+      await tester.pump();
+
+      expect(repository.fetchCalls, 2);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      // The free plan allows 10 requests per minute: a second pull while the
+      // first one is still running must not spend another one.
+      await refresh();
+      expect(repository.fetchCalls, 2);
+
+      repository.pending.complete(_threeBreeds);
+      await tester.pumpAndSettle();
+
+      expect(repository.fetchCalls, 2);
+      expect(find.byType(BreedCard), findsNWidgets(3));
     });
   });
 }

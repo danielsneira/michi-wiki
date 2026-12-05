@@ -63,7 +63,12 @@ class LandingScreen extends ConsumerWidget {
   /// The pull gesture: the same action on both platform branches. The gesture
   /// waits for the reload, and a failure is rendered by the error state instead
   /// of escaping from the refresh callback.
+  ///
+  /// A pull that lands while a request is already in flight is ignored: the
+  /// free plan answers `429` after 10 requests per minute, so the gesture must
+  /// never spend a second one.
   Future<void> _refresh(WidgetRef ref) async {
+    if (ref.read(breedsNotifierProvider).isLoading) return;
     ref.invalidate(breedsNotifierProvider);
     await ref
         .read(breedsNotifierProvider.future)

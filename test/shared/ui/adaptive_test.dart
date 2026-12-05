@@ -365,5 +365,54 @@ void main() {
 
       expect(retries, 1);
     });
+
+    testWidgets('a disabled action does nothing on either platform', (
+      tester,
+    ) async {
+      var retries = 0;
+
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        await pumpSharedUi(
+          tester,
+          AppErrorDialog(
+            message: AppStrings.rateLimitMessage(42),
+            onRetry: () => retries++,
+            retryEnabled: false,
+          ),
+          platform: platform,
+        );
+
+        expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+
+        await tester.tap(find.text(AppStrings.retryActionLabel));
+        await tester.pumpAndSettle();
+
+        expect(retries, 0, reason: 'the action is disabled on $platform');
+      }
+    });
+
+    testWidgets('the dialog offers a back action when the caller passes one', (
+      tester,
+    ) async {
+      var backs = 0;
+      await pumpSharedUi(
+        tester,
+        AppErrorDialog(
+          message: AppStrings.errorNetworkMessage,
+          onRetry: () {},
+          onBack: () => backs++,
+        ),
+      );
+
+      expect(find.text(AppStrings.backActionLabel), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.backActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(backs, 1);
+    });
   });
 }

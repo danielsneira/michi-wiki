@@ -29,6 +29,9 @@ abstract final class AppStrings {
   static String emptySearchMessage(String query) =>
       'No se encontraron razas para "$query"';
 
+  /// Screen reader label of the breed photo in the detail.
+  static String photoSemanticsLabel(String name) => 'Foto de la raza $name';
+
   static String rateLimitMessage(int seconds) =>
       'Demasiadas solicitudes. Probá de nuevo en $seconds s.';
 }

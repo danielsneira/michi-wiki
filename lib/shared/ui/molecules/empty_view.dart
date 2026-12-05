@@ -7,6 +7,10 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 ///
 /// The landing uses it for a search with no matches, passing the message
 /// built from `AppStrings.emptySearchMessage`.
+///
+/// The whole state is one live region: a screen reader announces the new
+/// message each time the query changes, instead of leaving the user without
+/// feedback. It offers no retry action — zero results is not a failure.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     required this.title,
@@ -49,17 +53,30 @@ class EmptyView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: typography.body.copyWith(color: colors.onSurface),
-          ),
-          SizedBox(height: spacing.space4),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: typography.bodySmall.copyWith(
-              color: colors.onSurfaceVariant,
+          // Title and message are one live region, so the announcement covers
+          // the whole state in one go. The optional action stays outside it:
+          // merging a button into a text node would make it unreadable.
+          MergeSemantics(
+            child: Semantics(
+              liveRegion: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: typography.body.copyWith(color: colors.onSurface),
+                  ),
+                  SizedBox(height: spacing.space4),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: typography.bodySmall.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           if (action != null && label != null) ...[
