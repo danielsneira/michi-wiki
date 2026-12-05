@@ -17,11 +17,19 @@ import '../../helpers/ui_test_helpers.dart';
 /// The landing reads the breeds notifier, so a repository always answers: by
 /// default an empty [FakeBreedsRepository] and a [MemoryImage] factory, which
 /// keeps every test off the network.
+///
+/// [disableAnimations] turns the platform's reduced-motion preference on: it is
+/// published through the dispatcher, which is where `MediaQuery` reads it from,
+/// so the widget under test sees it through `MediaQuery.disableAnimationsOf`.
 Future<ProviderContainer> pumpMichiWikiApp(
   WidgetTester tester, {
   IBreedsRepository? breedsRepository,
+  bool disableAnimations = false,
 }) async {
   GoogleFonts.config.allowRuntimeFetching = false;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      FakeAccessibilityFeatures(disableAnimations: disableAnimations);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final container = ProviderContainer(
     overrides: [
       breedsRepositoryProvider.overrideWithValue(
