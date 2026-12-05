@@ -170,4 +170,46 @@ void main() {
     expect(find.byType(AppNetworkImage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('without a next breed the card never warms another photo', (
+    tester,
+  ) async {
+    final factory = FakeNetworkImageFactory();
+
+    await pumpSharedUi(tester, _card(_breed(), imageFactory: factory.call));
+    await tester.pumpAndSettle();
+
+    final atom = tester.widget<AppNetworkImage>(find.byType(AppNetworkImage));
+    expect(atom.prefetchNext, isFalse);
+    expect(atom.nextImageUrl, isNull);
+    expect(factory.requestedUrls, [_imageUrl]);
+  });
+
+  testWidgets('the grid hands the next photo and the prefetch flag down', (
+    tester,
+  ) async {
+    final factory = FakeNetworkImageFactory();
+
+    await pumpSharedUi(
+      tester,
+      SizedBox(
+        width: 320,
+        child: BreedCard(
+          breed: _breed(),
+          imageFactory: factory.call,
+          nextImageUrl: 'https://example.test/next-cat.jpg',
+          prefetchNext: true,
+          onOpen: (_) {},
+          onMore: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(factory.requestedUrls, [
+      _imageUrl,
+      'https://example.test/next-cat.jpg',
+    ]);
+    expect(find.byType(Image), findsOneWidget);
+  });
 }

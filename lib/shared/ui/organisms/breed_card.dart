@@ -19,6 +19,8 @@ class BreedCard extends StatelessWidget {
     required this.imageFactory,
     required this.onOpen,
     required this.onMore,
+    this.nextImageUrl,
+    this.prefetchNext = false,
     super.key,
   });
 
@@ -33,6 +35,12 @@ class BreedCard extends StatelessWidget {
 
   /// Called when the `Más...` action is tapped.
   final void Function(Breed breed) onMore;
+
+  /// Photo of the next card in reading order, forwarded to the atom.
+  final String? nextImageUrl;
+
+  /// Whether the atom may warm [nextImageUrl]; the grid decides.
+  final bool prefetchNext;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +119,8 @@ class BreedCard extends StatelessWidget {
               child: AppNetworkImage(
                 imageUrl: breed.imageUrl,
                 imageFactory: imageFactory,
+                nextImageUrl: nextImageUrl,
+                prefetchNext: prefetchNext,
               ),
             ),
             SizedBox(height: spacing.space16),

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/platform/power_save_service.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
@@ -17,7 +19,11 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 ///
 /// The scroll view and its slivers are the same on both platforms: the pull to
 /// refresh affordance is the only piece [AppRefreshControl] adapts.
-class BreedGrid extends StatelessWidget {
+///
+/// The grid is the one piece that knows the device power-save state: while the
+/// platform reports power save, the cards paint their photo and stop warming
+/// the next one.
+class BreedGrid extends ConsumerWidget {
   const BreedGrid({
     required this.breeds,
     required this.imageFactory,
@@ -53,10 +59,11 @@ class BreedGrid extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final spacing =
         Theme.of(context).extension<AppSpacingExtension>() ??
         AppSpacingExtension.standard;
+    final prefetchNext = _allowsPrefetch(ref.watch(powerSaveModeProvider));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -83,6 +90,7 @@ class BreedGrid extends StatelessWidget {
                   columns: columns,
                   gap: spacing.space24,
                   imageFactory: imageFactory,
+                  prefetchNext: prefetchNext,
                   onOpen: onOpen,
                   onMore: onMore,
                 ),
@@ -95,6 +103,16 @@ class BreedGrid extends StatelessWidget {
   }
 }
 
+/// Whether the warmer may run, given the resolved power-save state.
+///
+/// Only an explicit `true` from the platform stops the warmth. A state that is
+/// still loading or that failed (`null`) counts as normal power: guessing power
+/// save would silently disable the optimisation on every platform that does not
+/// implement the method, which is the case the bridge already answers `false`
+/// for.
+bool _allowsPrefetch(AsyncValue<bool> powerSaveMode) =>
+    !(powerSaveMode.value ?? false);
+
 /// One grid row: at most [columns] cards, each one an equal share of the width.
 class _BreedRow extends StatelessWidget {
   const _BreedRow({
@@ -103,6 +121,7 @@ class _BreedRow extends StatelessWidget {
     required this.columns,
     required this.gap,
     required this.imageFactory,
+    required this.prefetchNext,
     required this.onOpen,
     required this.onMore,
   });
@@ -112,6 +131,7 @@ class _BreedRow extends StatelessWidget {
   final int columns;
   final double gap;
   final NetworkImageFactory imageFactory;
+  final bool prefetchNext;
   final void Function(Breed breed) onOpen;
   final void Function(Breed breed) onMore;
 
@@ -133,6 +153,10 @@ class _BreedRow extends StatelessWidget {
                 ? BreedCard(
                     breed: rowBreeds[column],
                     imageFactory: imageFactory,
+                    // The next card in reading order, whether it sits in this
+                    // row or opens the next one.
+                    nextImageUrl: _nextImageUrl(start + column),
+                    prefetchNext: prefetchNext,
                     onOpen: onOpen,
                     onMore: onMore,
                   )
@@ -141,5 +165,12 @@ class _BreedRow extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// Photo of the breed after the one at [index], or null at the last one.
+  String? _nextImageUrl(int index) {
+    final next = index + 1;
+    if (next >= breeds.length) return null;
+    return breeds[next].imageUrl;
   }
 }

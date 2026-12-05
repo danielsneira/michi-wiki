@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +10,18 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 ///
 /// It never opens the network by itself, so a widget test mounts it with a
 /// fake factory and no platform channel.
-class AppNetworkImage extends StatelessWidget {
+///
+/// When [prefetchNext] is on it also warms [nextImageUrl] ahead of time — the
+/// photo of the next breed, still off screen — so the scroll does not stop on a
+/// cold download. The warmer never replaces the visible photo: both modes paint
+/// the same [Image].
+class AppNetworkImage extends StatefulWidget {
   const AppNetworkImage({
     required this.imageUrl,
     required this.imageFactory,
     this.fit = BoxFit.cover,
+    this.nextImageUrl,
+    this.prefetchNext = false,
     super.key,
   });
 
@@ -26,12 +34,32 @@ class AppNetworkImage extends StatelessWidget {
   /// How the photo fills its box.
   final BoxFit fit;
 
+  /// Photo of the next breed in reading order, warmed ahead by this widget.
+  ///
+  /// Null when there is no next breed, and equal to [imageUrl] whenever the
+  /// next card points at the same file.
+  final String? nextImageUrl;
+
+  /// Whether the next photo may be warmed ahead.
+  ///
+  /// Off by default: the grid is the one that knows the device power-save state
+  /// and turns it on. A lone atom does no background work unless asked.
+  final bool prefetchNext;
+
   /// Key of the placeholder drawn when there is no url or the load fails.
   static const Key placeholderKey = Key('app-network-image-placeholder');
 
   @override
+  State<AppNetworkImage> createState() => _AppNetworkImageState();
+}
+
+class _AppNetworkImageState extends State<AppNetworkImage> {
+  /// Urls this widget already warmed; a rebuild never warms them twice.
+  final Set<String> _warmedUrls = <String>{};
+
+  @override
   Widget build(BuildContext context) {
-    final url = imageUrl;
+    final url = widget.imageUrl;
     if (url == null || url.isEmpty) {
       return const _NetworkImagePlaceholder();
     }
@@ -42,13 +70,37 @@ class AppNetworkImage extends StatelessWidget {
           context,
           constraints.hasBoundedWidth ? constraints.maxWidth : null,
         );
+        final provider = widget.imageFactory(url, memCacheWidth: decodedWidth);
+        _warmNextPhoto(context, url, decodedWidth);
         return Image(
-          image: imageFactory(url, memCacheWidth: decodedWidth),
-          fit: fit,
+          image: provider,
+          fit: widget.fit,
           errorBuilder: (context, error, stackTrace) =>
               const _NetworkImagePlaceholder(),
         );
       },
+    );
+  }
+
+  /// Starts the download of the next photo, at most once per url.
+  ///
+  /// A failure is swallowed on purpose: the warmer is an optimisation, and the
+  /// photo it was warming still shows its own placeholder when it is built.
+  void _warmNextPhoto(
+    BuildContext context,
+    String visibleUrl,
+    int decodedWidth,
+  ) {
+    if (!widget.prefetchNext) return;
+    final next = widget.nextImageUrl;
+    if (next == null || next.isEmpty || next == visibleUrl) return;
+    if (!_warmedUrls.add(next)) return;
+    unawaited(
+      precacheImage(
+        widget.imageFactory(next, memCacheWidth: decodedWidth),
+        context,
+        onError: (error, stackTrace) {},
+      ),
     );
   }
 

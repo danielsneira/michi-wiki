@@ -5,6 +5,7 @@ import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
 const String _url = 'https://example.test/cat.jpg';
+const String _nextUrl = 'https://example.test/next-cat.jpg';
 
 Widget _sized({required double width, required Widget child}) => SizedBox(
   width: width,
@@ -119,5 +120,175 @@ void main() {
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.image, isA<MemoryImage>());
     expect(factory.callCount, 1);
+  });
+
+  group('prefetch', () {
+    testWidgets('off by default: only the visible url is requested', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: AppNetworkImage(
+            imageUrl: _url,
+            nextImageUrl: _nextUrl,
+            imageFactory: factory.call,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(factory.requestedUrls, [_url]);
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on: the visible url comes first, then the next one', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: AppNetworkImage(
+            imageUrl: _url,
+            nextImageUrl: _nextUrl,
+            prefetchNext: true,
+            imageFactory: factory.call,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(factory.requestedUrls, [_url, _nextUrl]);
+      // Both cases paint the photo: prefetching never replaces it.
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.image, isA<MemoryImage>());
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on: the next url is warmed at the visible decoded width', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: AppNetworkImage(
+            imageUrl: _url,
+            nextImageUrl: _nextUrl,
+            prefetchNext: true,
+            imageFactory: factory.call,
+          ),
+        ),
+        devicePixelRatio: 3,
+        surfaceSize: const Size(600, 800),
+      );
+      await tester.pumpAndSettle();
+
+      expect(factory.requestedCacheWidths, [960, 960]);
+    });
+
+    testWidgets('on: a rebuild does not warm the next url twice', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+      Widget tree() => _sized(
+        width: 320,
+        child: AppNetworkImage(
+          imageUrl: _url,
+          nextImageUrl: _nextUrl,
+          prefetchNext: true,
+          imageFactory: factory.call,
+        ),
+      );
+
+      await pumpSharedUi(tester, tree());
+      await tester.pumpAndSettle();
+      await pumpSharedUi(tester, tree());
+      await tester.pumpAndSettle();
+
+      expect(
+        factory.requestedUrls.where((url) => url == _nextUrl).length,
+        1,
+        reason: 'the prefetch is guarded, the visible image is not',
+      );
+      expect(factory.requestedUrls.where((url) => url == _url).length, 2);
+    });
+
+    testWidgets('on: a next url equal to the visible one is skipped', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: AppNetworkImage(
+            imageUrl: _url,
+            nextImageUrl: _url,
+            prefetchNext: true,
+            imageFactory: factory.call,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(factory.requestedUrls, [_url]);
+    });
+
+    testWidgets(
+      'on: an empty or missing next url requests only the visible one',
+      (tester) async {
+        final factory = FakeNetworkImageFactory();
+
+        await pumpSharedUi(
+          tester,
+          _sized(
+            width: 320,
+            child: AppNetworkImage(
+              imageUrl: _url,
+              nextImageUrl: '',
+              prefetchNext: true,
+              imageFactory: factory.call,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(factory.requestedUrls, [_url]);
+      },
+    );
+
+    testWidgets('on: a placeholder photo requests nothing at all', (
+      tester,
+    ) async {
+      final factory = FakeNetworkImageFactory();
+
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: AppNetworkImage(
+            imageUrl: null,
+            nextImageUrl: _nextUrl,
+            prefetchNext: true,
+            imageFactory: factory.call,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
+      expect(factory.callCount, 0);
+    });
   });
 }

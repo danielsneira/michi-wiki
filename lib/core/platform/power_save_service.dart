@@ -1,0 +1,52 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The one raw native bridge of the app: the device power-save state.
+///
+/// The channel name and the method name never leave this file; every caller
+/// talks to [PowerSaveService] instead of a `String` method name.
+const MethodChannel _powerSaveChannel = MethodChannel(
+  'com.danielsneira/michi_wiki',
+);
+
+/// The single method both platforms implement on [_powerSaveChannel].
+const String _isPowerSaveModeMethod = 'isPowerSaveMode';
+
+/// Typed wrapper over the native power-save flag.
+///
+/// The bridge is an optimisation, never a requirement: a platform that does not
+/// implement the method ([MissingPluginException]), a platform error
+/// ([PlatformException]) or a `null` answer all resolve to `false`, so the app
+/// keeps working and simply keeps its normal prefetch behaviour.
+class PowerSaveService {
+  const PowerSaveService();
+
+  /// Whether the OS is currently in power-save (low power) mode.
+  Future<bool> isPowerSaveMode() async {
+    try {
+      final result = await _powerSaveChannel.invokeMethod<bool>(
+        _isPowerSaveModeMethod,
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+}
+
+/// The wrapper itself, injected so tests replace it with a hand-written fake.
+final Provider<PowerSaveService> powerSaveServiceProvider =
+    Provider<PowerSaveService>((ref) => const PowerSaveService());
+
+/// The resolved power-save state the UI watches.
+///
+/// Deliberately not `autoDispose`: the answer is device-wide and cheap, and a
+/// grid rebuilt by a search must not ask the platform again. A caller that
+/// reads `null` (still loading, or the bridge failed) treats the device as
+/// **not** in power save, so an unknown state never silently disables the
+/// prefetch.
+final FutureProvider<bool> powerSaveModeProvider = FutureProvider<bool>(
+  (ref) => ref.watch(powerSaveServiceProvider).isPowerSaveMode(),
+);
