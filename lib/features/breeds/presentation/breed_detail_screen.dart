@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
+import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
@@ -18,7 +20,8 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 ///
 /// The breed is resolved from [breedsNotifierProvider] by id, so a loaded list
 /// answers without a request of its own and a deep link resolves through the
-/// same notifier build: either way `fetchBreeds` runs once.
+/// same notifier build: either way `fetchBreeds` runs once. The bar and its back
+/// control come from [adaptive.dart]; no screen draws a back control by hand.
 class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
 
@@ -33,7 +36,7 @@ class BreedDetailScreen extends ConsumerWidget {
     return breeds.when(
       // A retry must show the indicator again instead of the stale error.
       skipLoadingOnRefresh: false,
-      loading: () => _stateShell(const CircularProgressIndicator()),
+      loading: () => _stateShell(const AppLoadingIndicator()),
       error: (error, stackTrace) => _stateShell(BreedsErrorState(error: error)),
       data: (breeds) {
         final breed = _findById(breeds);
@@ -103,6 +106,13 @@ class _DetailLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors =
+        Theme.of(context).extension<AppColorsExtension>() ??
+        AppColorsExtension.light;
+    final typography =
+        Theme.of(context).extension<AppTypographyExtension>() ??
+        AppTypographyExtension.standard();
+
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -112,8 +122,15 @@ class _DetailLayout extends StatelessWidget {
               MediaQuery.orientationOf(context),
             );
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTopBar(title: breed.name, onBack: onBack),
+                AppTopBar(
+                  title: breed.name,
+                  titleStyle: typography.headline.copyWith(
+                    color: colors.onSurface,
+                  ),
+                  onBack: onBack,
+                ),
                 SizedBox(
                   height: photoHeight,
                   width: double.infinity,

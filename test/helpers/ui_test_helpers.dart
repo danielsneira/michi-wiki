@@ -29,12 +29,16 @@ final class FakeNetworkImageFactory {
 
 /// Mounts [child] in a [MaterialApp] with the real theme and **no**
 /// `ProviderScope`: a widget that needs one fails here, which is the point.
+///
+/// [center] defaults to true for single widgets; pass false for pieces that
+/// need the full body, such as a bar or a scroll view.
 Future<void> pumpSharedUi(
   WidgetTester tester,
   Widget child, {
   TargetPlatform platform = TargetPlatform.android,
   Size surfaceSize = const Size(400, 800),
   double devicePixelRatio = 1,
+  bool center = true,
 }) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   tester.view.devicePixelRatio = devicePixelRatio;
@@ -43,7 +47,7 @@ Future<void> pumpSharedUi(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light.copyWith(platform: platform),
-      home: Scaffold(body: Center(child: child)),
+      home: Scaffold(body: center ? Center(child: child) : child),
     ),
   );
 }

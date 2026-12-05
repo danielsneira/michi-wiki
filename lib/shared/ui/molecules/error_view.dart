@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
-import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
-import 'package:michi_wiki/core/theme/app_typography.dart';
+import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 /// Failure state: the message that belongs to the [AppException] and a
 /// `Reintentar` action. The caller decides what a retry means.
+///
+/// The surface is the platform's alert, taken from [adaptive.dart]: the same
+/// message and the same action, with the Cupertino chrome on iOS and the
+/// Material chrome on Android. This file never checks the platform itself.
 class ErrorView extends StatelessWidget {
   const ErrorView({required this.exception, required this.onRetry, super.key});
 
@@ -29,43 +32,14 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
     final spacing =
         Theme.of(context).extension<AppSpacingExtension>() ??
         AppSpacingExtension.standard;
-    final typography =
-        Theme.of(context).extension<AppTypographyExtension>() ??
-        AppTypographyExtension.standard();
 
     return Padding(
       padding: EdgeInsets.all(spacing.space24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            messageFor(exception),
-            textAlign: TextAlign.center,
-            style: typography.body.copyWith(color: colors.onSurface),
-          ),
-          SizedBox(height: spacing.space20),
-          FilledButton(
-            onPressed: onRetry,
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
-              minimumSize: const Size(0, AppSpacing.controlHeight),
-              padding: EdgeInsets.symmetric(horizontal: spacing.space24),
-              textStyle: typography.bodySmall,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(spacing.radiusSmall),
-              ),
-            ),
-            child: const Text(AppStrings.retryActionLabel),
-          ),
-        ],
+      child: Center(
+        child: AppErrorDialog(message: messageFor(exception), onRetry: onRetry),
       ),
     );
   }

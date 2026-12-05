@@ -32,6 +32,9 @@ abstract final class AppSpacing {
   static const double focusRingOffset = 2;
   static const double shadowBlur = 24;
   static const double shadowOpacity = 0.04;
+
+  /// Close glyph of the search field's clear control (design system 6).
+  static const double clearIconSize = 16;
 }
 
 /// Publishes the spacing tokens so widgets can respect theme overrides.

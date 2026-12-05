@@ -5,17 +5,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_search_provider.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_empty_state.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_field.dart';
+import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The landing: a fixed search header and the scrollable breed grid below it.
 ///
 /// It watches [filteredBreedsProvider], so the search never issues a request:
-/// every keystroke only refilters the list that is already in memory.
+/// every keystroke only refilters the list that is already in memory. The
+/// search field, the busy indicator and the pull to refresh affordance come
+/// from `adaptive.dart`; both platform branches read the same providers.
 class LandingScreen extends ConsumerWidget {
   const LandingScreen({super.key});
 
@@ -29,6 +33,7 @@ class LandingScreen extends ConsumerWidget {
       body: SafeArea(
         bottom: false,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const LandingSearchField(),
             Expanded(
@@ -36,13 +41,14 @@ class LandingScreen extends ConsumerWidget {
                 // A retry must show the indicator again instead of the stale
                 // error or list.
                 skipLoadingOnRefresh: false,
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: AppLoadingIndicator()),
                 error: (error, stackTrace) => BreedsErrorState(error: error),
                 data: (breeds) => breeds.isEmpty
                     ? BreedsEmptyState(query: query)
                     : BreedGrid(
                         breeds: breeds,
                         imageFactory: imageFactory,
+                        onRefresh: () => _refresh(ref),
                         onOpen: (breed) => _openDetail(context, breed),
                         onMore: (breed) => _openDetail(context, breed),
                       ),
@@ -52,6 +58,16 @@ class LandingScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// The pull gesture: the same action on both platform branches. The gesture
+  /// waits for the reload, and a failure is rendered by the error state instead
+  /// of escaping from the refresh callback.
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(breedsNotifierProvider);
+    await ref
+        .read(breedsNotifierProvider.future)
+        .catchError((Object error) => const <Breed>[]);
   }
 
   /// The text the empty state quotes: the debounced query is the one

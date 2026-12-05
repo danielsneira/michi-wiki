@@ -1,54 +1,314 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/core/theme/app_typography.dart';
 
 /// Whether the active theme asks for the iOS look.
 ///
-/// This file is the only place in `lib/shared/` that branches on the platform:
-/// widgets consume the adapted pair instead of checking it themselves.
+/// This file is the only place that branches on the platform, with
+/// `core/navigation/app_router.dart` as the documented exception: the page
+/// transition is chosen where the page is built. Widgets consume the adapted
+/// pair instead of checking the platform themselves, and both branches of a
+/// pair always receive the same data and fire the same action: the adaptive
+/// layer decides how a piece looks, never what it reads.
 bool isCupertino(BuildContext context) =>
     Theme.of(context).platform == TargetPlatform.iOS;
 
+AppColorsExtension _colorsOf(BuildContext context) =>
+    Theme.of(context).extension<AppColorsExtension>() ??
+    AppColorsExtension.light;
+
+AppSpacingExtension _spacingOf(BuildContext context) =>
+    Theme.of(context).extension<AppSpacingExtension>() ??
+    AppSpacingExtension.standard;
+
+AppTypographyExtension _typographyOf(BuildContext context) =>
+    Theme.of(context).extension<AppTypographyExtension>() ??
+    AppTypographyExtension.standard();
+
 /// The platform's top app bar: [CupertinoNavigationBar] on iOS, [AppBar] on
-/// Android. Both branches show the same title and the same back action.
+/// Android. Both branches show the same title, in the same style, and the same
+/// back action.
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({required this.title, this.onBack, super.key});
+  const AppTopBar({
+    required this.title,
+    this.titleStyle,
+    this.onBack,
+    super.key,
+  });
 
   /// Text shown in the bar; the caller passes user-facing copy.
   final String title;
+
+  /// Type scale of the title. The detail passes its headline token.
+  final TextStyle? titleStyle;
 
   /// Back action. When null the bar draws no leading control.
   final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
-    final spacing =
-        Theme.of(context).extension<AppSpacingExtension>() ??
-        AppSpacingExtension.standard;
+    final colors = _colorsOf(context);
     final back = onBack;
+    final style = titleStyle;
 
     if (isCupertino(context)) {
       return CupertinoNavigationBar(
         backgroundColor: colors.surfaceContainer,
-        middle: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        middle: Text(
+          title,
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        // The bar's own back chevron: no hand-drawn control. The action stays
+        // the caller's, so a deep-linked page still offers a way back.
         leading: back == null
             ? null
-            : CupertinoButton(
-                padding: EdgeInsets.all(spacing.space16),
+            : CupertinoNavigationBarBackButton(
                 onPressed: back,
-                child: const Icon(CupertinoIcons.back),
+                color: colors.onSurface,
               ),
       );
     }
 
     return AppBar(
       backgroundColor: colors.surfaceContainer,
-      title: Text(title),
+      title: Text(title, style: style),
+      // The same `BackButton` the AppBar implies on its own, passed explicitly
+      // so a deep-linked page, whose route cannot pop, keeps a way back.
       leading: back == null ? null : BackButton(onPressed: back),
+    );
+  }
+}
+
+/// The platform's search field: [CupertinoSearchTextField] on iOS, a
+/// [TextField] with an [InputDecoration] on Android.
+///
+/// Both branches take the same controller, the same placeholder and the same
+/// callbacks, so typing, clearing and the clear button behave identically.
+class AppSearchField extends StatelessWidget {
+  const AppSearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    required this.onClear,
+    required this.showClearButton,
+    this.fieldKey,
+    this.clearButtonKey,
+    super.key,
+  });
+
+  /// Text being edited; the screen owns it.
+  final TextEditingController controller;
+
+  /// Focus owner of the field; the screen owns it.
+  final FocusNode focusNode;
+
+  /// Invoked on every keystroke.
+  final ValueChanged<String> onChanged;
+
+  /// Invoked by the clear control: clears the text and restores the focus.
+  final VoidCallback onClear;
+
+  /// Whether the clear control is drawn. The screen tracks the text presence.
+  final bool showClearButton;
+
+  /// Key of the editable field, for tests.
+  final Key? fieldKey;
+
+  /// Key of the clear control, for tests.
+  final Key? clearButtonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _colorsOf(context);
+    final spacing = _spacingOf(context);
+    final typography = _typographyOf(context);
+
+    if (isCupertino(context)) {
+      return CupertinoSearchTextField(
+        key: fieldKey,
+        controller: controller,
+        focusNode: focusNode,
+        onChanged: onChanged,
+        onSuffixTap: onClear,
+        placeholder: AppStrings.searchHint,
+        style: typography.body.copyWith(color: colors.onSurface),
+        placeholderStyle: typography.body.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        itemColor: colors.onSurfaceVariant,
+        suffixMode: showClearButton
+            ? OverlayVisibilityMode.always
+            : OverlayVisibilityMode.never,
+        suffixIcon: Icon(
+          CupertinoIcons.xmark_circle_fill,
+          key: clearButtonKey,
+          size: AppSpacing.clearIconSize,
+        ),
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: spacing.space16,
+          vertical: spacing.space8,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(spacing.radiusMedium),
+        ),
+      );
+    }
+
+    final radius = BorderRadius.circular(spacing.radiusMedium);
+    return TextField(
+      key: fieldKey,
+      controller: controller,
+      focusNode: focusNode,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      style: typography.body.copyWith(color: colors.onSurface),
+      decoration: InputDecoration(
+        hintText: AppStrings.searchHint,
+        hintStyle: typography.body.copyWith(color: colors.onSurfaceVariant),
+        filled: true,
+        fillColor: colors.surfaceContainerLow,
+        contentPadding: EdgeInsets.symmetric(horizontal: spacing.space16),
+        border: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(
+            color: colors.outline,
+            width: AppSpacing.focusRingWidth,
+          ),
+        ),
+        suffixIcon: showClearButton
+            ? IconButton(
+                key: clearButtonKey,
+                onPressed: onClear,
+                tooltip: AppStrings.clearSearchLabel,
+                iconSize: AppSpacing.clearIconSize,
+                color: colors.onSurfaceVariant,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: AppSpacing.touchTargetMin,
+                  minHeight: AppSpacing.touchTargetMin,
+                ),
+                icon: const Icon(Icons.close),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// The platform's busy indicator: [CupertinoActivityIndicator] on iOS,
+/// [CircularProgressIndicator] on Android.
+class AppLoadingIndicator extends StatelessWidget {
+  const AppLoadingIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCupertino(context)) return const CupertinoActivityIndicator();
+    return const CircularProgressIndicator();
+  }
+}
+
+/// Pull to refresh over the same sliver structure on both platforms.
+///
+/// The scroll view and its slivers are identical; what changes is the refresh
+/// affordance: a [CupertinoSliverRefreshControl] sliver on iOS, a
+/// [RefreshIndicator] around the scroll view on Android. Both call the same
+/// [onRefresh], which the screen wires to `ref.invalidate`: no branch talks to
+/// the API on its own.
+class AppRefreshControl extends StatelessWidget {
+  const AppRefreshControl({
+    required this.onRefresh,
+    required this.slivers,
+    this.scrollKey,
+    super.key,
+  });
+
+  /// Action fired by the pull gesture.
+  final Future<void> Function() onRefresh;
+
+  /// Content of the scroll view, in order, without any refresh sliver.
+  final List<Widget> slivers;
+
+  /// Key of the scroll view itself, for tests and for scrolling.
+  final Key? scrollKey;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCupertino(context)) {
+      return CustomScrollView(
+        key: scrollKey,
+        slivers: [
+          CupertinoSliverRefreshControl(onRefresh: onRefresh),
+          ...slivers,
+        ],
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: CustomScrollView(key: scrollKey, slivers: slivers),
+    );
+  }
+}
+
+/// The platform's alert for a failure: [CupertinoAlertDialog] on iOS,
+/// [AlertDialog] on Android.
+///
+/// Both branches render the same message and the same `Reintentar` action, so
+/// a failure reads the same on both platforms and only the chrome changes.
+class AppErrorDialog extends StatelessWidget {
+  const AppErrorDialog({
+    required this.message,
+    required this.onRetry,
+    super.key,
+  });
+
+  /// Copy of the failure, resolved by the caller from the exception type.
+  final String message;
+
+  /// Invoked once per tap on `Reintentar`.
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _colorsOf(context);
+    final typography = _typographyOf(context);
+    final style = typography.body.copyWith(color: colors.onSurface);
+
+    if (isCupertino(context)) {
+      return CupertinoAlertDialog(
+        content: Text(message, style: style),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: onRetry,
+            child: const Text(AppStrings.retryActionLabel),
+          ),
+        ],
+      );
+    }
+
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      content: Text(message, style: style),
+      actions: [
+        TextButton(
+          onPressed: onRetry,
+          child: const Text(AppStrings.retryActionLabel),
+        ),
+      ],
     );
   }
 }

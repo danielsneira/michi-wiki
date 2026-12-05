@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
@@ -13,12 +14,16 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 /// A fixed `mainAxisExtent` would be a guess that overflows as soon as a name
 /// wraps or the text scale grows; `SliverList` keeps the lazy building a
 /// 107-card list needs, so photos are only built for the rows on screen.
+///
+/// The scroll view and its slivers are the same on both platforms: the pull to
+/// refresh affordance is the only piece [AppRefreshControl] adapts.
 class BreedGrid extends StatelessWidget {
   const BreedGrid({
     required this.breeds,
     required this.imageFactory,
     required this.onOpen,
     required this.onMore,
+    required this.onRefresh,
     super.key,
   });
 
@@ -37,6 +42,9 @@ class BreedGrid extends StatelessWidget {
   /// Called when `Más...` is tapped.
   final void Function(Breed breed) onMore;
 
+  /// Pull to refresh. The screen wires it to the same single load.
+  final Future<void> Function() onRefresh;
+
   /// `compact` → 1 column, `medium` → 2, `expanded` → 3.
   static int columnsFor(double logicalWidth) {
     if (logicalWidth < AppSpacing.breakpointCompactMax) return 1;
@@ -54,8 +62,9 @@ class BreedGrid extends StatelessWidget {
       builder: (context, constraints) {
         final columns = columnsFor(constraints.maxWidth);
         final rowCount = (breeds.length / columns).ceil();
-        return CustomScrollView(
-          key: scrollKey,
+        return AppRefreshControl(
+          scrollKey: scrollKey,
+          onRefresh: onRefresh,
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(

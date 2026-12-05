@@ -1,68 +1,369 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 import '../../helpers/ui_test_helpers.dart';
 
+const Key _fieldKey = Key('search-field');
+const Key _clearKey = Key('search-clear');
+const Key _scrollKey = Key('refresh-scroll');
+
+/// Hosts [AppSearchField] the way the landing does: the screen owns the
+/// controller, the focus node and the clear-visibility flag.
+class _SearchHarness extends StatefulWidget {
+  const _SearchHarness({required this.changes, required this.cleared});
+
+  final List<String> changes;
+  final List<int> cleared;
+
+  @override
+  State<_SearchHarness> createState() => _SearchHarnessState();
+}
+
+class _SearchHarnessState extends State<_SearchHarness> {
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleChanged(String value) {
+    widget.changes.add(value);
+    setState(() => _hasText = value.isNotEmpty);
+  }
+
+  void _clear() {
+    _controller.clear();
+    widget.cleared.add(1);
+    setState(() => _hasText = false);
+    _focusNode.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSearchField(
+      fieldKey: _fieldKey,
+      clearButtonKey: _clearKey,
+      controller: _controller,
+      focusNode: _focusNode,
+      onChanged: _handleChanged,
+      onClear: _clear,
+      showClearButton: _hasText,
+    );
+  }
+}
+
+/// A pull down slow enough that both refresh branches arm their threshold: a
+/// single synthetic move is not always enough for the scroll view to accept the
+/// drag.
+Future<void> pullDown(WidgetTester tester, Finder finder) async {
+  final rect = tester.getRect(finder);
+  final gesture = await tester.startGesture(
+    Offset(rect.center.dx, rect.top + 20),
+  );
+  await gesture.moveBy(const Offset(0, 250));
+  await tester.pump();
+  await gesture.moveBy(const Offset(0, 250));
+  await tester.pump();
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+/// Enough rows that the sliver list overflows the 800 px test surface, so the
+/// pull gesture really overscrolls.
+List<Widget> _rows() => [
+  SliverList.builder(
+    itemCount: 40,
+    itemBuilder: (context, index) =>
+        SizedBox(height: 80, child: Text('item $index')),
+  ),
+];
+
 void main() {
-  testWidgets('isCupertino is true when the theme platform is iOS', (
-    tester,
-  ) async {
-    await pumpSharedUi(
-      tester,
-      Builder(builder: (context) => Text('cupertino: ${isCupertino(context)}')),
-      platform: TargetPlatform.iOS,
-    );
+  group('isCupertino', () {
+    testWidgets('is true when the theme platform is iOS', (tester) async {
+      await pumpSharedUi(
+        tester,
+        Builder(
+          builder: (context) => Text('cupertino: ${isCupertino(context)}'),
+        ),
+        platform: TargetPlatform.iOS,
+      );
 
-    expect(find.text('cupertino: true'), findsOneWidget);
+      expect(find.text('cupertino: true'), findsOneWidget);
+    });
+
+    testWidgets('is false when the theme platform is Android', (tester) async {
+      await pumpSharedUi(
+        tester,
+        Builder(
+          builder: (context) => Text('cupertino: ${isCupertino(context)}'),
+        ),
+      );
+
+      expect(find.text('cupertino: false'), findsOneWidget);
+    });
   });
 
-  testWidgets('isCupertino is false when the theme platform is Android', (
-    tester,
-  ) async {
-    await pumpSharedUi(
+  group('top bar', () {
+    testWidgets('renders the Cupertino bar with the component back on iOS', (
       tester,
-      Builder(builder: (context) => Text('cupertino: ${isCupertino(context)}')),
-    );
+    ) async {
+      var backs = 0;
+      await pumpSharedUi(
+        tester,
+        AppTopBar(title: 'Siamés', onBack: () => backs++),
+        platform: TargetPlatform.iOS,
+        center: false,
+      );
 
-    expect(find.text('cupertino: false'), findsOneWidget);
+      expect(find.byType(CupertinoNavigationBar), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byType(CupertinoNavigationBarBackButton), findsOneWidget);
+      expect(find.text('Siamés'), findsOneWidget);
+
+      await tester.tap(find.byType(CupertinoNavigationBarBackButton));
+      await tester.pumpAndSettle();
+
+      expect(backs, 1);
+    });
+
+    testWidgets('renders the Material bar with the automatic back on Android', (
+      tester,
+    ) async {
+      var backs = 0;
+      await pumpSharedUi(
+        tester,
+        AppTopBar(title: 'Siamés', onBack: () => backs++),
+        center: false,
+      );
+
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byType(CupertinoNavigationBar), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.text('Siamés'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(backs, 1);
+    });
+
+    testWidgets('applies the title text style on both platforms', (
+      tester,
+    ) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        await pumpSharedUi(
+          tester,
+          const AppTopBar(title: 'Siamés', titleStyle: TextStyle(fontSize: 42)),
+          platform: platform,
+          center: false,
+        );
+
+        final title = tester.widget<Text>(find.text('Siamés'));
+        expect(title.style?.fontSize, 42, reason: 'title style on $platform');
+      }
+    });
   });
 
-  testWidgets('the top bar renders the Cupertino bar on iOS', (tester) async {
-    var backs = 0;
-    await pumpSharedUi(
+  group('search field', () {
+    testWidgets('is the Cupertino field on iOS and clears its own text', (
       tester,
-      AppTopBar(title: 'Siamés', onBack: () => backs++),
-      platform: TargetPlatform.iOS,
-    );
+    ) async {
+      final changes = <String>[];
+      final cleared = <int>[];
+      await pumpSharedUi(
+        tester,
+        _SearchHarness(changes: changes, cleared: cleared),
+        platform: TargetPlatform.iOS,
+      );
 
-    expect(find.byType(CupertinoNavigationBar), findsOneWidget);
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.text('Siamés'), findsOneWidget);
+      expect(find.byType(CupertinoSearchTextField), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(AppStrings.searchHint), findsOneWidget);
+      expect(find.byKey(_clearKey), findsNothing);
 
-    await tester.tap(find.byIcon(CupertinoIcons.back));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(_fieldKey), 'siam');
+      await tester.pump();
 
-    expect(backs, 1);
+      expect(changes, ['siam']);
+      expect(find.byKey(_clearKey), findsOneWidget);
+
+      await tester.tap(find.byKey(_clearKey));
+      await tester.pumpAndSettle();
+
+      expect(cleared, [1]);
+      expect(find.text('siam'), findsNothing);
+      expect(find.byKey(_clearKey), findsNothing);
+    });
+
+    testWidgets('is the Material field on Android and clears its own text', (
+      tester,
+    ) async {
+      final changes = <String>[];
+      final cleared = <int>[];
+      await pumpSharedUi(
+        tester,
+        _SearchHarness(changes: changes, cleared: cleared),
+      );
+
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(CupertinoSearchTextField), findsNothing);
+      expect(find.text(AppStrings.searchHint), findsOneWidget);
+      expect(find.byKey(_clearKey), findsNothing);
+
+      await tester.enterText(find.byKey(_fieldKey), 'siam');
+      await tester.pump();
+
+      expect(changes, ['siam']);
+      expect(find.byKey(_clearKey), findsOneWidget);
+
+      await tester.tap(find.byKey(_clearKey));
+      await tester.pumpAndSettle();
+
+      expect(cleared, [1]);
+      expect(find.text('siam'), findsNothing);
+      expect(find.byKey(_clearKey), findsNothing);
+    });
   });
 
-  testWidgets('the top bar renders the Material bar on Android', (
-    tester,
-  ) async {
-    var backs = 0;
-    await pumpSharedUi(
+  group('loading indicator', () {
+    testWidgets('is the Cupertino spinner on iOS', (tester) async {
+      await pumpSharedUi(
+        tester,
+        const AppLoadingIndicator(),
+        platform: TargetPlatform.iOS,
+      );
+
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('is the Material spinner on Android', (tester) async {
+      await pumpSharedUi(tester, const AppLoadingIndicator());
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    });
+  });
+
+  group('refresh control', () {
+    testWidgets('is the Cupertino sliver control on iOS and refreshes', (
       tester,
-      AppTopBar(title: 'Siamés', onBack: () => backs++),
-    );
+    ) async {
+      var refreshes = 0;
+      await pumpSharedUi(
+        tester,
+        AppRefreshControl(
+          scrollKey: _scrollKey,
+          onRefresh: () async => refreshes++,
+          slivers: _rows(),
+        ),
+        platform: TargetPlatform.iOS,
+        center: false,
+      );
 
-    expect(find.byType(AppBar), findsOneWidget);
-    expect(find.byType(CupertinoNavigationBar), findsNothing);
-    expect(find.text('Siamés'), findsOneWidget);
+      final scroll = tester.widget<CustomScrollView>(find.byKey(_scrollKey));
+      expect(scroll.slivers.first, isA<CupertinoSliverRefreshControl>());
+      expect(find.byType(RefreshIndicator), findsNothing);
+      expect(find.text('item 0'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+      await pullDown(tester, find.byKey(_scrollKey));
 
-    expect(backs, 1);
+      expect(refreshes, 1);
+    });
+
+    testWidgets('is the Material indicator on Android and refreshes', (
+      tester,
+    ) async {
+      var refreshes = 0;
+      await pumpSharedUi(
+        tester,
+        AppRefreshControl(
+          scrollKey: _scrollKey,
+          onRefresh: () async => refreshes++,
+          slivers: _rows(),
+        ),
+        center: false,
+      );
+
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      final scroll = tester.widget<CustomScrollView>(find.byKey(_scrollKey));
+      expect(
+        scroll.slivers.whereType<CupertinoSliverRefreshControl>(),
+        isEmpty,
+      );
+      expect(find.text('item 0'), findsOneWidget);
+
+      await pullDown(tester, find.byKey(_scrollKey));
+
+      expect(refreshes, 1);
+    });
+  });
+
+  group('error dialog', () {
+    testWidgets('is the Cupertino alert on iOS and retries once', (
+      tester,
+    ) async {
+      var retries = 0;
+      await pumpSharedUi(
+        tester,
+        AppErrorDialog(
+          message: AppStrings.errorNetworkMessage,
+          onRetry: () => retries++,
+        ),
+        platform: TargetPlatform.iOS,
+      );
+
+      expect(find.byType(CupertinoAlertDialog), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(retries, 1);
+    });
+
+    testWidgets('is the Material alert on Android and retries once', (
+      tester,
+    ) async {
+      var retries = 0;
+      await pumpSharedUi(
+        tester,
+        AppErrorDialog(
+          message: AppStrings.errorNetworkMessage,
+          onRetry: () => retries++,
+        ),
+      );
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(CupertinoAlertDialog), findsNothing);
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(retries, 1);
+    });
   });
 }
