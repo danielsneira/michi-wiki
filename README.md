@@ -10,7 +10,7 @@ App móvil Flutter (iOS y Android) que consume `GET https://api.thecatapi.com/v1
 - Muestra `—` cuando un campo no viene en el payload. Nunca inventa ni deriva valores.
 - Usa el placeholder del design system cuando la raza no trae imagen.
 - Se configura en el build: la API key entra por `--dart-define-from-file=.env` leyendo `THECATAPIKEY`. No hay pantalla de ajustes ni entrada de key dentro de la app.
-- Consulta el estado de ahorro de energía del dispositivo por un `MethodChannel` y, si está activo, no precarga imágenes.
+- Canal nativo de ahorro de energía: pendiente de PR-13, todavía no está implementado.
 
 ## Stack
 
@@ -31,7 +31,7 @@ App móvil Flutter (iOS y Android) que consume `GET https://api.thecatapi.com/v1
 | Herramientas de desarrollo | `flutter_launcher_icons`, `cover` + `genhtml` |
 | Tests | `flutter_test` con fakes escritos a mano, sin paquetes de mocking |
 
-Fuera de alcance: Flutter Web, Firebase/Amplify, tema oscuro, i18n, persistencia offline, publicación en stores, codegen e Isolates.
+Fuera de alcance: Firebase/Amplify, tema oscuro, i18n, persistencia offline, publicación en stores e Isolates.
 
 ## Requisitos previos
 
@@ -40,7 +40,7 @@ Fuera de alcance: Flutter Web, Firebase/Amplify, tema oscuro, i18n, persistencia
 - Una API key gratuita de TheCatAPI: te registrás en `https://thecatapi.com`, creás tu key y la guardás en el `.env` local (paso 1 de la instalación).
 - Dart disponible para `genhtml` y `cover` cuando se corre la cobertura.
 
-La app corre únicamente en iOS y Android. No hay target web ni desktop.
+La app corre únicamente en iOS y Android.
 El plan gratuito de TheCatAPI alcanza para el uso normal: las 107 razas llegan en una sola llamada.
 
 ## Instalación y ejecución
@@ -70,8 +70,12 @@ THECATAPIKEY=tu_key_de_thecatapi
 ```bash
 fvm install
 fvm flutter pub get
-fvm flutter run --dart-define-from-file=.env
+fvm flutter analyze
+fvm flutter test
+fvm flutter run --dart-define-from-file=.env -d <id>
 ```
+
+`<id>` es el dispositivo que lista `fvm flutter devices` (un simulador iOS o un emulador Android).
 
 `fvm install` descarga el SDK que el repo pinnea en `.fvmrc` (`3.50.2`, sin comodines); `fvm use` es el comando que escribe ese pin y ya está aplicado en el repo. Todos los comandos van con prefijo `fvm`, porque un `flutter` sin prefijo usa el SDK global de la máquina, que puede no ser el del proyecto.
 
@@ -95,6 +99,8 @@ El flag es obligatorio para autenticar. Sin él la app arranca, pero no puede tr
 | Una raza no tiene foto | Es esperado: 41 de las 107 razas no traen imagen | La ficha muestra el placeholder del design system |
 
 ## La API y sus tres huecos
+
+Documentación oficial: `https://developers.thecatapi.com/`. Endpoint que usa la app: `https://api.thecatapi.com/v1/breeds`.
 
 El contrato real, medido sobre las 107 razas:
 
@@ -168,8 +174,8 @@ La regla que explica todo el stack en una línea: **cada elección se clasifica 
 **Se posterga a propósito, porque migrarlo es angosto:**
 
 - **`http` en vez de dio.** Hay una sola petición GET; dio suma interceptor, cancelación y cliente propio que hoy no se usan. Cambiaría a dio el día que haga falta cancelación real, refresh de tokens o reintentos por política.
-- **Riverpod sin codegen.** Los providers generados y los manuales coexisten en el mismo scope, así que migrar es provider por provider: agregar `riverpod_generator` y `build_runner`, anotar con `@riverpod` y correr el build. Hoy escribir los providers a mano ahorra un paso de build sin perder ninguna garantía.
-- **Modelos escritos a mano en vez de freezed.** Son clases de datos: `final class`, `const`, con igualdad por valor escrita a mano con `Object.hash`. Se pasa a freezed cuando los modelos lleguen a 4 o 6, o cuando aparezca mutación y `copyWith` encadenados; el cambio es borrar el archivo, anotar con `@freezed` y regenerar. Cinco o seis clases inmutables no justifican build_runner.
+- **Riverpod sin codegen.** Los providers se escriben a mano: no hay ningún paso de generación de código en el proyecto. Migrar a providers generados sería provider por provider, sin tocar los call sites.
+- **Modelos escritos a mano.** Son clases de datos: `final class`, `const`, con igualdad por valor escrita a mano con `Object.hash`. Se revisa la decisión cuando los modelos lleguen a 4 o 6, o cuando aparezca mutación con `copyWith` encadenados.
 - **Sin Isolates.** El payload completo pesa unos 88 KB: parsearlo en el hilo principal no se nota. Se justifica cuando el JSON crezca o cuando haya procesamiento pesado sobre la lista.
 
 **Configuración, datos y assets:**
@@ -180,9 +186,15 @@ La regla que explica todo el stack en una línea: **cada elección se clasifica 
 - **La ilustración del gato es la del enunciado, un placeholder.** Reemplazarla es cambiar un asset, sin tocar código.
 - **Honestidad sobre la key en el cliente.** Cualquier key que se envíe en un cliente móvil se puede extraer del binario. La única solución real es un proxy propio que guarde la key del lado del servidor; eso queda fuera del alcance de esta prueba.
 
+## Repositorio
+
+URL del repositorio público: `<pendiente: la completa la persona que lo publique>`.
+
+Publicar el repositorio y enviar la URL a Pragma son pasos humanos, fuera del alcance de la implementación (FR-8).
+
 ## Estado del proyecto
 
-El scaffold está en su lugar (proyecto Flutter, targets iOS y Android, FVM, lints y configuración base) y la implementación avanza por PR. PR-01 a PR-12 son la app; **PR-13 es el canal nativo** y **PR-14 el icono de app y el splash animado**.
+La app (PR-01 a PR-11) está implementada y el README es PR-12; el recorrido en simulador y emulador sigue pendiente de verificación en una Mac (ver `plans/pendientes.md`). **PR-13 es el canal nativo** y **PR-14 el icono de app y el splash animado**.
 
 La documentación vive en `plans/`:
 
