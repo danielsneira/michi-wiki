@@ -92,7 +92,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-11 | hecho (8c44412) — paso 7 (recorrido manual) diferido a la Mac, ver Bloqueos |
 | PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
 | PR-13 | hecho (83befaf) — Swift/Kotlin sin compilar, ver Bloqueos |
-| PR-14 | pendiente |
+| PR-14 | hecho (7c6606f) — íconos y animación sin ver en dispositivo, ver Bloqueos |
 
 ## 8. Lo que el humano hace antes de empezar
 
@@ -151,3 +151,11 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Comando: ninguno ejecutado; compilar Swift/Kotlin exige `fvm flutter build`/Xcode/Gradle, prohibidos en este host (§3).
 - Observado: el wrapper Dart, el fallback a `false` y el consumo en `AppNetworkImage` están cubiertos por tests con `TestDefaultBinaryMessengerBinding`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+209: All tests passed!`. El nombre del canal y del método coinciden en los tres lenguajes (verificado con `grep`).
 - Necesita una persona: en la Mac, compilar y correr en iOS y Android, activar el modo ahorro de energía y confirmar que `isPowerSaveMode` devuelve `true`. Revisar en particular `engineBridge.applicationRegistrar.messenger()` en `AppDelegate.swift`, que se escribió contra la plantilla de Flutter 3.50.2 sin poder compilarla.
+
+### PR-14 — ícono y animación sin ver en dispositivo
+
+- Criterio citado: «Verificar el icono en simulador y emulador, incluyendo el adaptativo en Android» (§ PR-14, paso 5) y «El nombre visible bajo el icono sigue siendo `Catbreeds` en las dos plataformas».
+- Comando: ninguno ejecutado para la parte visual; simulador, emulador y `fvm flutter run` están prohibidos en este host (§3). Sí se corrió `fvm dart run flutter_launcher_icons`, que no compila nada, y se commitearon los artefactos generados.
+- Observado: íconos de iOS y Android generados desde `assets/images/icono-app.png` (fondo adaptativo `#FFFFFF`, `remove_alpha_ios: true`); `android:label` sigue en `Catbreeds`. El splash anima con `AnimationController` y respeta `disableAnimations`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+213: All tests passed!`.
+- Necesita una persona: en la Mac, ver el ícono en un simulador iOS y en un emulador Android (incluido el adaptativo), y la animación del splash en dispositivo. El generador también reescribió dos líneas de `ios/Runner.xcodeproj/project.pbxproj` (`ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon`), que revertí por no pertenecer al ícono; si Xcode lo pide, se reaplica allá.
+- Nota: el fondo adaptativo `#FFFFFF` es un literal en `pubspec.yaml` (configuración del generador, fuera de `lib/`), equivalente al token `surface`.
