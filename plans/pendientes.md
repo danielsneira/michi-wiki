@@ -89,7 +89,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-08 | hecho (5173b29) |
 | PR-09 | hecho (fd34e38) |
 | PR-10 | hecho (ca4cc64) — paso 5 (simulador/emulador) diferido, ver Bloqueos |
-| PR-11 | pendiente |
+| PR-11 | hecho (8c44412) — paso 7 (recorrido manual) diferido a la Mac, ver Bloqueos |
 | PR-12 | pendiente |
 | PR-13 | pendiente |
 | PR-14 | pendiente |
@@ -129,3 +129,11 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Observado: las dos ramas de cada par (barra, búsqueda, carga, refresco, diálogo, transición) están cubiertas por tests de widget con `TargetPlatform.iOS` y `TargetPlatform.android`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+162: All tests passed!`. El gesto de swipe nativo de iOS y el aspecto real no se pueden ver sin dispositivo.
 - Necesita una persona: correr la app en la Mac sobre un simulador iOS y un emulador Android y confirmar el aspecto y el gesto de volver.
 - Nota de diseño: el diálogo de error adaptativo (criterio de PR-10) reemplaza el botón inline de `design_system.md` §6; ese documento no se editó.
+
+### PR-11 — paso 7 requiere simulador y emulador
+
+- Criterio citado: «Recorrido manual en ambas plataformas con red apagada y encendida» (§ PR-11, paso 7).
+- Comando: ninguno ejecutado; simulador, emulador y `fvm flutter run` están prohibidos en este host (§3).
+- Observado: estados, cooldown de 429, refresco ignorado en vuelo y `Semantics` están cubiertos por tests de widget; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+189: All tests passed!`. No se midió cobertura (`--coverage` aún no corrido).
+- Necesita una persona: en la Mac, recorrer la app en iOS y Android con red apagada y encendida, y probar un lector de pantalla real (VoiceOver / TalkBack).
+- Nota: al llegar el contador a 0 el mensaje dice «…en 0 s.» con el botón ya habilitado; si se prefiere otro texto es una rama de `ErrorView.messageFor` y su test.
