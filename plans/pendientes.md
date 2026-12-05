@@ -79,7 +79,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 
 | PR | Estado |
 | --- | --- |
-| PR-01 | hecho (8ed6d63) |
+| PR-01 | bloqueado (código en 8ed6d63; faltan criterios de dispositivo) |
 | PR-02 | pendiente |
 | PR-03 | pendiente |
 | PR-04 | pendiente |
@@ -112,4 +112,12 @@ Si cualquiera de los dos falta cuando el PR que los consume los necesita (§ PR-
 
 ## 10. Bloqueos
 
-Sin entradas al inicio. Una entrada por PR bloqueado, con el formato de §6.
+Una entrada por PR bloqueado, con el formato de §6.
+
+### PR-01 — criterios que requieren dispositivo o build
+
+- Criterios citados: «Un build de **release** (`fvm flutter build apk --dart-define-from-file=.env`) hace el fetch de `/v1/breeds` y muestra las razas», «La app corre en un simulador iOS y en un emulador Android sin excepción en consola» y «El nombre visible bajo el ícono es `Catbreeds` en las dos plataformas».
+- Comando: ninguno ejecutado. `fvm flutter build` y el simulador/emulador están prohibidos en este host (§3 de este archivo y `host-capabilities`).
+- Observado: el resto de los criterios sí se verificó: `fvm flutter pub get` OK, `fvm flutter analyze` → `No issues found!`, sin imports de `flutter/material.dart` ni `flutter/cupertino.dart` en `lib/`, sin `web/linux/macos/windows`, permiso `INTERNET` y labels `Catbreeds` presentes en los archivos. El criterio de `Key('splash-logo')` pertenece al splash (PR-06).
+- Necesita una persona: correr en la Mac el build release y los dos arranques. Además, decidir si los criterios de dispositivo se difieren para no frenar PR-02 a PR-05, que dependen de PR-01.
+
