@@ -1,0 +1,103 @@
+[
+  {
+    "id": "abys",
+    "name": "Abyssinian",
+    "species_id": "1",
+    "life_span": "14-17",
+    "temperament": "Active, Energetic, Independent, Intelligent, Gentle, Curious, Playful",
+    "origin": "Egypt",
+    "country_codes": "EG",
+    "country_code": "EG",
+    "description": "Medium-sized, elegant cat with a distinctive ticked coat pattern giving a wild appearance. Known for its athletic build, almond-shaped eyes, and highly active, curious personality.",
+    "bred_for": null,
+    "perfect_for": null,
+    "breed_group": "Short-haired",
+    "history": "One of the oldest known cat breeds, believed to have originated in the coastal regions of the Indian Ocean and Southeast Asia. The breed was developed in Great Britain from cats imported from Abyssinia (now Ethiopia) in the 1860s.",
+    "alt_names": "Aby",
+    "reference_image_id": "KWdLHmOqc",
+    "weight": {
+      "imperial": "8-12",
+      "metric": "3.6-5.4"
+    },
+    "height": {
+      "imperial": "10-12",
+      "metric": "25-30"
+    },
+    "image": {
+      "id": "KWdLHmOqc",
+      "url": "https://cdn2.thecatapi.com/images/KWdLHmOqc.jpg",
+      "width": 3114,
+      "height": 2609
+    },
+    "adaptability": 5,
+    "affection_level": 5,
+    "child_friendly": 4,
+    "dog_friendly": 5,
+    "energy_level": 5,
+    "grooming": 1,
+    "health_issues": 2,
+    "intelligence": 5,
+    "shedding_level": 3,
+    "social_needs": 5,
+    "stranger_friendly": 5,
+    "vocalisation": 1,
+    "experimental": false,
+    "hairless": false,
+    "hypoallergenic": true,
+    "indoor": false,
+    "lap": false,
+    "natural": true,
+    "rare": false,
+    "rex": false
+  },
+  {
+    "id": "amer",
+    "name": "American Ringtail",
+    "species_id": "1",
+    "life_span": "12-18",
+    "temperament": "Friendly, Affectionate, Intelligent, Active, Playful",
+    "origin": "United States",
+    "country_codes": "US",
+    "country_code": "US",
+    "description": "Medium-sized cat with distinctive curled tail that curls over the back. Natural mutation first observed in California.",
+    "bred_for": null,
+    "perfect_for": null,
+    "breed_group": "Short/Long-hair",
+    "history": "Developed from a natural mutation first observed in a feral kitten named Solomon in Fremont, California in 1998. The curled tail is carried over the back but is not fused. Experimental breed.",
+    "alt_names": "Ringtail",
+    "reference_image_id": null,
+    "weight": {
+      "imperial": "7-15",
+      "metric": "3.2-6.8"
+    },
+    "height": {
+      "imperial": "9-12",
+      "metric": "23-30"
+    },
+    "intelligence": 3
+  },
+  {
+    "id": "cara",
+    "name": "Caracat",
+    "species_id": "1",
+    "life_span": "1",
+    "temperament": "Minimal grooming needed",
+    "origin": null,
+    "country_codes": null,
+    "country_code": null,
+    "description": "Large hybrid between caracal and domestic cat. Extremely rare and controversial.,16-22,41-56,14-20,36-51,20-30,9.1-13.6,15-25,6.8-11.3,15-20",
+    "bred_for": null,
+    "perfect_for": null,
+    "breed_group": null,
+    "history": null,
+    "reference_image_id": null,
+    "weight": {
+      "imperial": "2",
+      "metric": "May not be safe with dogs"
+    },
+    "height": {
+      "imperial": "Active, Intelligent, Independent, Athletic, Alert",
+      "metric": "Requires experienced exotic owners only. Not suitable for typical families."
+    }
+  }
+]

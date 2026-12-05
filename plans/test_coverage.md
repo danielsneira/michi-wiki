@@ -106,7 +106,7 @@ Copia **sin editar** del payload real de `GET /v1/breeds`: 107 razas, medido el 
 
 Muestra chica —**3 razas**— con el **full breed schema poblado**: `intelligence`, `adaptability` y los demás puntajes 1–5 con valores, más los rasgos booleanos. Es el **único** fixture que ejercita el camino "el valor viene": `breeds.json` es una copia del payload real y, con una cuenta free, trae `intelligence` y `adaptability` ausentes en **107/107** (`plans/api_reference.md` §7a), así que por sí solo nunca prueba la rama con valor.
 
-- **Es sintético y así se documenta en el propio archivo.** No es una copia de nada medido: no tuvimos una cuenta de plan pago (`plans/api_reference.md` §9). El comentario de cabecera del JSON lo dice, para que nadie lo confunda con el payload real ni lo cite como evidencia del contrato.
+- **Es sintético y así se documenta en el propio archivo.** No es una copia de nada medido: no tuvimos una cuenta de plan pago (`plans/api_reference.md` §9). El `test/fixtures/README.md` lo dice, para que nadie lo confunda con el payload real ni lo cite como evidencia del contrato.
 - **Misma forma que el endpoint**: array en la raíz, `image` anidado, `life_span` como string. La única diferencia con `breeds.json` es que los campos del full schema aparecen.
 - **Tres registros, tres casos**: uno con **todos** los puntajes poblados, uno **mixto** (`intelligence` presente y `adaptability` ausente) y uno con los dos ausentes (control, igual al payload real).
 - Lo leen `breed_test` (2a) para el parseo y `breed_detail_screen_test` (2g) para el render; los `testBreeds` con valor presente de `test/helpers/fakes.dart` salen de acá.
