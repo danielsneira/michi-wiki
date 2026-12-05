@@ -90,7 +90,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-09 | hecho (fd34e38) |
 | PR-10 | hecho (ca4cc64) — paso 5 (simulador/emulador) diferido, ver Bloqueos |
 | PR-11 | hecho (8c44412) — paso 7 (recorrido manual) diferido a la Mac, ver Bloqueos |
-| PR-12 | pendiente |
+| PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
 | PR-13 | pendiente |
 | PR-14 | pendiente |
 
@@ -137,3 +137,10 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Observado: estados, cooldown de 429, refresco ignorado en vuelo y `Semantics` están cubiertos por tests de widget; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+189: All tests passed!`. No se midió cobertura (`--coverage` aún no corrido).
 - Necesita una persona: en la Mac, recorrer la app en iOS y Android con red apagada y encendida, y probar un lector de pantalla real (VoiceOver / TalkBack).
 - Nota: al llegar el contador a 0 el mensaje dice «…en 0 s.» con el botón ya habilitado; si se prefiere otro texto es una rama de `ErrorView.messageFor` y su test.
+
+### PR-12 — verificación en clon limpio y en dispositivos
+
+- Criterios citados: «Verificar el README desde cero en un clon limpio: … `fvm flutter run --dart-define-from-file=.env -d <id>` en iOS y Android», «La app corre en un simulador iOS **y** en un emulador Android con los mismos datos y las dos ramas adaptativas visibles (FR-7)» y «Splash (`Catbreeds` + logo, ~1,2 s), landing con búsqueda por nombre, y detalle con foto fija recorridos en las dos plataformas».
+- Comando: ninguno ejecutado; `fvm flutter run`, simulador y emulador están prohibidos en este host (§3).
+- Observado: el README se reescribió con los pasos `pub get → analyze → test → run`, cita ambas URLs, no contiene el valor de la key ni menciona `build_runner`, `freezed`, `json_serializable` ni web/desktop; `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+189: All tests passed!`.
+- Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y completar la URL del repositorio público en la sección «Repositorio» del README (placeholder). Medir también el gate de cobertura (`fvm flutter test --coverage` + `fvm dart run cover check --min-coverage 80 --exclude-generated`), que no se ejecutó.
