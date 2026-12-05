@@ -91,7 +91,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-10 | hecho (ca4cc64) — paso 5 (simulador/emulador) diferido, ver Bloqueos |
 | PR-11 | hecho (8c44412) — paso 7 (recorrido manual) diferido a la Mac, ver Bloqueos |
 | PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
-| PR-13 | pendiente |
+| PR-13 | hecho (83befaf) — Swift/Kotlin sin compilar, ver Bloqueos |
 | PR-14 | pendiente |
 
 ## 8. Lo que el humano hace antes de empezar
@@ -144,3 +144,10 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Comando: ninguno ejecutado; `fvm flutter run`, simulador y emulador están prohibidos en este host (§3).
 - Observado: el README se reescribió con los pasos `pub get → analyze → test → run`, cita ambas URLs, no contiene el valor de la key ni menciona `build_runner`, `freezed`, `json_serializable` ni web/desktop; `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+189: All tests passed!`.
 - Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y completar la URL del repositorio público en la sección «Repositorio» del README (placeholder). Medir también el gate de cobertura (`fvm flutter test --coverage` + `fvm dart run cover check --min-coverage 80 --exclude-generated`), que no se ejecutó.
+
+### PR-13 — handlers nativos sin compilar ni ejecutar
+
+- Criterio citado: «Implementa `isPowerSaveMode` devolviendo `ProcessInfo.processInfo.isLowPowerModeEnabled`» (iOS) y «leyendo `(getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode`» (Android).
+- Comando: ninguno ejecutado; compilar Swift/Kotlin exige `fvm flutter build`/Xcode/Gradle, prohibidos en este host (§3).
+- Observado: el wrapper Dart, el fallback a `false` y el consumo en `AppNetworkImage` están cubiertos por tests con `TestDefaultBinaryMessengerBinding`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+209: All tests passed!`. El nombre del canal y del método coinciden en los tres lenguajes (verificado con `grep`).
+- Necesita una persona: en la Mac, compilar y correr en iOS y Android, activar el modo ahorro de energía y confirmar que `isPowerSaveMode` devuelve `true`. Revisar en particular `engineBridge.applicationRegistrar.messenger()` en `AppDelegate.swift`, que se escribió contra la plantilla de Flutter 3.50.2 sin poder compilarla.
