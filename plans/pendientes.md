@@ -82,7 +82,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-01 | hecho (8ed6d63) — criterios de dispositivo diferidos, ver Bloqueos |
 | PR-02 | hecho (e0b99ee) |
 | PR-03 | hecho (f4cbb6b) |
-| PR-04 | pendiente |
+| PR-04 | hecho (48eb79b) |
 | PR-05 | pendiente |
 | PR-06 | pendiente |
 | PR-07 | pendiente |
