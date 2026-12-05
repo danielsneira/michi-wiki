@@ -88,7 +88,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-07 | hecho (78fb9ae) |
 | PR-08 | hecho (5173b29) |
 | PR-09 | hecho (fd34e38) |
-| PR-10 | pendiente |
+| PR-10 | hecho (ca4cc64) — paso 5 (simulador/emulador) diferido, ver Bloqueos |
 | PR-11 | pendiente |
 | PR-12 | pendiente |
 | PR-13 | pendiente |
@@ -121,3 +121,11 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Observado: el resto de los criterios sí se verificó: `fvm flutter pub get` OK, `fvm flutter analyze` → `No issues found!`, sin imports de `flutter/material.dart` ni `flutter/cupertino.dart` en `lib/`, sin `web/linux/macos/windows`, permiso `INTERNET` y labels `Catbreeds` presentes en los archivos. El criterio de `Key('splash-logo')` pertenece al splash (PR-06).
 - Necesita una persona: correr en la Mac el build release y los dos arranques. Además, decidir si los criterios de dispositivo se difieren para no frenar PR-02 a PR-05, que dependen de PR-01.
 
+
+### PR-10 — paso 5 requiere simulador y emulador
+
+- Criterio citado: «Probar en simulador iOS y emulador Android con los mismos datos» (§ PR-10, paso 5).
+- Comando: ninguno ejecutado; simulador, emulador y `fvm flutter run` están prohibidos en este host (§3).
+- Observado: las dos ramas de cada par (barra, búsqueda, carga, refresco, diálogo, transición) están cubiertas por tests de widget con `TargetPlatform.iOS` y `TargetPlatform.android`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+162: All tests passed!`. El gesto de swipe nativo de iOS y el aspecto real no se pueden ver sin dispositivo.
+- Necesita una persona: correr la app en la Mac sobre un simulador iOS y un emulador Android y confirmar el aspecto y el gesto de volver.
+- Nota de diseño: el diálogo de error adaptativo (criterio de PR-10) reemplaza el botón inline de `design_system.md` §6; ese documento no se editó.
