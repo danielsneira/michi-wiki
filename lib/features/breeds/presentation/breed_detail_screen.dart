@@ -1,17 +1,84 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
+import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
+import 'package:michi_wiki/shared/ui/adaptive.dart';
+import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
-/// Placeholder detail screen: PR-09 replaces it with the real breed detail.
+/// The breed detail: a fixed photo on top, only the data scrolls.
 ///
-/// Until then every id renders the not-found state with a way back, so the
-/// route is never blank.
-class BreedDetailScreen extends StatelessWidget {
+/// The breed is resolved from [breedsNotifierProvider] by id, so a loaded list
+/// answers without a request of its own and a deep link resolves through the
+/// same notifier build: either way `fetchBreeds` runs once.
+class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
 
+  /// Breed id from the `/breeds/:id` path parameter.
   final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final breeds = ref.watch(breedsNotifierProvider);
+    final imageFactory = ref.watch(networkImageFactoryProvider);
+
+    return breeds.when(
+      // A retry must show the indicator again instead of the stale error.
+      skipLoadingOnRefresh: false,
+      loading: () => _stateShell(const CircularProgressIndicator()),
+      error: (error, stackTrace) => _stateShell(BreedsErrorState(error: error)),
+      data: (breeds) {
+        final breed = _findById(breeds);
+        if (breed == null) {
+          return _NotFoundView(onBack: () => _goBack(context));
+        }
+        return _DetailLayout(
+          breed: breed,
+          imageFactory: imageFactory,
+          onBack: () => _goBack(context),
+        );
+      },
+    );
+  }
+
+  /// `min(fraction, cap)` — 50 % / 360 upright, 40 % / 280 landscape — clipped
+  /// so the info zone always keeps [AppSpacing.detailInfoMin]: the photo gives
+  /// way, never the information.
+  static double photoHeightFor(
+    double availableHeight,
+    Orientation orientation,
+  ) {
+    final landscape = orientation == Orientation.landscape;
+    final fraction = landscape
+        ? AppSpacing.detailImageFractionLandscape
+        : AppSpacing.detailImageFraction;
+    final cap = landscape
+        ? AppSpacing.detailImageMaxLandscape
+        : AppSpacing.detailImageMax;
+    final available = math.max<double>(0, availableHeight);
+    final wanted = math.min<double>(available * fraction, cap);
+    final budget =
+        available - AppSpacing.topBarHeight - AppSpacing.detailInfoMin;
+    return math.max<double>(
+      0,
+      math.min<double>(wanted, math.max<double>(0, budget)),
+    );
+  }
+
+  Breed? _findById(List<Breed> breeds) {
+    for (final breed in breeds) {
+      if (breed.id == id) return breed;
+    }
+    return null;
+  }
 
   void _goBack(BuildContext context) {
     if (context.canPop()) {
@@ -20,24 +87,87 @@ class BreedDetailScreen extends StatelessWidget {
     }
     context.go(AppRoutes.breeds);
   }
+}
+
+/// The loaded layout: bar, fixed photo, scrollable sheet.
+class _DetailLayout extends StatelessWidget {
+  const _DetailLayout({
+    required this.breed,
+    required this.imageFactory,
+    required this.onBack,
+  });
+
+  final Breed breed;
+  final NetworkImageFactory imageFactory;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(AppStrings.notFoundMessage),
-              const SizedBox(height: AppSpacing.space8),
-              TextButton(
-                onPressed: () => _goBack(context),
-                child: const Text(AppStrings.backActionLabel),
-              ),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final photoHeight = BreedDetailScreen.photoHeightFor(
+              constraints.maxHeight,
+              MediaQuery.orientationOf(context),
+            );
+            return Column(
+              children: [
+                AppTopBar(title: breed.name, onBack: onBack),
+                SizedBox(
+                  height: photoHeight,
+                  width: double.infinity,
+                  child: AppNetworkImage(
+                    imageUrl: breed.imageUrl,
+                    imageFactory: imageFactory,
+                  ),
+                ),
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
+                      context,
+                    ).copyWith(scrollbars: false),
+                    child: SingleChildScrollView(
+                      child: BreedDetailInfo(breed: breed),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
+      ),
+    );
+  }
+}
+
+/// Surface, safe area and a centred child: the states that are not the sheet.
+Widget _stateShell(Widget child) => Scaffold(
+  body: SafeArea(child: Center(child: child)),
+);
+
+/// The loaded list has no breed with the requested id.
+class _NotFoundView extends StatelessWidget {
+  const _NotFoundView({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing =
+        Theme.of(context).extension<AppSpacingExtension>() ??
+        AppSpacingExtension.standard;
+    return _stateShell(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(AppStrings.notFoundMessage, textAlign: TextAlign.center),
+          SizedBox(height: spacing.space8),
+          TextButton(
+            onPressed: onBack,
+            child: const Text(AppStrings.backActionLabel),
+          ),
+        ],
       ),
     );
   }

@@ -1,0 +1,495 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/app_strings.dart';
+import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
+import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/navigation/app_routes.dart';
+import 'package:michi_wiki/core/theme/app_spacing.dart';
+import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
+import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
+import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
+import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
+import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
+import 'package:michi_wiki/shared/ui/network_image_factory.dart';
+
+import '../../../fakes/fake_breeds_repository.dart';
+import '../../../helpers/ui_test_helpers.dart';
+
+/// Wide enough that the info zone stays scrollable well past 200 px.
+final String _longDescription = List.filled(
+  16,
+  'The Siamese is one of the first distinctly recognised breeds of Asian cat.',
+).join(' ');
+
+Breed _siamese({
+  String? name,
+  String? origin = 'Thailand',
+  int? intelligence = 5,
+  int? adaptability = 4,
+  String lifeSpan = '14-17',
+  String? imageUrl = 'https://example.test/siamese.jpg',
+}) {
+  return Breed(
+    id: 'breed-01',
+    name: name ?? 'Siamese',
+    description: _longDescription,
+    temperament: 'Talkative',
+    lifeSpan: lifeSpan,
+    origin: origin,
+    intelligence: intelligence,
+    adaptability: adaptability,
+    imageUrl: imageUrl,
+  );
+}
+
+Breed _persian() {
+  return const Breed(
+    id: 'breed-02',
+    name: 'Persian',
+    description: 'A placid cat with a long coat.',
+    temperament: 'Calm',
+    lifeSpan: '12-15',
+    origin: 'Iran',
+    intelligence: 3,
+    adaptability: 2,
+    imageUrl: 'https://example.test/persian.jpg',
+  );
+}
+
+/// Completes only when the test says so: the loading state stays observable.
+final class _PendingRepository implements IBreedsRepository {
+  _PendingRepository(this.breeds);
+
+  final List<Breed> breeds;
+  final Completer<List<Breed>> completer = Completer<List<Breed>>();
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() {
+    fetchCalls++;
+    return completer.future;
+  }
+}
+
+/// Mounts the detail behind a router that also declares the landing, so a
+/// back action has somewhere real to go.
+Future<GoRouter> _pumpDetail(
+  WidgetTester tester, {
+  required IBreedsRepository repository,
+  String location = '/breeds/breed-01',
+  Size size = const Size(400, 900),
+  double textScale = 1,
+}) async {
+  GoogleFonts.config.allowRuntimeFetching = false;
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+
+  final router = GoRouter(
+    initialLocation: location,
+    routes: [
+      GoRoute(
+        path: AppRoutes.breeds,
+        builder: (context, state) => const LandingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.breedDetailPattern,
+        builder: (context, state) =>
+            BreedDetailScreen(id: state.pathParameters['id'] ?? ''),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        breedsRepositoryProvider.overrideWithValue(repository),
+        networkImageFactoryProvider.overrideWithValue(
+          FakeNetworkImageFactory().call,
+        ),
+      ],
+      child: MaterialApp.router(
+        theme: AppTheme.light,
+        routerConfig: router,
+        builder: textScale == 1
+            ? null
+            : (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child!,
+              ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return router;
+}
+
+double _photoHeight(WidgetTester tester) =>
+    tester.getSize(find.byType(AppNetworkImage)).height;
+
+double _infoZoneHeight(WidgetTester tester) =>
+    tester.getSize(find.byType(SingleChildScrollView)).height;
+
+Offset _photoOffset(WidgetTester tester) =>
+    tester.getTopLeft(find.byType(AppNetworkImage));
+
+/// Scrolls the info zone to its end.
+Future<void> _scrollToBottom(WidgetTester tester) async {
+  final position = tester
+      .state<ScrollableState>(find.byType(Scrollable))
+      .position;
+  // The test font is square, so one drag is not always enough.
+  for (var attempt = 0; attempt < 20; attempt++) {
+    final before = position.pixels;
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    if (position.pixels == before) return;
+  }
+}
+
+/// Whether [finder] is painted inside the current viewport.
+void _expectOnScreen(WidgetTester tester, Finder finder, double viewport) {
+  final rect = tester.getRect(finder);
+  expect(rect.top, greaterThanOrEqualTo(0));
+  expect(rect.bottom, lessThanOrEqualTo(viewport));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+
+  group('layout', () {
+    testWidgets('the bar shows the back arrow and the breed name', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BackButton), findsOneWidget);
+      // The bar title and the `Nombre Raza` row both carry the name.
+      expect(find.text('Siamese'), findsNWidgets(2));
+    });
+
+    testWidgets('the photo is 360 in a 900 logical height viewport', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        size: const Size(400, 900),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_photoHeight(tester), 360);
+      expect(_photoHeight(tester), isNot(450));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the photo is 200 in a 500 logical height landscape', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        size: const Size(900, 500),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_photoHeight(tester), 200);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tight height keeps a 200 info zone and shrinks the photo', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        size: const Size(400, 400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _infoZoneHeight(tester),
+        greaterThanOrEqualTo(AppSpacing.detailInfoMin),
+      );
+      expect(_photoHeight(tester), lessThan(200));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dragging the body leaves the photo in place', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      final photoBefore = _photoOffset(tester);
+      final rowBefore = tester.getTopLeft(find.byType(InfoRow).first);
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_photoOffset(tester), photoBefore);
+      final rowAfter = tester.getTopLeft(find.byType(InfoRow).first);
+      expect(rowAfter, isNot(rowBefore));
+      expect(rowAfter.dy, lessThan(rowBefore.dy));
+    });
+
+    testWidgets('a breed without a photo keeps the box and draws the '
+        'placeholder', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese(imageUrl: null)]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
+      expect(_photoHeight(tester), 360);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('landscape blows no flex and scrolling reaches the last row', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        size: const Size(900, 500),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await _scrollToBottom(tester);
+      _expectOnScreen(tester, find.text(AppStrings.lifeSpanLabel), 500);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a 1.5 text scale blows nothing and the photo does not grow', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        textScale: 1.5,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_photoHeight(tester), 360);
+
+      await _scrollToBottom(tester);
+      _expectOnScreen(tester, find.text(AppStrings.lifeSpanLabel), 900);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('landscape with a 1.5 text scale keeps the 200 info zone', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+        size: const Size(900, 500),
+        textScale: 1.5,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        _infoZoneHeight(tester),
+        greaterThanOrEqualTo(AppSpacing.detailInfoMin),
+      );
+      expect(tester.takeException(), isNull);
+
+      await _scrollToBottom(tester);
+      _expectOnScreen(tester, find.text(AppStrings.lifeSpanLabel), 500);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('data', () {
+    testWidgets('the body shows the full description', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(_longDescription), findsOneWidget);
+      final description = tester.widget<Text>(find.text(_longDescription));
+      expect(description.maxLines, isNull);
+    });
+
+    testWidgets('the five rows show the detail labels and the values', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InfoRow), findsNWidgets(5));
+      expect(find.text(AppStrings.nameLabel), findsOneWidget);
+      expect(find.text(AppStrings.detailCountryLabel), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text(AppStrings.adaptabilityLabel), findsOneWidget);
+      expect(find.text(AppStrings.lifeSpanLabel), findsOneWidget);
+
+      // The detail uses its own country label, not the card's one.
+      expect(find.text(AppStrings.originLabel), findsNothing);
+      expect(find.text('Thailand'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('14-17'), findsOneWidget);
+    });
+
+    testWidgets('the life span shows the raw text', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese(lifeSpan: '1')]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.lifeSpanLabel), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('null intelligence and adaptability still draw the row', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [_siamese(intelligence: null, adaptability: null)],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InfoRow), findsNWidgets(5));
+      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text(AppStrings.adaptabilityLabel), findsOneWidget);
+      expect(find.text(AppStrings.emptyValue), findsNWidgets(2));
+      expect(find.text('null'), findsNothing);
+    });
+
+    testWidgets('a null origin shows the em dash', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese(origin: null)]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.detailCountryLabel), findsOneWidget);
+      expect(find.text(AppStrings.emptyValue), findsOneWidget);
+    });
+  });
+
+  group('loading resolution', () {
+    testWidgets('entering, leaving and entering another breed fetches once', (
+      tester,
+    ) async {
+      final repository = FakeBreedsRepository(breeds: [_siamese(), _persian()]);
+      await _pumpDetail(
+        tester,
+        repository: repository,
+        location: AppRoutes.breeds,
+      );
+      await tester.pumpAndSettle();
+      expect(repository.fetchCalls, 1);
+
+      await tester.tap(find.text('Siamese'));
+      await tester.pumpAndSettle();
+      expect(find.text('Siamese'), findsNWidgets(2));
+      expect(repository.fetchCalls, 1);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(LandingScreen), findsOneWidget);
+
+      await tester.tap(find.text('Persian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Persian'), findsNWidgets(2));
+      expect(repository.fetchCalls, 1);
+    });
+
+    testWidgets('a deep link before the list loads resolves the breed', (
+      tester,
+    ) async {
+      final repository = _PendingRepository([_siamese()]);
+      await _pumpDetail(
+        tester,
+        repository: repository,
+        location: AppRoutes.breedDetail('breed-01'),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(repository.fetchCalls, 1);
+
+      repository.completer.complete(repository.breeds);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Siamese'), findsNWidgets(2));
+      expect(repository.fetchCalls, 1);
+    });
+
+    testWidgets('an unknown id shows the not-found state without fetching', (
+      tester,
+    ) async {
+      final repository = FakeBreedsRepository(breeds: [_siamese()]);
+      await _pumpDetail(
+        tester,
+        repository: repository,
+        location: AppRoutes.breedDetail('nope'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.notFoundMessage), findsOneWidget);
+      expect(find.text(AppStrings.backActionLabel), findsOneWidget);
+      expect(repository.fetchCalls, 1);
+
+      await tester.tap(find.text(AppStrings.backActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LandingScreen), findsOneWidget);
+      expect(repository.fetchCalls, 1);
+    });
+
+    testWidgets('a failed load shows the error view and retries the list', (
+      tester,
+    ) async {
+      final repository = FakeBreedsRepository(
+        breeds: [_siamese()],
+        error: const NetworkException(),
+      );
+      await _pumpDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+      expect(repository.fetchCalls, 1);
+
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(repository.fetchCalls, 2);
+    });
+  });
+}
