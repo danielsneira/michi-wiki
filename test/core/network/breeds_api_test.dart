@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/env_keys.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/network/breeds_api.dart';
@@ -121,6 +122,43 @@ void main() {
 
   test('a rejected request is never a raw transport error', () async {
     final api = apiWith((_) async => http.Response(jsonEncode({}), 500));
-    expect(await failureOf(api), isA<AppException>());
+    final e = await failureOf(api);
+    // Exactly the status failure, not a decode failure and not a transport one:
+    // the body of a 500 never reaches the decoder.
+    expect(e, isA<ServerException>());
+    expect((e! as ServerException).statusCode, 500);
+    expect((e as ServerException).message, '');
   });
+
+  testWidgets(
+    'a request that never answers fails with NetworkException at the receive '
+    'timeout',
+    (tester) async {
+      // The handler never completes, so only the timeout can end the request.
+      final api = BreedsApi(
+        MockClient((_) => Completer<http.Response>().future),
+        apiKey: 'test-key',
+      );
+
+      Object? failure;
+      unawaited(
+        api.fetchBreeds().then<void>(
+          (_) {},
+          onError: (Object error) {
+            failure = error;
+          },
+        ),
+      );
+
+      // The knob the test turns is `ApiConstants.receiveTimeout`: one
+      // millisecond before it the request is still in flight.
+      await tester.pump(
+        ApiConstants.receiveTimeout - const Duration(milliseconds: 1),
+      );
+      expect(failure, isNull, reason: 'the timeout must not fire early');
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(failure, isA<NetworkException>());
+    },
+  );
 }
