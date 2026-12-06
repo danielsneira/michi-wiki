@@ -159,3 +159,19 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Observado: íconos de iOS y Android generados desde `assets/images/icono-app.png` (fondo adaptativo `#FFFFFF`, `remove_alpha_ios: true`); `android:label` sigue en `Catbreeds`. El splash anima con `AnimationController` y respeta `disableAnimations`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+213: All tests passed!`.
 - Necesita una persona: en la Mac, ver el ícono en un simulador iOS y en un emulador Android (incluido el adaptativo), y la animación del splash en dispositivo. El generador también reescribió dos líneas de `ios/Runner.xcodeproj/project.pbxproj` (`ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon`), que revertí por no pertenecer al ícono; si Xcode lo pide, se reaplica allá.
 - Nota: el fondo adaptativo `#FFFFFF` es un literal en `pubspec.yaml` (configuración del generador, fuera de `lib/`), equivalente al token `surface`.
+
+## 11. Auditoría final (Opus 5.5 y jueces) — estado
+
+Corregidos en `783f891`, con tests: tema Cupertino conectado (PR-02), corte de 1024 px (PR-08), texto de vacío sin búsqueda (PR-08), 403 sin reintento (PR-07), primer frame del 429 en 60 s (PR-11), semántica de la foto sin imagen (PR-11), prefetch sólo con el ahorro de energía resuelto (PR-13) y README (PR-12). `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+230: All tests passed!`.
+
+Cobertura de la auditoría: Opus leyó PR-01 a PR-05, el README y PR-09 a PR-11; PR-06 a PR-08 y PR-13 a PR-14 los cubrieron `jd-judge-a` y `jd-judge-b`, porque Opus devolvió salida vacía dos veces en esos tramos.
+
+### Decisiones de diseño abiertas (contradicciones entre documentos, no verificables en la Mac)
+
+1. Landing: barra con `Catbreeds` (mockup y PR-10) o sin barra (hoy).
+2. Carga: placeholders de lista (`scope.md`, `design_system.md`) o spinner (criterio de PR-08).
+3. Splash: sin escala y 200 ms (`design_system.md`) o fade/escala de 320 ms (plan de PR-14).
+4. `TargetPlatform` en `app_router.dart`: mover a `adaptive.dart` o aprobar la excepción.
+5. Ahorro de energía: leído una vez por sesión (hoy) o reactivo.
+
+Menor, sin decisión: feedback háptico de `design_system.md` §4 no implementado (no hay `HapticFeedback` en `lib/`); su sensación sólo se confirma en dispositivo.
