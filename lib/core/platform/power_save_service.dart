@@ -43,10 +43,10 @@ final Provider<PowerSaveService> powerSaveServiceProvider =
 /// The resolved power-save state the UI watches.
 ///
 /// Deliberately not `autoDispose`: the answer is device-wide and cheap, and a
-/// grid rebuilt by a search must not ask the platform again. A caller that
-/// reads `null` (still loading, or the bridge failed) treats the device as
-/// **not** in power save, so an unknown state never silently disables the
-/// prefetch.
+/// grid rebuilt by a search must not ask the platform again. A caller treats an
+/// error as **not** in power save, because [PowerSaveService] maps every
+/// failure to `false`; a still-loading state is never treated as permission to
+/// prefetch, since a `precacheImage` cannot be cancelled later.
 final FutureProvider<bool> powerSaveModeProvider = FutureProvider<bool>(
   (ref) => ref.watch(powerSaveServiceProvider).isPowerSaveMode(),
 );

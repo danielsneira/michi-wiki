@@ -4,6 +4,7 @@ import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/application/rate_limit_cooldown.dart';
 import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
+import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 /// Failure state of the list: the message of the [AppException] plus the
 /// `Reintentar` action, which re-runs the single load.
@@ -29,6 +30,15 @@ class BreedsErrorState extends ConsumerStatefulWidget {
 }
 
 class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
+  /// Whether the countdown for the current failure already took over the number
+  /// shown to the user.
+  ///
+  /// The counter provider starts idle, and it is written from a post frame
+  /// callback, so the first painted frame of a `429` would otherwise read `0 s`
+  /// and an enabled retry. While this flag is off, the widget shows the full
+  /// window itself; once `start()` has run, the live counter owns the number.
+  bool _cooldownStarted = false;
+
   @override
   void initState() {
     super.initState();
@@ -39,6 +49,8 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
   void didUpdateWidget(BreedsErrorState oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.error, widget.error)) {
+      // A new failure gets its own first frame, and a fresh window.
+      _cooldownStarted = false;
       _startCooldownIfRateLimited();
     }
   }
@@ -53,11 +65,16 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
   ///
   /// Writing the shared counter during the build that mounts this widget would
   /// rebuild a watching widget mid-frame, so the write waits for the frame to
-  /// finish; the visible message starts at the full 60 seconds on that frame.
+  /// finish. The frame itself is not left empty: [build] paints the full window
+  /// until [_cooldownStarted] is on, so the first frame already reads 60 s with
+  /// the retry disabled, and the live counter continues from the same 60.
   void _startCooldownIfRateLimited() {
     if (!ErrorView.isRateLimited(_exception)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // The counter owns the number from the write on; the placeholder window
+      // only covers the frame before it.
+      _cooldownStarted = true;
       ref.read(rateLimitCooldownProvider.notifier).start();
     });
   }
@@ -72,10 +89,22 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
         exception: exception,
         // Only the rate limit answer carries a penalty; the seconds of any
         // other failure are not the user's problem.
-        retryCooldownSeconds: ErrorView.isRateLimited(exception) ? cooldown : 0,
+        retryCooldownSeconds: _secondsFor(exception, cooldown),
         onRetry: () => ref.invalidate(breedsNotifierProvider),
         onBack: widget.onBack,
       ),
     );
+  }
+
+  /// The seconds the `429` state renders.
+  ///
+  /// Before the counter is written the full window is painted right here, at
+  /// the same number `start()` opens with, so the visible value never starts at
+  /// zero and never jumps. Once the countdown owns the number, its value — zero
+  /// included — is the one shown.
+  int _secondsFor(AppException exception, int cooldown) {
+    if (!ErrorView.isRateLimited(exception)) return 0;
+    if (_cooldownStarted) return cooldown;
+    return cooldown > 0 ? cooldown : AppDurations.rateLimitCooldown.inSeconds;
   }
 }

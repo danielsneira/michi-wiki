@@ -294,7 +294,12 @@ class AppErrorDialog extends StatelessWidget {
   final String message;
 
   /// Invoked once per tap on `Reintentar`, and only while it is enabled.
-  final VoidCallback onRetry;
+  ///
+  /// A `null` action means the failure cannot improve by retrying — the invalid
+  /// key `403` is the case — so the action is not drawn at all on either
+  /// platform. Disabling it would still advertise an action that only spends a
+  /// request of the ten per minute.
+  final VoidCallback? onRetry;
 
   /// Whether `Reintentar` is tappable. A rate limit penalty disables it while
   /// the visible counter is still above zero.
@@ -310,6 +315,7 @@ class AppErrorDialog extends StatelessWidget {
     final typography = _typographyOf(context);
     final style = typography.body.copyWith(color: colors.onSurface);
     final back = onBack;
+    final retry = onRetry;
     final body = Semantics(
       liveRegion: true,
       child: Text(message, style: style),
@@ -324,11 +330,12 @@ class AppErrorDialog extends StatelessWidget {
               onPressed: back,
               child: const Text(AppStrings.backActionLabel),
             ),
-          CupertinoDialogAction(
-            onPressed: retryEnabled ? onRetry : null,
-            isDefaultAction: retryEnabled,
-            child: const Text(AppStrings.retryActionLabel),
-          ),
+          if (retry != null)
+            CupertinoDialogAction(
+              onPressed: retryEnabled ? retry : null,
+              isDefaultAction: retryEnabled,
+              child: const Text(AppStrings.retryActionLabel),
+            ),
         ],
       );
     }
@@ -342,10 +349,11 @@ class AppErrorDialog extends StatelessWidget {
             onPressed: back,
             child: const Text(AppStrings.backActionLabel),
           ),
-        TextButton(
-          onPressed: retryEnabled ? onRetry : null,
-          child: const Text(AppStrings.retryActionLabel),
-        ),
+        if (retry != null)
+          TextButton(
+            onPressed: retryEnabled ? retry : null,
+            child: const Text(AppStrings.retryActionLabel),
+          ),
       ],
     );
   }

@@ -10,7 +10,7 @@ App móvil Flutter (iOS y Android) que consume `GET https://api.thecatapi.com/v1
 - Muestra `—` cuando un campo no viene en el payload. Nunca inventa ni deriva valores.
 - Usa el placeholder del design system cuando la raza no trae imagen.
 - Se configura en el build: la API key entra por `--dart-define-from-file=.env` leyendo `THECATAPIKEY`. No hay pantalla de ajustes ni entrada de key dentro de la app.
-- Canal nativo de ahorro de energía: pendiente de PR-13, todavía no está implementado.
+- Consulta el estado de ahorro de energía del dispositivo por un único `MethodChannel` (iOS y Android) y, cuando está activo, no precarga la foto siguiente.
 
 ## Stack
 
@@ -31,7 +31,7 @@ App móvil Flutter (iOS y Android) que consume `GET https://api.thecatapi.com/v1
 | Herramientas de desarrollo | `flutter_launcher_icons`, `cover` + `genhtml` |
 | Tests | `flutter_test` con fakes escritos a mano, sin paquetes de mocking |
 
-Fuera de alcance: Firebase/Amplify, tema oscuro, i18n, persistencia offline, publicación en stores e Isolates.
+Fuera de alcance: Flutter Web, Firebase/Amplify, tema oscuro, i18n, persistencia offline, publicación en stores, Isolates y codegen.
 
 ## Requisitos previos
 
@@ -194,7 +194,7 @@ Publicar el repositorio y enviar la URL a Pragma son pasos humanos, fuera del al
 
 ## Estado del proyecto
 
-La app (PR-01 a PR-11) está implementada y el README es PR-12; el recorrido en simulador y emulador sigue pendiente de verificación en una Mac (ver `plans/pendientes.md`). **PR-13 es el canal nativo** y **PR-14 el icono de app y el splash animado**.
+Los catorce PR están implementados: PR-01 a PR-11 son la app, PR-12 el README de entrega, PR-13 el canal nativo de ahorro de energía y PR-14 el ícono de app y el splash animado. Las comprobaciones que necesitan simulador, emulador o build —íconos, handlers nativos, recorrido manual y gate de cobertura— siguen pendientes de verificación en una Mac y están listadas en `plans/pendientes.md`, sección Bloqueos.
 
 La documentación vive en `plans/`:
 

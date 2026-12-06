@@ -433,6 +433,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('exactly 1024 logical pixels still lays out two columns', (
+      tester,
+    ) async {
+      // The medium range is inclusive at its upper edge: a tablet viewport of
+      // 1024 px wide must not jump to the three column grid.
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(1024, 1366),
+      );
+
+      _expectColumns(tester, 2);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the order survives every breakpoint', (tester) async {
       for (final size in const [
         Size(400, 900),
@@ -452,6 +468,24 @@ void main() {
           reason: 'order changed at ${size.width} logical pixels',
         );
       }
+    });
+  });
+
+  group('breakpoints', () {
+    test('600 logical pixels opens the medium range', () {
+      expect(BreedGrid.columnsFor(600), 2);
+    });
+
+    test('1024 logical pixels is still medium', () {
+      expect(BreedGrid.columnsFor(1024), 2);
+    });
+
+    test('1025 logical pixels opens the expanded range', () {
+      expect(BreedGrid.columnsFor(1025), 3);
+    });
+
+    test('599.9 logical pixels stays compact', () {
+      expect(BreedGrid.columnsFor(599.9), 1);
     });
   });
 

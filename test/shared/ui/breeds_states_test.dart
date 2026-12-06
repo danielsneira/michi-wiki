@@ -1,12 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
+import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
+import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/shared/ui/molecules/empty_view.dart';
 import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
+import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
 import '../../helpers/ui_test_helpers.dart';
@@ -51,6 +58,50 @@ Iterable<File> _libSources() => Directory('lib')
     .whereType<File>()
     .where((file) => file.path.endsWith('.dart'));
 
+/// Whether [exception] is the invalid or missing key answer: the one failure
+/// that no amount of retrying can fix.
+bool _isAuthFailure(AppException exception) =>
+    exception is ServerException && exception.statusCode == 403;
+
+/// Always fails with [failure], and counts the requests it spent.
+final class _FailingRepository implements IBreedsRepository {
+  _FailingRepository(this.failure);
+
+  final AppException failure;
+  int fetchCalls = 0;
+
+  @override
+  Future<List<Breed>> fetchBreeds() async {
+    fetchCalls++;
+    throw failure;
+  }
+}
+
+/// Mounts the real landing over the failing repository, without a router: the
+/// failure states offer no navigation.
+Future<void> _pumpLanding(
+  WidgetTester tester,
+  IBreedsRepository repository,
+) async {
+  GoogleFonts.config.allowRuntimeFetching = false;
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(400, 900);
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        breedsRepositoryProvider.overrideWithValue(repository),
+        networkImageFactoryProvider.overrideWithValue(
+          FakeNetworkImageFactory().call,
+        ),
+      ],
+      child: MaterialApp(theme: AppTheme.light, home: const LandingScreen()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('error state', () {
     test('every failure gets its own message', () {
@@ -71,9 +122,7 @@ void main() {
       );
     });
 
-    testWidgets('each failure renders its own message and an action', (
-      tester,
-    ) async {
+    testWidgets('each failure renders its own message', (tester) async {
       for (final (exception, message) in _failureMessages) {
         await pumpSharedUi(
           tester,
@@ -85,9 +134,60 @@ void main() {
           findsOneWidget,
           reason: 'missing copy for ${exception.runtimeType}',
         );
-        expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
-        // Every failure offers an action: no state leaves the user stuck.
+      }
+    });
+
+    testWidgets('every failure that can improve keeps the retry action', (
+      tester,
+    ) async {
+      for (final (exception, _) in _failureMessages) {
+        // A 403 is the missing or invalid key: retrying spends another request
+        // of the ten per minute and cannot change the answer.
+        if (_isAuthFailure(exception)) continue;
+
+        await pumpSharedUi(
+          tester,
+          ErrorView(exception: exception, onRetry: () {}),
+        );
+
+        expect(
+          find.text(AppStrings.retryActionLabel),
+          findsOneWidget,
+          reason: 'missing action for ${exception.runtimeType}',
+        );
+        // The action is a real control, not a decorative label.
         expect(find.byType(TextButton), findsOneWidget);
+      }
+    });
+
+    testWidgets('a 403 draws no retry action on either platform', (
+      tester,
+    ) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        var retries = 0;
+        await pumpSharedUi(
+          tester,
+          ErrorView(
+            exception: const ServerException(403),
+            onRetry: () => retries++,
+          ),
+          platform: platform,
+        );
+
+        expect(
+          find.text(AppStrings.errorAuthMessage),
+          findsOneWidget,
+          reason: 'the configuration message is the whole state on $platform',
+        );
+        // Not rendered and not merely disabled: there is nothing to tap.
+        expect(
+          find.text(AppStrings.retryActionLabel),
+          findsNothing,
+          reason: 'a 403 does not improve by retrying on $platform',
+        );
       }
     });
 
@@ -183,6 +283,36 @@ void main() {
       );
 
       semantics.dispose();
+    });
+  });
+
+  group('landing failures', () {
+    testWidgets('a 403 shows the configuration message and no retry control', (
+      tester,
+    ) async {
+      final repository = _FailingRepository(const ServerException(403));
+      await _pumpLanding(tester, repository);
+
+      expect(find.text(AppStrings.errorAuthMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsNothing);
+      // Nothing on the screen can spend a second request of the ten per minute.
+      expect(repository.fetchCalls, 1);
+    });
+
+    testWidgets('a network failure keeps the retry and spends one request per '
+        'tap', (tester) async {
+      final repository = _FailingRepository(const NetworkException());
+      await _pumpLanding(tester, repository);
+
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+      expect(repository.fetchCalls, 1);
+
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(repository.fetchCalls, 2);
     });
   });
 

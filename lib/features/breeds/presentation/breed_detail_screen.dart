@@ -136,17 +136,7 @@ class _DetailLayout extends StatelessWidget {
                 SizedBox(
                   height: photoHeight,
                   width: double.infinity,
-                  // The photo is informative, not decorative: the label names
-                  // the breed the reader is looking at.
-                  child: Semantics(
-                    container: true,
-                    image: true,
-                    label: AppStrings.photoSemanticsLabel(breed.name),
-                    child: AppNetworkImage(
-                      imageUrl: breed.imageUrl,
-                      imageFactory: imageFactory,
-                    ),
-                  ),
+                  child: _DetailPhoto(breed: breed, imageFactory: imageFactory),
                 ),
                 Expanded(
                   child: ScrollConfiguration(
@@ -171,6 +161,33 @@ class _DetailLayout extends StatelessWidget {
 Widget _stateShell(Widget child) => Scaffold(
   body: SafeArea(child: Center(child: child)),
 );
+
+/// The fixed photo zone: the photo itself, or the design system placeholder.
+///
+/// The image semantics belong to a photo that exists. 41 of the 107 breeds
+/// carry no `image`, so the placeholder is excluded from the semantics tree
+/// instead of being described: a reader told "photo of breed X" would look for
+/// a photo that was never downloaded.
+class _DetailPhoto extends StatelessWidget {
+  const _DetailPhoto({required this.breed, required this.imageFactory});
+
+  final Breed breed;
+  final NetworkImageFactory imageFactory;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = breed.imageUrl;
+    final image = AppNetworkImage(imageUrl: url, imageFactory: imageFactory);
+    if (url == null || url.isEmpty) return ExcludeSemantics(child: image);
+
+    return Semantics(
+      container: true,
+      image: true,
+      label: AppStrings.photoSemanticsLabel(breed.name),
+      child: image,
+    );
+  }
+}
 
 /// The loaded list has no breed with the requested id.
 class _NotFoundView extends StatelessWidget {

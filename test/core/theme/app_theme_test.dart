@@ -1,5 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
@@ -21,6 +23,39 @@ void main() {
     final cupertino = AppTheme.cupertino;
     expect(cupertino.primaryColor, AppColors.primary);
     expect(cupertino.scaffoldBackgroundColor, AppColors.surface);
+  });
+
+  test('light theme carries the cupertino palette as an override', () {
+    final carrier = AppTheme.light.cupertinoOverrideTheme;
+
+    expect(carrier, isNotNull);
+    expect(carrier!.primaryColor, AppColors.primary);
+    expect(carrier.primaryContrastingColor, AppColors.onPrimary);
+    expect(carrier.scaffoldBackgroundColor, AppColors.surface);
+    expect(carrier.barBackgroundColor, AppColors.surfaceContainer);
+    expect(carrier.brightness, Brightness.light);
+  });
+
+  testWidgets('cupertino widgets resolve the app palette on iOS', (
+    tester,
+  ) async {
+    late CupertinoThemeData resolved;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Builder(
+          builder: (context) {
+            resolved = CupertinoTheme.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    expect(resolved.primaryColor, AppColors.primary);
+    expect(resolved.scaffoldBackgroundColor, AppColors.surface);
+    expect(resolved.barBackgroundColor, AppColors.surfaceContainer);
   });
 
   test('headings resolve to Source Serif 4 and body to Inter', () {

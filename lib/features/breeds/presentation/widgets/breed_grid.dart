@@ -21,8 +21,8 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 /// refresh affordance is the only piece [AppRefreshControl] adapts.
 ///
 /// The grid is the one piece that knows the device power-save state: while the
-/// platform reports power save, the cards paint their photo and stop warming
-/// the next one.
+/// platform reports power save, or until it answers at all, the cards paint
+/// their photo and stop warming the next one.
 class BreedGrid extends ConsumerWidget {
   const BreedGrid({
     required this.breeds,
@@ -51,10 +51,12 @@ class BreedGrid extends ConsumerWidget {
   /// Pull to refresh. The screen wires it to the same single load.
   final Future<void> Function() onRefresh;
 
-  /// `compact` → 1 column, `medium` → 2, `expanded` → 3.
+  /// `compact` (<600) → 1 column, `medium` (600–1024 inclusive) → 2,
+  /// `expanded` (>1024) → 3. Both edges of the medium range are inclusive, so
+  /// 600 and 1024 logical pixels still lay out two columns.
   static int columnsFor(double logicalWidth) {
     if (logicalWidth < AppSpacing.breakpointCompactMax) return 1;
-    if (logicalWidth < AppSpacing.breakpointMediumMax) return 2;
+    if (logicalWidth <= AppSpacing.breakpointMediumMax) return 2;
     return 3;
   }
 
@@ -103,15 +105,18 @@ class BreedGrid extends ConsumerWidget {
   }
 }
 
-/// Whether the warmer may run, given the resolved power-save state.
+/// Whether the warmer may run, given the power-save state.
 ///
-/// Only an explicit `true` from the platform stops the warmth. A state that is
-/// still loading or that failed (`null`) counts as normal power: guessing power
-/// save would silently disable the optimisation on every platform that does not
-/// implement the method, which is the case the bridge already answers `false`
-/// for.
-bool _allowsPrefetch(AsyncValue<bool> powerSaveMode) =>
-    !(powerSaveMode.value ?? false);
+/// Only a resolved `false` turns the warmth on. While the platform has not
+/// answered, the grid waits: a `precacheImage` cannot be cancelled, so warming
+/// before the answer arrives spends the device's data even when power save is
+/// on. An error counts as allowed, because [PowerSaveService] already maps
+/// every failure to `false` and an error state should not disable the
+/// optimisation.
+bool _allowsPrefetch(AsyncValue<bool> powerSaveMode) {
+  if (powerSaveMode.isLoading) return false;
+  return !(powerSaveMode.value ?? false);
+}
 
 /// One grid row: at most [columns] cards, each one an equal share of the width.
 class _BreedRow extends StatelessWidget {

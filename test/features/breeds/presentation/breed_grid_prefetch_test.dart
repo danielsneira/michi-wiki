@@ -43,6 +43,10 @@ Breed _breed(int index) => Breed(
 
 final List<Breed> _nineBreeds = [for (var i = 1; i <= 9; i++) _breed(i)];
 
+/// Enough breeds that the next photo of the last visible card is off screen:
+/// a warmed url can be told apart from a painted one.
+final List<Breed> _manyBreeds = [for (var i = 1; i <= 30; i++) _breed(i)];
+
 /// Mounts the grid over a scope the test owns, with a recording factory.
 ///
 /// [resolved] waits for the power-save answer before the first card is built,
@@ -135,21 +139,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('an unanswered platform prefetches: unknown is not power save', (
+  testWidgets('an unanswered platform waits, then warms on a resolved false', (
     tester,
   ) async {
     final factory = FakeNetworkImageFactory();
+    final powerSave = _PendingPowerSaveService();
 
     await _pumpGrid(
       tester,
-      breeds: _nineBreeds,
+      breeds: _manyBreeds,
       factory: factory,
-      powerSave: _PendingPowerSaveService(),
+      powerSave: powerSave,
       resolved: false,
     );
 
     final cards = _paintedCards(tester);
-    expect(factory.callCount, greaterThan(cards));
+    expect(cards, greaterThan(0));
+    // While the answer is outstanding: the visible photos only, no warmer.
+    expect(factory.callCount, cards);
     expect(find.byType(Image), findsNWidgets(cards));
+    final visibleUrls = factory.requestedUrls.toSet();
+
+    powerSave.completer.complete(false);
+    await tester.pumpAndSettle();
+
+    // Resolved normal power: the warmer runs and asks for a photo that was not
+    // on screen when the answer was still unknown.
+    expect(factory.requestedUrls.toSet().difference(visibleUrls), isNotEmpty);
+    expect(find.byType(Image), findsNWidgets(_paintedCards(tester)));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a platform that answers power save true never warms', (
+    tester,
+  ) async {
+    final factory = FakeNetworkImageFactory();
+    final powerSave = _PendingPowerSaveService();
+
+    await _pumpGrid(
+      tester,
+      breeds: _manyBreeds,
+      factory: factory,
+      powerSave: powerSave,
+      resolved: false,
+    );
+
+    final cards = _paintedCards(tester);
+    expect(cards, greaterThan(0));
+    expect(factory.callCount, cards);
+    final visibleUrls = factory.requestedUrls.toSet();
+
+    powerSave.completer.complete(true);
+    await tester.pumpAndSettle();
+
+    // Power save on: every card still paints, and no off-screen photo is
+    // requested, not even the frame that resolved the answer.
+    expect(factory.requestedUrls.toSet(), visibleUrls);
+    expect(find.byType(Image), findsNWidgets(cards));
+    expect(tester.takeException(), isNull);
   });
 }

@@ -93,6 +93,10 @@ List<Widget> _rows() => [
   ),
 ];
 
+/// A back action for the const [AppErrorDialog] below: a top level function is
+/// the only callback a const expression can reference.
+void _noop() {}
+
 void main() {
   group('isCupertino', () {
     testWidgets('is true when the theme platform is iOS', (tester) async {
@@ -413,6 +417,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(backs, 1);
+    });
+
+    testWidgets('a null retry omits the action on both platforms', (
+      tester,
+    ) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        await pumpSharedUi(
+          tester,
+          const AppErrorDialog(
+            message: AppStrings.errorAuthMessage,
+            onRetry: null,
+            onBack: _noop,
+          ),
+          platform: platform,
+        );
+
+        expect(
+          find.text(AppStrings.errorAuthMessage),
+          findsOneWidget,
+          reason: 'the message is the whole state on $platform',
+        );
+        // Omitted, not disabled: there is no control to tap and no affordance
+        // suggesting that tapping would help.
+        expect(
+          find.text(AppStrings.retryActionLabel),
+          findsNothing,
+          reason: 'the action is absent on $platform',
+        );
+        expect(find.byType(TextButton), findsNothing);
+        expect(find.byType(CupertinoDialogAction), findsOneWidget);
+        expect(find.text(AppStrings.backActionLabel), findsOneWidget);
+      }
     });
   });
 }

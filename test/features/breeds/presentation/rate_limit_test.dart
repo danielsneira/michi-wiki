@@ -12,6 +12,7 @@ import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart'
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
@@ -152,6 +153,43 @@ void main() {
       expect(find.byType(BreedDetailScreen), findsNothing);
       // The back action navigates; it never refetches on its own.
       expect(repository.fetchCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'the first painted frame of a 429 already shows the full window',
+    (tester) async {
+      GoogleFonts.config.allowRuntimeFetching = false;
+
+      // A single frame: the post frame callback that starts the counter has not
+      // run yet, so this is what the user sees before anything else.
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: BreedsErrorState(error: ServerException(429)),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(AppStrings.rateLimitMessage(60)),
+        findsOneWidget,
+        reason: 'the first frame never shows a 0 second window',
+      );
+      final retry = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, AppStrings.retryActionLabel),
+      );
+      expect(retry.onPressed, isNull, reason: 'the retry is disabled already');
+
+      // The live counter takes over at the same number: 60, then 59.
+      await tester.pump();
+      expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
+
+      await _tick(tester);
+      expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
     },
   );
 }

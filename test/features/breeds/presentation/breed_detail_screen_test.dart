@@ -555,5 +555,39 @@ void main() {
 
       semantics.dispose();
     });
+    testWidgets('a breed without a photo announces no image', (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      for (final url in <String?>[null, '']) {
+        await _pumpDetail(
+          tester,
+          repository: FakeBreedsRepository(breeds: [_siamese(imageUrl: url)]),
+        );
+        await tester.pumpAndSettle();
+
+        // Nothing to describe: a label here announces a photo that is not on
+        // the screen, which is 41 of the 107 real breeds.
+        expect(
+          find.bySemanticsLabel(AppStrings.photoSemanticsLabel('Siamese')),
+          findsNothing,
+          reason: 'no photo label for imageUrl <$url>',
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(RegExp.escape('Foto de la raza'))),
+          findsNothing,
+          reason: 'no photo label at all for imageUrl <$url>',
+        );
+        // The placeholder itself is excluded from the tree.
+        expect(
+          tester
+              .renderObject(find.byKey(AppNetworkImage.placeholderKey))
+              .debugSemantics,
+          isNull,
+          reason: 'the placeholder is not announced for imageUrl <$url>',
+        );
+      }
+
+      semantics.dispose();
+    });
   });
 }
