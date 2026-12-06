@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
@@ -27,6 +30,16 @@ AppSpacingExtension _spacingOf(BuildContext context) =>
 AppTypographyExtension _typographyOf(BuildContext context) =>
     Theme.of(context).extension<AppTypographyExtension>() ??
     AppTypographyExtension.standard();
+
+/// Runs the clear action of a search field with its haptic feedback.
+///
+/// Design system §5 asks for `selección al tocar el botón de limpiar`, on both
+/// platforms: the feedback is fired here, before the callback, so neither
+/// branch can draw the control and forget the feedback.
+void _clearWithFeedback(VoidCallback onClear) {
+  unawaited(HapticFeedback.selectionClick());
+  onClear();
+}
 
 /// The platform's top app bar: [CupertinoNavigationBar] on iOS, [AppBar] on
 /// Android. Both branches show the same title, in the same style, and the same
@@ -144,7 +157,7 @@ class AppSearchField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         onChanged: onChanged,
-        onSuffixTap: onClear,
+        onSuffixTap: () => _clearWithFeedback(onClear),
         placeholder: AppStrings.searchHint,
         style: typography.body.copyWith(color: colors.onSurface),
         placeholderStyle: typography.body.copyWith(
@@ -202,7 +215,7 @@ class AppSearchField extends StatelessWidget {
         suffixIcon: showClearButton
             ? IconButton(
                 key: clearButtonKey,
-                onPressed: onClear,
+                onPressed: () => _clearWithFeedback(onClear),
                 tooltip: AppStrings.clearSearchLabel,
                 iconSize: AppSpacing.clearIconSize,
                 color: colors.onSurfaceVariant,

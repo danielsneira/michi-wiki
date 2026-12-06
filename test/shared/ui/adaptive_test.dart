@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
@@ -9,6 +10,30 @@ import '../../helpers/ui_test_helpers.dart';
 const Key _fieldKey = Key('search-field');
 const Key _clearKey = Key('search-clear');
 const Key _scrollKey = Key('refresh-scroll');
+
+/// Records the haptic feedback the framework sends over the platform channel,
+/// so a test asserts the exact feedback of an action, not just that something
+/// happened.
+final class HapticRecorder {
+  HapticRecorder() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, _record);
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+  }
+
+  /// Arguments of every `HapticFeedback.vibrate` call, in order.
+  final List<String> calls = <String>[];
+
+  Future<Object?> _record(MethodCall call) async {
+    if (call.method == 'HapticFeedback.vibrate') {
+      calls.add(call.arguments as String);
+    }
+    return null;
+  }
+}
 
 /// Hosts [AppSearchField] the way the landing does: the screen owns the
 /// controller, the focus node and the clear-visibility flag.
@@ -245,6 +270,59 @@ void main() {
       expect(cleared, [1]);
       expect(find.text('siam'), findsNothing);
       expect(find.byKey(_clearKey), findsNothing);
+    });
+
+    testWidgets('clearing fires a selection click once on either platform', (
+      tester,
+    ) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        final haptics = HapticRecorder();
+        final changes = <String>[];
+        final cleared = <int>[];
+        await pumpSharedUi(
+          tester,
+          _SearchHarness(changes: changes, cleared: cleared),
+          platform: platform,
+        );
+
+        await tester.enterText(find.byKey(_fieldKey), 'siam');
+        await tester.pump();
+
+        await tester.tap(find.byKey(_clearKey));
+        await tester.pumpAndSettle();
+
+        // Design system §5: `selección al tocar el botón de limpiar`.
+        expect(haptics.calls, <String>[
+          'HapticFeedbackType.selectionClick',
+        ], reason: 'feedback on $platform');
+        expect(cleared, [
+          1,
+        ], reason: 'the action still fires once on $platform');
+      }
+    });
+
+    testWidgets('typing fires no feedback on either platform', (tester) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        final haptics = HapticRecorder();
+        final changes = <String>[];
+        final cleared = <int>[];
+        await pumpSharedUi(
+          tester,
+          _SearchHarness(changes: changes, cleared: cleared),
+          platform: platform,
+        );
+
+        await tester.enterText(find.byKey(_fieldKey), 'siam');
+        await tester.pump();
+
+        expect(haptics.calls, isEmpty, reason: 'typing on $platform');
+      }
     });
   });
 

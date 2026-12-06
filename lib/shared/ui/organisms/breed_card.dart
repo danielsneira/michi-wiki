@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/models/breed.dart';
@@ -59,7 +62,13 @@ class BreedCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(spacing.radiusMedium),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => onOpen(breed),
+        onTap: () {
+          // Design system §5: `impacto liviano al abrir una tarjeta`. Fired
+          // before the action, so the feedback confirms the touch itself and
+          // never depends on what the screen does next.
+          unawaited(HapticFeedback.lightImpact());
+          onOpen(breed);
+        },
         splashFactory: NoSplash.splashFactory,
         overlayColor: WidgetStatePropertyAll(colors.surfaceContainerHighest),
         child: Column(
@@ -96,7 +105,11 @@ class BreedCard extends StatelessWidget {
                   // The text button already exposes the button role and the
                   // `Más...` label; it is never merged into the card's node.
                   TextButton(
-                    onPressed: () => onMore(breed),
+                    onPressed: () {
+                      // Design system §5: `impacto liviano… al presionar Más...`.
+                      unawaited(HapticFeedback.lightImpact());
+                      onMore(breed);
+                    },
                     style: TextButton.styleFrom(
                       foregroundColor: colors.onSurfaceVariant,
                       minimumSize: const Size(0, AppSpacing.touchTargetMin),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
@@ -9,6 +10,30 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
 const String _imageUrl = 'https://example.test/cat.jpg';
+
+/// Records the haptic feedback the framework sends over the platform channel,
+/// so a test asserts the exact feedback of an action, not just that something
+/// happened.
+final class HapticRecorder {
+  HapticRecorder() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, _record);
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+  }
+
+  /// Arguments of every `HapticFeedback.vibrate` call, in order.
+  final List<String> calls = <String>[];
+
+  Future<Object?> _record(MethodCall call) async {
+    if (call.method == 'HapticFeedback.vibrate') {
+      calls.add(call.arguments as String);
+    }
+    return null;
+  }
+}
 
 Breed _breed({
   String? origin = 'Egypt',
@@ -211,5 +236,70 @@ void main() {
       'https://example.test/next-cat.jpg',
     ]);
     expect(find.byType(Image), findsOneWidget);
+  });
+
+  group('haptics', () {
+    testWidgets('opening the card fires a light impact once', (tester) async {
+      final haptics = HapticRecorder();
+      final breed = _breed(intelligence: 5);
+      final opened = <Breed>[];
+
+      await pumpSharedUi(
+        tester,
+        _card(
+          breed,
+          imageFactory: FakeNetworkImageFactory().call,
+          onOpen: opened.add,
+        ),
+      );
+
+      await tester.tap(find.text('Egyptian Mau'));
+      await tester.pumpAndSettle();
+
+      // Design system §5: `impacto liviano al abrir una tarjeta`.
+      expect(haptics.calls, <String>['HapticFeedbackType.lightImpact']);
+      expect(opened, <Breed>[breed]);
+    });
+
+    testWidgets('Más... fires a light impact once and still opens once', (
+      tester,
+    ) async {
+      final haptics = HapticRecorder();
+      final breed = _breed(intelligence: 5);
+      final more = <Breed>[];
+      final opened = <Breed>[];
+
+      await pumpSharedUi(
+        tester,
+        _card(
+          breed,
+          imageFactory: FakeNetworkImageFactory().call,
+          onOpen: opened.add,
+          onMore: more.add,
+        ),
+      );
+
+      await tester.tap(find.text(AppStrings.moreActionLabel));
+      await tester.pumpAndSettle();
+
+      // Design system §5: `impacto liviano al presionar Más...`.
+      expect(haptics.calls, <String>['HapticFeedbackType.lightImpact']);
+      expect(more, <Breed>[breed]);
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('a card at rest fires no feedback', (tester) async {
+      final haptics = HapticRecorder();
+
+      await pumpSharedUi(
+        tester,
+        _card(
+          _breed(intelligence: 5),
+          imageFactory: FakeNetworkImageFactory().call,
+        ),
+      );
+
+      expect(haptics.calls, isEmpty);
+    });
   });
 }
