@@ -166,12 +166,16 @@ Corregidos en `783f891`, con tests: tema Cupertino conectado (PR-02), corte de 1
 
 Cobertura de la auditoría: Opus leyó PR-01 a PR-05, el README y PR-09 a PR-11; PR-06 a PR-08 y PR-13 a PR-14 los cubrieron `jd-judge-a` y `jd-judge-b`, porque Opus devolvió salida vacía dos veces en esos tramos.
 
-### Decisiones de diseño abiertas (contradicciones entre documentos, no verificables en la Mac)
+### Decisiones de diseño: se resuelven en la Mac
+
+Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.md`). Se deciden mirando la app corriendo en simulador y emulador, cuando haya acceso a la Mac. Hasta entonces el código queda como está.
 
 1. Landing: barra con `Catbreeds` (mockup y PR-10) o sin barra (hoy).
 2. Carga: placeholders de lista (`scope.md`, `design_system.md`) o spinner (criterio de PR-08).
-3. Splash: sin escala y 200 ms (`design_system.md`) o fade/escala de 320 ms (plan de PR-14).
-4. `TargetPlatform` en `app_router.dart`: mover a `adaptive.dart` o aprobar la excepción.
-5. Ahorro de energía: leído una vez por sesión (hoy) o reactivo.
+3. Splash: sin escala y 200 ms (`design_system.md`) o fade/escala de 320 ms (plan de PR-14, hoy).
+4. `TargetPlatform` en `app_router.dart`: mover a `adaptive.dart` o aprobar la excepción (hoy documentada en un comentario).
+5. Ahorro de energía: leído una vez por sesión (hoy) o reactivo al cambio.
 
-Menor, sin decisión: feedback háptico de `design_system.md` §4 no implementado (no hay `HapticFeedback` en `lib/`); su sensación sólo se confirma en dispositivo.
+### Lista única para la Mac
+
+Verificación visual y de dispositivo de PR-01, PR-10, PR-11, PR-12, PR-13 y PR-14 (ver las entradas de arriba), las cinco decisiones de diseño anteriores, la medición de cobertura (`fvm flutter test --coverage` y `fvm dart run cover check --min-coverage 80 --exclude-generated`) y la URL del repositorio público en el README.
