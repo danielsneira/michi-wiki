@@ -226,25 +226,37 @@ void main() {
       );
     });
 
-    test('a failed page keeps the items and exposes the error', () async {
-      final repository = PagedBreedsRepository(_breeds(30));
-      final container = _container(repository);
-      await _start(container);
-      repository.error = const NetworkException();
+    test(
+      'a failed page keeps the items and exposes the error in the state',
+      () async {
+        final repository = PagedBreedsRepository(_breeds(30));
+        final container = _container(repository);
+        await _start(container);
+        repository.error = const NetworkException();
 
-      await container.read(breedsNotifierProvider.notifier).loadMore();
+        await container.read(breedsNotifierProvider.notifier).loadMore();
 
-      final state = container.read(breedsNotifierProvider);
-      expect(state.hasError, isTrue);
-      expect(state.error, isA<NetworkException>());
-      expect(
-        state.value?.items,
-        _breeds(25),
-        reason: 'a failed next page never empties the list',
-      );
-      expect(state.value?.isLoadingMore, isFalse);
-      expect(state.value?.page, 0, reason: 'the page did not advance');
-    });
+        final state = container.read(breedsNotifierProvider);
+        expect(
+          state.hasError,
+          isFalse,
+          reason: 'an `AsyncError` would replace the items still on screen',
+        );
+        expect(state.requireValue.loadMoreError, isA<NetworkException>());
+        expect(
+          state.value?.items,
+          _breeds(25),
+          reason: 'a failed next page never empties the list',
+        );
+        expect(state.value?.isLoadingMore, isFalse);
+        expect(state.value?.page, 0, reason: 'the page did not advance');
+        expect(
+          state.value?.hasMore,
+          isFalse,
+          reason: 'the scroll trigger must not retry the failed page',
+        );
+      },
+    );
 
     test('a 429 on the next page opens the cooldown', () async {
       final repository = PagedBreedsRepository(_breeds(30));

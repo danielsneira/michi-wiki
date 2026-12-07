@@ -136,7 +136,7 @@ Los componentes se nombran con la jerarquía atómica, y sólo dentro de `lib/sh
 | Nivel | Componente | Por qué |
 |---|---|---|
 | **Átomo** | la foto (`app_network_image`) | una sola responsabilidad: pintar la imagen con placeholder y proporción reservada |
-| **Molécula** | la fila de datos (`info_row`), el estado vacío (`empty_view`) y la vista de error (`error_view`) | cada una combina etiqueta/valor o texto/acción en una unidad con significado propio |
+| **Molécula** | la fila de datos (`info_row`), el estado vacío (`empty_view`), la vista de error (`error_view`) y el aviso de fallo (`app_notice_bar`) | cada una combina etiqueta/valor o texto/acción en una unidad con significado propio |
 | **Organismo** | la tarjeta de raza (`breed_card`) | compone la fila de datos con la foto y con la acción `Más...` |
 
 Los pares de botones, el campo de búsqueda y la barra superior **no** son piezas atómicas: son ramas de plataforma del helper adaptativo (`plans/architecture/03-navigation-ui.md`, «Widgets adaptativos»), no partes del sistema de composición.
@@ -181,6 +181,15 @@ Los pares de botones, el campo de búsqueda y la barra superior **no** son pieza
 **Botón de limpiar:** visible solo con al menos un carácter; ícono de cierre de 16px en `on_surface_variant`, caja táctil de `touch_target_min` colgada del borde derecho, sin fondo ni borde. Al tocarlo borra el texto, devuelve el foco al campo, no navega y dispara háptica de selección.
 
 **Cero resultados:** se oculta la lista completa; no se dibujan tarjetas vacías ni ilustraciones. Queda una línea en `type_body` / `on_surface` con `No se encontraron razas para "{consulta}"` y, `space_xs` abajo, una segunda en `type_body_sm` / `on_surface_variant`: `Revisá la ortografía o probá con otra parte del nombre.` La segunda línea **no menciona el país**: desde PR-18 la búsqueda es la del endpoint (`q`, coincidencia parcial sobre el nombre) y `origin` no es un campo buscable, así que sugerir un país sería una promesa que la búsqueda no cumple. El campo conserva su contenido y su foco, y el botón de limpiar sigue disponible.
+
+### Avisos de fallo
+
+El sistema de error tiene dos piezas, y cuál se dibuja depende de si queda algo que valga la pena seguir leyendo:
+
+- **Diálogo de error (`error_view`).** Toma la pantalla cuando no hay datos que conservar: la primera carga, una búsqueda, un refresco. Muestra el mensaje del `AppException` y `Reintentar`. En la landing el campo de búsqueda queda arriba, con el texto que el usuario escribió, y `Reintentar` repite **esa** consulta. Un fallo de búsqueda no deja la lista anterior en pantalla: esa lista responde a otra consulta y mostrarla sin mensaje se lee como una búsqueda rota.
+- **Aviso no bloqueante (`app_notice_bar`).** Se dibuja **alrededor** de los datos, nunca en su lugar: plano `surface_container`, una línea en `type_body_sm` / `on_surface` y, si el fallo puede mejorar, `Reintentar` como acción terciaria. No tapa ni mueve la foto ni las filas del detalle. Se usa en dos casos: la página siguiente del listado que no llegó (la lista queda, `hasMore` se cierra para que el scroll no gaste otro request y la salida es el gesto de refresco) y el refresco del detalle que falló sobre una raza que la lista ya tenía (los datos siguen ahí, el aviso dice que no se pudieron confirmar).
+
+El copy del aviso sale del mismo `ErrorView.messageFor` que el del diálogo —red, servidor, parseo, `403` sin acción y `429` con sus segundos y su acción deshabilitada—, así que las dos piezas nunca dicen cosas distintas del mismo fallo. Un `404` sobre una raza que la lista ya tenía no dibuja aviso: la raza ya no existe en el servidor y no hay nada que reintentar.
 
 ### Data Rows
 

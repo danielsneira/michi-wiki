@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$BreedsState {
 
- List<Breed> get items; int get page; bool get hasMore; bool get isLoadingMore; String get query;
+ List<Breed> get items; int get page; bool get hasMore; bool get isLoadingMore; String get query; AppException? get loadMoreError;
 /// Create a copy of BreedsState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $BreedsStateCopyWith<BreedsState> get copyWith => _$BreedsStateCopyWithImpl<Bree
 @override
 bool operator ==(Object other) {
   final _this = this as BreedsState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreedsState&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore)&&(identical(other.isLoadingMore, _this.isLoadingMore) || other.isLoadingMore == _this.isLoadingMore)&&(identical(other.query, _this.query) || other.query == _this.query));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BreedsState&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.page, _this.page) || other.page == _this.page)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore)&&(identical(other.isLoadingMore, _this.isLoadingMore) || other.isLoadingMore == _this.isLoadingMore)&&(identical(other.query, _this.query) || other.query == _this.query)&&(identical(other.loadMoreError, _this.loadMoreError) || other.loadMoreError == _this.loadMoreError));
 }
 
 
 @override
 int get hashCode {
   final _this = this as BreedsState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.page,_this.hasMore,_this.isLoadingMore,_this.query);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),_this.page,_this.hasMore,_this.isLoadingMore,_this.query,_this.loadMoreError);
 }
 
 @override
 String toString() {
   final _this = this as BreedsState;
-  return 'BreedsState(items: ${_this.items}, page: ${_this.page}, hasMore: ${_this.hasMore}, isLoadingMore: ${_this.isLoadingMore}, query: ${_this.query})';
+  return 'BreedsState(items: ${_this.items}, page: ${_this.page}, hasMore: ${_this.hasMore}, isLoadingMore: ${_this.isLoadingMore}, query: ${_this.query}, loadMoreError: ${_this.loadMoreError})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $BreedsStateCopyWith<$Res>  {
   factory $BreedsStateCopyWith(BreedsState value, $Res Function(BreedsState) _then) = _$BreedsStateCopyWithImpl;
 @useResult
 $Res call({
- List<Breed> items, int page, bool hasMore, bool isLoadingMore, String query
+ List<Breed> items, int page, bool hasMore, bool isLoadingMore, String query, AppException? loadMoreError
 });
 
 
@@ -68,14 +68,15 @@ class _$BreedsStateCopyWithImpl<$Res>
 
 /// Create a copy of BreedsState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? page = null,Object? hasMore = null,Object? isLoadingMore = null,Object? query = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? page = null,Object? hasMore = null,Object? isLoadingMore = null,Object? query = null,Object? loadMoreError = freezed,}) {
   return _then(BreedsState(
 items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<Breed>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
 as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,
+as String,loadMoreError: freezed == loadMoreError ? _self.loadMoreError : loadMoreError // ignore: cast_nullable_to_non_nullable
+as AppException?,
   ));
 }
 
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query,  AppException? loadMoreError)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BreedsState() when $default != null:
-return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query);case _:
+return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query,_that.loadMoreError);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.q
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query,  AppException? loadMoreError)  $default,) {final _that = this;
 switch (_that) {
 case _BreedsState():
-return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query);case _:
+return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query,_that.loadMoreError);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.q
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Breed> items,  int page,  bool hasMore,  bool isLoadingMore,  String query,  AppException? loadMoreError)?  $default,) {final _that = this;
 switch (_that) {
 case _BreedsState() when $default != null:
-return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query);case _:
+return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.query,_that.loadMoreError);case _:
   return null;
 
 }
@@ -216,7 +217,7 @@ return $default(_that.items,_that.page,_that.hasMore,_that.isLoadingMore,_that.q
 
 
 class _BreedsState implements BreedsState {
-  const _BreedsState({ List<Breed> items = const <Breed>[], this.page = 0, this.hasMore = true, this.isLoadingMore = false, this.query = ''}): _items = items;
+  const _BreedsState({ List<Breed> items = const <Breed>[], this.page = 0, this.hasMore = true, this.isLoadingMore = false, this.query = '', this.loadMoreError}): _items = items;
   
 
  final  List<Breed> _items;
@@ -230,6 +231,7 @@ class _BreedsState implements BreedsState {
 @override@JsonKey() final  bool hasMore;
 @override@JsonKey() final  bool isLoadingMore;
 @override@JsonKey() final  String query;
+@override final  AppException? loadMoreError;
 
 /// Create a copy of BreedsState
 /// with the given fields replaced by the non-null parameter values.
@@ -241,18 +243,18 @@ _$BreedsStateCopyWith<_BreedsState> get copyWith => __$BreedsStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BreedsState&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.query, query) || other.query == query));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BreedsState&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.page, page) || other.page == page)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore)&&(identical(other.isLoadingMore, isLoadingMore) || other.isLoadingMore == isLoadingMore)&&(identical(other.query, query) || other.query == query)&&(identical(other.loadMoreError, loadMoreError) || other.loadMoreError == loadMoreError));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),page,hasMore,isLoadingMore,query);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),page,hasMore,isLoadingMore,query,loadMoreError);
 }
 
 @override
 String toString() {
-    return 'BreedsState(items: $items, page: $page, hasMore: $hasMore, isLoadingMore: $isLoadingMore, query: $query)';
+    return 'BreedsState(items: $items, page: $page, hasMore: $hasMore, isLoadingMore: $isLoadingMore, query: $query, loadMoreError: $loadMoreError)';
 }
 
 
@@ -263,7 +265,7 @@ abstract mixin class _$BreedsStateCopyWith<$Res> implements $BreedsStateCopyWith
   factory _$BreedsStateCopyWith(_BreedsState value, $Res Function(_BreedsState) _then) = __$BreedsStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<Breed> items, int page, bool hasMore, bool isLoadingMore, String query
+ List<Breed> items, int page, bool hasMore, bool isLoadingMore, String query, AppException? loadMoreError
 });
 
 
@@ -280,14 +282,15 @@ class __$BreedsStateCopyWithImpl<$Res>
 
 /// Create a copy of BreedsState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? page = null,Object? hasMore = null,Object? isLoadingMore = null,Object? query = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? page = null,Object? hasMore = null,Object? isLoadingMore = null,Object? query = null,Object? loadMoreError = freezed,}) {
   return _then(_BreedsState(
 items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<Breed>,page: null == page ? _self.page : page // ignore: cast_nullable_to_non_nullable
 as int,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
 as bool,isLoadingMore: null == isLoadingMore ? _self.isLoadingMore : isLoadingMore // ignore: cast_nullable_to_non_nullable
 as bool,query: null == query ? _self.query : query // ignore: cast_nullable_to_non_nullable
-as String,
+as String,loadMoreError: freezed == loadMoreError ? _self.loadMoreError : loadMoreError // ignore: cast_nullable_to_non_nullable
+as AppException?,
   ));
 }
 

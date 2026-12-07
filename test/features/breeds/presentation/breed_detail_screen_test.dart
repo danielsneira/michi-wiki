@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
@@ -19,8 +20,10 @@ import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/molecules/app_notice_bar.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
+import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
@@ -225,6 +228,11 @@ double _infoZoneHeight(WidgetTester tester) =>
 
 Offset _photoOffset(WidgetTester tester) =>
     tester.getTopLeft(find.byType(AppNetworkImage));
+
+List<double> _rowOffsets(WidgetTester tester) => [
+  for (final element in find.byType(InfoRow).evaluate())
+    tester.getTopLeft(find.byWidget(element.widget)).dy,
+];
 
 /// Scrolls the info zone to its end.
 Future<void> _scrollToBottom(WidgetTester tester) async {
@@ -688,7 +696,7 @@ void main() {
       expect(repository.byIdCalls, 1);
     });
 
-    testWidgets('a failed detail read keeps the seed and shows no error view', (
+    testWidgets('a failed detail read keeps the seed and shows the notice', (
       tester,
     ) async {
       final repository = PagedBreedsRepository([
@@ -697,11 +705,137 @@ void main() {
       await _pumpDetail(tester, repository: repository);
       await tester.pumpAndSettle();
 
+      // What the user tapped is still on screen: the failed refresh never takes
+      // the breed away, and the full error view is not a replacement for it.
       expect(find.text('Siamese'), findsNWidgets(2));
       expect(find.text(_longDescription), findsOneWidget);
+      expect(find.byType(InfoRow), findsNWidgets(5));
+
+      expect(
+        find.text(AppStrings.errorNetworkMessage),
+        findsOneWidget,
+        reason: 'a silent failure reads as a detail that simply did not load',
+      );
+      expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
+      expect(
+        repository.byIdCalls,
+        1,
+        reason: 'the failure is retried by the user, never on its own',
+      );
+    });
+
+    testWidgets('a 404 with a seed keeps the record and shows no notice', (
+      tester,
+    ) async {
+      final repository = PagedBreedsRepository([
+        _siamese(),
+      ], byIdError: const ServerException(404));
+      await _pumpDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+
+      // A breed the server no longer knows is not a connection problem, and its
+      // retry cannot change the answer: the record stays as it was.
+      expect(find.text('Siamese'), findsNWidgets(2));
+      expect(find.text(_longDescription), findsOneWidget);
+      expect(find.byType(AppNoticeBar), findsNothing);
+      expect(find.text(AppStrings.notFoundMessage), findsNothing);
+      expect(repository.byIdCalls, 1);
+    });
+
+    testWidgets('a successful detail read shows no notice', (tester) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppNoticeBar), findsNothing);
       expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
       expect(find.text(AppStrings.retryActionLabel), findsNothing);
-      expect(repository.byIdCalls, 1);
+    });
+
+    testWidgets('the notice retry re-reads the id and removes the notice', (
+      tester,
+    ) async {
+      final repository = PagedBreedsRepository([
+        _siamese(),
+      ], byIdError: const NetworkException());
+      await _pumpDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+
+      repository.byIdError = null;
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pumpAndSettle();
+
+      expect(repository.byIdCalls, 2);
+      expect(
+        repository.pageRequests,
+        hasLength(1),
+        reason: 'the notice retries the detail read, not the list behind it',
+      );
+      expect(find.byType(AppNoticeBar), findsNothing);
+      expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
+      expect(find.text('Siamese'), findsNWidgets(2));
+    });
+
+    testWidgets('the notice shows the 429 window and retries nothing while it '
+        'runs', (tester) async {
+      final repository = PagedBreedsRepository([
+        _siamese(),
+      ], byIdError: const ServerException(ApiConstants.rateLimitStatus));
+      await _pumpDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          AppStrings.rateLimitMessage(AppDurations.rateLimitCooldown.inSeconds),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Siamese'), findsNWidgets(2));
+
+      await tester.tap(find.text(AppStrings.retryActionLabel));
+      await tester.pump();
+      expect(
+        repository.byIdCalls,
+        1,
+        reason: 'a tap during the penalty spends no request',
+      );
+
+      // The cooldown owns a periodic timer: run it out before the test ends.
+      await tester.pump(AppDurations.rateLimitCooldown);
+      await tester.pump();
+    });
+
+    testWidgets('the notice neither hides nor moves the breed data', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_siamese()]),
+      );
+      await tester.pumpAndSettle();
+      final photo = _photoOffset(tester);
+      final rows = _rowOffsets(tester);
+      expect(rows, hasLength(5));
+
+      await _pumpDetail(
+        tester,
+        repository: PagedBreedsRepository([
+          _siamese(),
+        ], byIdError: const NetworkException()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
+      expect(_photoOffset(tester), photo, reason: 'the photo did not move');
+      expect(
+        _rowOffsets(tester),
+        rows,
+        reason: 'the notice is added around the data, it does not push it',
+      );
+      expect(find.byType(InfoRow), findsNWidgets(5));
     });
   });
 

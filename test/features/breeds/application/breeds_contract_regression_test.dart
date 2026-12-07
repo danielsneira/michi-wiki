@@ -212,7 +212,7 @@ void main() {
     );
   });
 
-  test('a 404 with a seed present keeps the seed', () async {
+  test('a 404 with a seed present is still a 404 for the provider', () async {
     const seed = Breed(
       id: 'abys',
       name: 'Abyssinian',
@@ -226,9 +226,18 @@ void main() {
     final container = _container(repository);
     await _start(container);
 
-    final breed = await _detail(container, 'abys');
-
-    expect(breed, seed, reason: 'exactly the record the user tapped');
+    // The read reports what the endpoint answered; the screen decides that a
+    // breed which no longer exists keeps the record it already had.
+    await expectLater(
+      _detail(container, 'abys'),
+      throwsA(
+        isA<ServerException>().having(
+          (error) => error.statusCode,
+          'statusCode',
+          404,
+        ),
+      ),
+    );
     expect(repository.byIdCalls, 1);
   });
 }

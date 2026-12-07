@@ -14,16 +14,20 @@ import 'package:michi_wiki/features/breeds/application/breed_detail_provider.dar
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/failure_notice.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The breed detail: a fixed photo on top, only the data scrolls.
 ///
-/// The breed comes from [breedDetailProvider], which seeds itself with the record
-/// the list already loaded and refreshes it with `GET /breeds/{id}`: the screen
-/// paints what the user tapped and confirms it. The bar comes from
-/// [adaptive.dart]; no screen draws a back control by hand.
+/// The breed comes from [breedDetailProvider], which asks `GET /breeds/{id}`; the
+/// record the list already loaded is painted while that read is in flight and if
+/// it fails, because it is the breed the user tapped. A failure that finds a seed
+/// therefore does not take the data away: it becomes a [FailureNotice] under the
+/// sheet, with the message of the [AppException] and a retry that re-runs this
+/// read. The bar comes from [adaptive.dart]; no screen draws a back control by
+/// hand.
 class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
 
@@ -49,8 +53,26 @@ class BreedDetailScreen extends ConsumerWidget {
           : _loaded(context, seeded, imageFactory),
       error: (error, stackTrace) {
         // A failed refresh keeps the record the list already had: that is the
-        // breed the user asked for, and an error screen would take it away.
-        if (seeded != null) return _loaded(context, seeded, imageFactory);
+        // breed the user asked for, and an error screen would take it away. The
+        // failure is not swallowed either — it becomes the notice under the
+        // sheet, so the user knows the data on screen is the one the list had.
+        if (seeded != null) {
+          // A breed that no longer exists on the server is not something a
+          // retry can fix, and its `Raza no encontrada` copy does not describe a
+          // record that is right here on screen: the seed stays as it is.
+          if (_isNotFound(error)) return _loaded(context, seeded, imageFactory);
+          return _loaded(
+            context,
+            seeded,
+            imageFactory,
+            notice: FailureNotice(
+              error: error,
+              // The retry re-runs this read, not the list behind it, and never
+              // on its own: a `429` keeps it disabled until its window ends.
+              onRetry: () => ref.invalidate(breedDetailProvider(id)),
+            ),
+          );
+        }
         if (_isNotFound(error)) {
           return _NotFoundView(onBack: () => _goBack(context));
         }
@@ -67,14 +89,17 @@ class BreedDetailScreen extends ConsumerWidget {
     );
   }
 
-  /// The loaded layout, wired to the back action of this screen.
+  /// The loaded layout, wired to the back action of this screen and, when the
+  /// refresh failed over a seed, to the notice that says so.
   Widget _loaded(
     BuildContext context,
     Breed breed,
-    NetworkImageFactory imageFactory,
-  ) => _DetailLayout(
+    NetworkImageFactory imageFactory, {
+    Widget? notice,
+  }) => _DetailLayout(
     breed: breed,
     imageFactory: imageFactory,
+    notice: notice,
     onBack: () => _goBack(context),
   );
 
@@ -127,17 +152,26 @@ class BreedDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The loaded layout: bar, fixed photo, scrollable sheet.
+/// The loaded layout: bar, fixed photo, scrollable sheet and, under it, the
+/// notice of a refresh that did not land.
+///
+/// The notice is a child **after** the sheet, never a replacement for it: the
+/// photo keeps its height and the rows keep their offsets, so the data the user
+/// came to read is neither hidden nor pushed away.
 class _DetailLayout extends StatelessWidget {
   const _DetailLayout({
     required this.breed,
     required this.imageFactory,
     required this.onBack,
+    this.notice,
   });
 
   final Breed breed;
   final NetworkImageFactory imageFactory;
   final VoidCallback onBack;
+
+  /// Failure notice of the refresh, or `null` when there is nothing to report.
+  final Widget? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +215,7 @@ class _DetailLayout extends StatelessWidget {
                     ),
                   ),
                 ),
+                ?notice,
               ],
             );
           },

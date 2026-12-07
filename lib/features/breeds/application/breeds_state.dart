@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 
 part 'breeds_state.freezed.dart';
@@ -9,6 +10,10 @@ part 'breeds_state.freezed.dart';
 /// [isLoadingMore] is explicit instead of derived from `AsyncLoading` because a
 /// next page must **not** wipe the list off the screen: `AsyncValue` describes
 /// the first load and its failures, this state describes the accumulation.
+///
+/// [loadMoreError] is the failure of the page that did not land. It lives here,
+/// not in an `AsyncError`, for the same reason: the items are still readable, so
+/// the failure is a notice over them instead of a state that replaces them.
 ///
 /// [hasMore] is computed from the counts the server reported — `items.length <
 /// totalCount` on `/breeds`, a full page on the search, which sends no
@@ -21,5 +26,6 @@ abstract class BreedsState with _$BreedsState {
     @Default(true) bool hasMore,
     @Default(false) bool isLoadingMore,
     @Default('') String query,
+    AppException? loadMoreError,
   }) = _BreedsState;
 }

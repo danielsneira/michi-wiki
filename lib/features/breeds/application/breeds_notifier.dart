@@ -46,7 +46,10 @@ class BreedsNotifier extends _$BreedsNotifier {
   ///
   /// It is a no-op while a page is in flight, when `hasMore` is false, or when
   /// the query changed after the page left: a page belongs to the list it was
-  /// requested for. A failure keeps every item already on screen.
+  /// requested for. A failure keeps every item already on screen and exposes
+  /// itself as [BreedsState.loadMoreError], so the screen paints a notice over
+  /// the list instead of replacing it. The failure closes `hasMore`: scrolling
+  /// is not a retry, and the way out is the pull gesture.
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null || current.isLoadingMore || !current.hasMore) return;
@@ -68,6 +71,7 @@ class BreedsNotifier extends _$BreedsNotifier {
           items: items,
           page: nextPage,
           isLoadingMore: false,
+          loadMoreError: null,
           hasMore: _hasMore(
             page: page,
             query: query,
@@ -75,14 +79,19 @@ class BreedsNotifier extends _$BreedsNotifier {
           ),
         ),
       );
-    } on AppException catch (error, stackTrace) {
+    } on AppException catch (error) {
       final latest = state.value;
       if (latest == null || latest.query != query) return;
-      // The flag is cleared first so the next attempt is allowed, and the error
-      // state keeps the items it was carrying: a failed page never empties the
-      // list, and a `429` becomes the cooldown the screen already renders.
-      state = AsyncData(latest.copyWith(isLoadingMore: false));
-      state = AsyncError<BreedsState>(error, stackTrace);
+      // The items are still on screen, so the failure is data for a notice, not
+      // a state that replaces them: a failed page never empties the list, and a
+      // `429` has already opened the cooldown that the notice renders.
+      state = AsyncData(
+        latest.copyWith(
+          isLoadingMore: false,
+          hasMore: false,
+          loadMoreError: error,
+        ),
+      );
     }
   }
 

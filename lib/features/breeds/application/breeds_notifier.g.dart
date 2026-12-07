@@ -66,7 +66,7 @@ final class BreedsNotifierProvider
   BreedsNotifier create() => BreedsNotifier();
 }
 
-String _$breedsNotifierHash() => r'b415443a38e7811830fe1f7f1e6bba2287cf9146';
+String _$breedsNotifierHash() => r'e1995c61e5aaac70ce96586c5c67ddaaad127933';
 
 /// The single state machine of the catalog: the paginated list and the search
 /// are the same state, with the query as its input.

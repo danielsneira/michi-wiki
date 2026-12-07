@@ -100,15 +100,18 @@ void main() {
     );
   });
 
-  test('keeps the seeded record when the endpoint fails', () async {
+  test('a failed read leaves as an error instead of a silent seed', () async {
     final repository = _DetailFailingRepository([_abyssinian, _bengal]);
     final container = _container(repository);
     await _loadList(container);
     repository.detailError = const NetworkException();
 
-    final breed = await _detail(container, 'abys');
-
-    expect(breed, _abyssinian, reason: 'exactly what the user tapped');
+    // Seeding is a screen decision: the provider reports what the endpoint
+    // answered, so the failure is visible instead of swallowed.
+    await expectLater(
+      _detail(container, 'abys'),
+      throwsA(isA<NetworkException>()),
+    );
     expect(repository.byIdCalls, 1);
   });
 
@@ -129,20 +132,26 @@ void main() {
     );
   });
 
-  test('a 429 on the detail still opens the cooldown with a seed', () async {
-    final repository = _DetailFailingRepository([_abyssinian]);
-    final container = _container(repository);
-    await _loadList(container);
-    repository.detailError = const ServerException(429);
+  test(
+    'a 429 on the detail opens the cooldown and reports the failure',
+    () async {
+      final repository = _DetailFailingRepository([_abyssinian]);
+      final container = _container(repository);
+      await _loadList(container);
+      repository.detailError = const ServerException(429);
 
-    // The seeded record is shown, and the penalty that came with the failure is
-    // opened all the same: the next tap is a request the free plan may not have.
-    expect(await _detail(container, 'abys'), _abyssinian);
-    expect(
-      container.read(rateLimitCooldownProvider),
-      AppDurations.rateLimitCooldown.inSeconds,
-    );
-  });
+      // The penalty that came with the failure is opened all the same: the next
+      // tap is a request the free plan may not have.
+      await expectLater(
+        _detail(container, 'abys'),
+        throwsA(isA<ServerException>()),
+      );
+      expect(
+        container.read(rateLimitCooldownProvider),
+        AppDurations.rateLimitCooldown.inSeconds,
+      );
+    },
+  );
 
   test(
     'a 429 without a seed leaves as an error with the cooldown open',

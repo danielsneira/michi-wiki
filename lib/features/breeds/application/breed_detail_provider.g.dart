@@ -8,65 +8,47 @@ part of 'breed_detail_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The breed behind `/breeds/:id`: seeded with whatever the list already has,
-/// then refreshed from the endpoint.
+/// The breed behind `/breeds/:id`, read from the endpoint.
 ///
-/// The seed is **read**, not watched: it is the record the user tapped, and
-/// following the list would run this read again every time a page lands. The
-/// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-/// data need: a search result is a complete record (`plans/api_reference.md`
-/// §6 quater) and the seed reads the same items the search fills.
+/// It is the confirmation the screen shows on top of the record the list already
+/// loaded, and nothing else: the seed is a **screen** decision, because the seed
+/// is a record the list holds and this provider only knows the endpoint. That is
+/// why a failure is never swallowed here — it resolves as an error, which is how
+/// the screen learns that the refresh it asked for did not land.
 ///
-/// A failed read keeps the seeded breed, because it is exactly what the user
-/// asked for when tapping the card; only an empty seed turns the failure into
-/// the screen's error. A `429` opens the shared cooldown either way, so the
-/// penalty also starts from this read and not only from the list.
-///
-/// Automatic retry is off for the same reason it is off in the list: Riverpod
-/// would otherwise retry a `429` on its own, which is exactly what the free
-/// plan's ten requests per minute cannot afford.
+/// A `429` opens the shared cooldown before leaving: the penalty belongs to the
+/// read that spent the request. Automatic retry is off for the same reason as in
+/// the list, since Riverpod would retry a `429` the free plan cannot afford.
 
 @ProviderFor(breedDetail)
 final breedDetailProvider = BreedDetailFamily._();
 
-/// The breed behind `/breeds/:id`: seeded with whatever the list already has,
-/// then refreshed from the endpoint.
+/// The breed behind `/breeds/:id`, read from the endpoint.
 ///
-/// The seed is **read**, not watched: it is the record the user tapped, and
-/// following the list would run this read again every time a page lands. The
-/// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-/// data need: a search result is a complete record (`plans/api_reference.md`
-/// §6 quater) and the seed reads the same items the search fills.
+/// It is the confirmation the screen shows on top of the record the list already
+/// loaded, and nothing else: the seed is a **screen** decision, because the seed
+/// is a record the list holds and this provider only knows the endpoint. That is
+/// why a failure is never swallowed here — it resolves as an error, which is how
+/// the screen learns that the refresh it asked for did not land.
 ///
-/// A failed read keeps the seeded breed, because it is exactly what the user
-/// asked for when tapping the card; only an empty seed turns the failure into
-/// the screen's error. A `429` opens the shared cooldown either way, so the
-/// penalty also starts from this read and not only from the list.
-///
-/// Automatic retry is off for the same reason it is off in the list: Riverpod
-/// would otherwise retry a `429` on its own, which is exactly what the free
-/// plan's ten requests per minute cannot afford.
+/// A `429` opens the shared cooldown before leaving: the penalty belongs to the
+/// read that spent the request. Automatic retry is off for the same reason as in
+/// the list, since Riverpod would retry a `429` the free plan cannot afford.
 
 final class BreedDetailProvider
     extends $FunctionalProvider<AsyncValue<Breed>, Breed, FutureOr<Breed>>
     with $FutureModifier<Breed>, $FutureProvider<Breed> {
-  /// The breed behind `/breeds/:id`: seeded with whatever the list already has,
-  /// then refreshed from the endpoint.
+  /// The breed behind `/breeds/:id`, read from the endpoint.
   ///
-  /// The seed is **read**, not watched: it is the record the user tapped, and
-  /// following the list would run this read again every time a page lands. The
-  /// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-  /// data need: a search result is a complete record (`plans/api_reference.md`
-  /// §6 quater) and the seed reads the same items the search fills.
+  /// It is the confirmation the screen shows on top of the record the list already
+  /// loaded, and nothing else: the seed is a **screen** decision, because the seed
+  /// is a record the list holds and this provider only knows the endpoint. That is
+  /// why a failure is never swallowed here — it resolves as an error, which is how
+  /// the screen learns that the refresh it asked for did not land.
   ///
-  /// A failed read keeps the seeded breed, because it is exactly what the user
-  /// asked for when tapping the card; only an empty seed turns the failure into
-  /// the screen's error. A `429` opens the shared cooldown either way, so the
-  /// penalty also starts from this read and not only from the list.
-  ///
-  /// Automatic retry is off for the same reason it is off in the list: Riverpod
-  /// would otherwise retry a `429` on its own, which is exactly what the free
-  /// plan's ten requests per minute cannot afford.
+  /// A `429` opens the shared cooldown before leaving: the penalty belongs to the
+  /// read that spent the request. Automatic retry is off for the same reason as in
+  /// the list, since Riverpod would retry a `429` the free plan cannot afford.
   BreedDetailProvider._({
     required BreedDetailFamily super.from,
     required String super.argument,
@@ -110,25 +92,19 @@ final class BreedDetailProvider
   }
 }
 
-String _$breedDetailHash() => r'2eac0bf0ca7d5943478866df24a9579980bf750e';
+String _$breedDetailHash() => r'232ec87d0a6b6988334747a009745656c943f7a4';
 
-/// The breed behind `/breeds/:id`: seeded with whatever the list already has,
-/// then refreshed from the endpoint.
+/// The breed behind `/breeds/:id`, read from the endpoint.
 ///
-/// The seed is **read**, not watched: it is the record the user tapped, and
-/// following the list would run this read again every time a page lands. The
-/// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-/// data need: a search result is a complete record (`plans/api_reference.md`
-/// §6 quater) and the seed reads the same items the search fills.
+/// It is the confirmation the screen shows on top of the record the list already
+/// loaded, and nothing else: the seed is a **screen** decision, because the seed
+/// is a record the list holds and this provider only knows the endpoint. That is
+/// why a failure is never swallowed here — it resolves as an error, which is how
+/// the screen learns that the refresh it asked for did not land.
 ///
-/// A failed read keeps the seeded breed, because it is exactly what the user
-/// asked for when tapping the card; only an empty seed turns the failure into
-/// the screen's error. A `429` opens the shared cooldown either way, so the
-/// penalty also starts from this read and not only from the list.
-///
-/// Automatic retry is off for the same reason it is off in the list: Riverpod
-/// would otherwise retry a `429` on its own, which is exactly what the free
-/// plan's ten requests per minute cannot afford.
+/// A `429` opens the shared cooldown before leaving: the penalty belongs to the
+/// read that spent the request. Automatic retry is off for the same reason as in
+/// the list, since Riverpod would retry a `429` the free plan cannot afford.
 
 final class BreedDetailFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<Breed>, String> {
@@ -141,23 +117,17 @@ final class BreedDetailFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The breed behind `/breeds/:id`: seeded with whatever the list already has,
-  /// then refreshed from the endpoint.
+  /// The breed behind `/breeds/:id`, read from the endpoint.
   ///
-  /// The seed is **read**, not watched: it is the record the user tapped, and
-  /// following the list would run this read again every time a page lands. The
-  /// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-  /// data need: a search result is a complete record (`plans/api_reference.md`
-  /// §6 quater) and the seed reads the same items the search fills.
+  /// It is the confirmation the screen shows on top of the record the list already
+  /// loaded, and nothing else: the seed is a **screen** decision, because the seed
+  /// is a record the list holds and this provider only knows the endpoint. That is
+  /// why a failure is never swallowed here — it resolves as an error, which is how
+  /// the screen learns that the refresh it asked for did not land.
   ///
-  /// A failed read keeps the seeded breed, because it is exactly what the user
-  /// asked for when tapping the card; only an empty seed turns the failure into
-  /// the screen's error. A `429` opens the shared cooldown either way, so the
-  /// penalty also starts from this read and not only from the list.
-  ///
-  /// Automatic retry is off for the same reason it is off in the list: Riverpod
-  /// would otherwise retry a `429` on its own, which is exactly what the free
-  /// plan's ten requests per minute cannot afford.
+  /// A `429` opens the shared cooldown before leaving: the penalty belongs to the
+  /// read that spent the request. Automatic retry is off for the same reason as in
+  /// the list, since Riverpod would retry a `429` the free plan cannot afford.
 
   BreedDetailProvider call(String id) =>
       BreedDetailProvider._(argument: id, from: this);
