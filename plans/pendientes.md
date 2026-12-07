@@ -117,7 +117,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-15 | hecho (4285537) |
 | PR-16 | hecho (7766f08) — verificado de forma independiente |
 | PR-17 | hecho (87e870b) — verificado de forma independiente |
-| PR-18 | hecho (sin commit) — debounce en 600 ms como valor inicial, ajuste fino en dispositivo pendiente, ver Bloqueos |
+| PR-18 | hecho (b75e1bc) — verificado de forma independiente |
 | PR-19 | pendiente |
 | PR-20 | pendiente |
 | PR-21 | pendiente |
