@@ -63,7 +63,7 @@ Sin `--dart-define-from-file=.env` la app **compila y arranca**, pero no autenti
 ## Tests y cobertura
 
 ```bash
-fvm flutter test                                   # 339 casos
+fvm flutter test                                   # 353 casos
 fvm flutter test --coverage                        # escribe coverage/lcov.info
 fvm dart run cover check --min-coverage 80 --exclude-generated
 fvm dart run tool/coverage_scope_check.dart
@@ -72,9 +72,9 @@ genhtml --output-directory coverage/html coverage/lcov.info   # reporte navegabl
 
 | Ámbito | Mínimo | Última medición |
 | --- | --- | --- |
-| Global (`lib/`) | 80 % de líneas | 98.18 % |
+| Global (`lib/`) | 80 % de líneas | 98.14 % |
 | `lib/core/` | 90 % | 98.11 % |
-| `lib/features/breeds/{data,application}/` | 90 % | 97.73 % |
+| `lib/features/breeds/{data,application}/` | 90 % | 97.66 % |
 
 `cover check` no acepta mínimos por directorio, y por eso el 90 % por ámbito vive en `tool/coverage_scope_check.dart`: lee el mismo `lcov.info`, agrupa por prefijo, salta los archivos generados y sale con código ≠ 0 si algún ámbito queda corto. Los umbrales no se bajan para que un cambio pase.
 
@@ -164,12 +164,12 @@ Toda la paleta vive en `lib/core/theme/app_colors.dart` y ningún widget escribe
 - **La key no está en el repositorio.** Vive en un `.env` local ignorado por git, entra en la compilación con `--dart-define-from-file=.env` y existe en una sola línea de código (`String.fromEnvironment('THECATAPIKEY')`). `.env.example` documenta el nombre de la variable, nunca el valor.
 - **La key no se registra.** La app no loguea la key, ni la URL completa, ni payloads: viaja por constructor hasta el cliente HTTP y sólo se usa para armar el header `x-api-key`.
 - **Sólo HTTPS.** La base URL es `https://api.thecatapi.com/v1`; no hay endpoints en claro ni configuración por entorno.
-- **Errores sin datos.** Un fallo se convierte en un `AppException` tipado en un único punto y la UI muestra un mensaje fijo con acción de reintento; el cuerpo de la respuesta no se muestra ni se persiste.
+- **Errores sin datos.** Un fallo se convierte en un `AppException` tipado en un único punto y la UI elige dónde mostrarlo según lo que quede en pantalla. Un fallo de búsqueda o de la primera carga toma la pantalla con su mensaje y `Reintentar`, conserva el texto escrito y repite esa misma consulta. Una página siguiente que no llega deja las tarjetas y muestra un aviso que no bloquea la lectura. Un refresco del detalle que falla conserva la raza que ya vino de la lista y avisa con `Reintentar`, deshabilitado mientras dura el cooldown del `429`. El cuerpo de la respuesta no se muestra ni se persiste.
 - **Honestidad sobre el alcance.** Cualquier credencial embebida en un cliente móvil se puede extraer del binario. La solución real es un proxy propio que guarde la key del lado del servidor, y eso queda fuera de esta prueba; lo que sí se evita es commitearla, imprimirla o empaquetarla como asset.
 
 ## Observabilidad
 
-No hay telemetría remota ni servicio de logs: cada fallo es un valor. La cadena es `error_mapper` (status y errores de transporte a `AppException` sellada) → repositorio → estado de Riverpod → pantalla, que elige el mensaje por tipo de error (`403` de configuración, red, servidor, parseo) y ofrece reintento cuando reintentar puede cambiar la respuesta. La app no escribe `print` ni registra la key, la URL ni el payload, y el `429` se hace visible con su cuenta regresiva en lugar de esconderse. Por eso el proyecto no tiene un paquete de logging: agregar uno con envío a un backend es una decisión nueva, anotada como sugerencia en `plans/plan/04-pr-15-21.md`.
+No hay telemetría remota ni servicio de logs: cada fallo es un valor. La cadena es `error_mapper` (status y errores de transporte a `AppException` sellada) → repositorio → estado de Riverpod → pantalla, que elige el mensaje por tipo de error (`403` de configuración, red, servidor, parseo) y decide si el fallo es un diálogo con `Reintentar` o un aviso sobre los datos que siguen en pantalla. La app no escribe `print` ni registra la key, la URL ni el payload, y el `429` se hace visible con su cuenta regresiva en lugar de esconderse. Por eso el proyecto no tiene un paquete de logging: agregar uno con envío a un backend es una decisión nueva, anotada como sugerencia en `plans/plan/04-pr-15-21.md`.
 
 ## Repositorio y publicación
 

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/data/cached_breeds_repository.dart';
@@ -111,7 +112,7 @@ void main() {
   });
 
   test('a failed detail is never cached', () async {
-    inner.error = const ServerException(429);
+    inner.error = const ServerException(ApiConstants.rateLimitStatus);
     await expectLater(repository.getById('a'), throwsA(isA<ServerException>()));
 
     inner.error = null;

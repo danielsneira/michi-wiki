@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The only color literals in the repo (design system section 2).
 ///
-/// PR-22 palette: ginger tabby on cream. `primary` and `surface` are the two
+/// Ginger tabby on cream palette. `primary` and `surface` are the two
 /// values the user decided; every other token is derived from them and carries
 /// its reason inline. Contrast was measured with the WCAG relative-luminance
 /// formula and the resulting table lives in `plans/design_system.md` section 2:

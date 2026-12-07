@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
@@ -28,13 +29,13 @@ final class _RateLimitedRepository extends BreedsRepositoryStub {
   @override
   Future<BreedsPage> getPage({required int page, required int limit}) async {
     pageCalls++;
-    throw const ServerException(429);
+    throw const ServerException(ApiConstants.rateLimitStatus);
   }
 
   @override
   Future<Breed> getById(String id) async {
     byIdCalls++;
-    throw const ServerException(429);
+    throw const ServerException(ApiConstants.rateLimitStatus);
   }
 }
 
@@ -181,7 +182,9 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.light,
             home: const Scaffold(
-              body: BreedsErrorState(error: ServerException(429)),
+              body: BreedsErrorState(
+                error: ServerException(ApiConstants.rateLimitStatus),
+              ),
             ),
           ),
         ),

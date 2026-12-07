@@ -262,7 +262,7 @@ void main() {
       final repository = PagedBreedsRepository(_breeds(30));
       final container = _container(repository);
       await _start(container);
-      repository.error = const ServerException(429);
+      repository.error = const ServerException(ApiConstants.rateLimitStatus);
 
       await container.read(breedsNotifierProvider.notifier).loadMore();
 

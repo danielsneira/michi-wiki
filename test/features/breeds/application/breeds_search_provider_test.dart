@@ -357,7 +357,7 @@ void main() {
     await _start(tester, container);
     expect(container.read(rateLimitCooldownProvider), 0);
 
-    repository.error = const ServerException(429);
+    repository.error = const ServerException(ApiConstants.rateLimitStatus);
     await _type(tester, container, 'beng');
 
     expect(

@@ -22,8 +22,10 @@ abstract class Breed with _$Breed {
     int? imageHeight,
   }) = _Breed;
 
-  /// Hand-written on purpose: the tolerant decode (`as num?`) stays visible
-  /// and outside codegen. A single `5.0` read as `as int?` kills all 107 rows.
+  /// Hand-written on purpose: the tolerant decode (`_toInt`, which accepts a
+  /// `num` or a numeric `String` and returns `null` for anything else) stays
+  /// visible and outside codegen. A single `5.0` read as `as int?` kills all
+  /// 107 rows.
   factory Breed.fromJson(Map<String, dynamic> json) {
     // `image` is absent (not null) in 41 of 107 real breeds.
     final image = json['image'] as Map<String, dynamic>?;

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
@@ -29,7 +30,10 @@ final List<(AppException, String)> _failureMessages = [
   (const NetworkException(), AppStrings.errorNetworkMessage),
   (const ServerException(403), AppStrings.errorAuthMessage),
   (const ServerException(500), AppStrings.errorServerMessage),
-  (const ServerException(429), AppStrings.rateLimitMessage(0)),
+  (
+    const ServerException(ApiConstants.rateLimitStatus),
+    AppStrings.rateLimitMessage(0),
+  ),
   (const ParseException(), AppStrings.errorParseMessage),
 ];
 
@@ -167,7 +171,7 @@ void main() {
       await pumpSharedUi(
         tester,
         ErrorView(
-          exception: const ServerException(429),
+          exception: const ServerException(ApiConstants.rateLimitStatus),
           retryCooldownSeconds: 60,
           onRetry: () => retries++,
         ),
@@ -186,7 +190,7 @@ void main() {
       await pumpSharedUi(
         tester,
         ErrorView(
-          exception: const ServerException(429),
+          exception: const ServerException(ApiConstants.rateLimitStatus),
           retryCooldownSeconds: 0,
           onRetry: () => retries++,
         ),

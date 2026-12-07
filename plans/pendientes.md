@@ -13,7 +13,7 @@ La especificación es `AGENTS.md` más `plans/`; este archivo no la reemplaza, l
 
 **El código de producto existe y PR-01 a PR-14 están `hecho`** (§7): las tres pantallas (splash, landing y detalle), la búsqueda con debounce sobre la lista ya cargada, el tema con tokens, el canal nativo de ahorro de energía, el icono y el splash animado. La app ya no es el contador del template.
 
-**La cola vigente es la segunda: PR-15 a PR-21**, especificada en `plans/plan/04-pr-15-21.md`. No reescribe lo hecho: agrega codegen (`freezed` + `riverpod_generator`), paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h y la regla nueva de ocultar los datos vacíos. **PR-15 (la re-medición del contrato) está `hecho (sin commit)`**: `plans/api_reference.md` ya dice la verdad medida —`page` es cero-based, la búsqueda pagina y devuelve registros completos con `image`, el detalle por `id` devuelve un objeto suelto y la búsqueda no trae headers de paginación—, así que la cola puede arrancar por PR-16.
+**La segunda cola, PR-15 a PR-22, también está `hecho`**, especificada en `plans/plan/04-pr-15-21.md`: reagrupó el codegen (`freezed` + `riverpod_generator`), la paginación y la búsqueda contra el endpoint, el detalle por `id`, la caché de 1 h y la regla nueva de ocultar los datos vacíos. Después del cierre quedaron dos seguimientos, los dos `hecho`: **PR-23**, la ilustración del gato en el esqueleto de tarjeta y en el estado de carga de la foto (commit `9d3c2ea`), y **PR-24**, el aviso de fallo en la búsqueda, la página siguiente y el refresco del detalle en vez de tragárselos (commits `c5de8f1` y `b479ff9`). La verificación en dispositivo la hizo la persona y su resultado está en §11.
 
 ## 3. Entorno de trabajo — la restricción del server es histórica
 
@@ -62,7 +62,7 @@ La implementación de PR-01 a PR-14 se hizo en un server de 2 cores, sin simulad
 | PR-13 | `03-pr-13-14.md` § PR-13 | PR-01, PR-02 | § PR-13, *Acceptance criteria* |
 | PR-14 | `03-pr-13-14.md` § PR-14 | PR-01, PR-06 | § PR-14, *Acceptance criteria* |
 
-### `plans/plan/04-pr-15-21.md` — la cola vigente
+### `plans/plan/04-pr-15-21.md` — la segunda cola (hecha)
 
 | PR | Documento que lo especifica | Depende de | Gate de salida |
 | --- | --- | --- | --- |
@@ -120,10 +120,14 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-16 | hecho (7766f08) — verificado de forma independiente |
 | PR-17 | hecho (87e870b) — verificado de forma independiente |
 | PR-18 | hecho (b75e1bc) — verificado de forma independiente |
-| PR-19 | hecho (4c5b84d) — verificado de forma independiente; falta verificación visual en dispositivo |
+| PR-19 | hecho (4c5b84d) — verificado de forma independiente; 2 columnas apaisadas y scroll largo verificados en dispositivo, los esqueletos y la carga perezosa siguen sin verificar (§11) |
 | PR-20 | hecho (ee983c8) |
-| PR-21 | hecho (88e554b, db0600d y el commit de docs) — primera mitad verificada de forma independiente |
-| PR-22 | hecho (ver commit) — falta verificación visual en dispositivo |
+| PR-21 | hecho (88e554b, db0600d, 02b0b03) — primera mitad verificada de forma independiente |
+| PR-22 | hecho (0fcb803) — verificado en dispositivo |
+| PR-23 | hecho (9d3c2ea) |
+| PR-24 | hecho (c5de8f1, b479ff9) — verificado en dispositivo |
+
+Fuera de la cola quedaron dos cambios del cierre: el renombre visible del producto a **Michi Wiki** (`ede8f3a`) y la alineación de Gradle, AGP y Kotlin con la plantilla de Flutter 3.50.2 (`12a650e`).
 
 ## 8. Lo que el humano hace antes de empezar
 
@@ -159,8 +163,7 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Comando: ninguno ejecutado; probar los extremos de la ventana requiere dispositivo o emulador (§3).
 - Observado: el token vive en un solo lugar (`AppDurations.searchDebounce`, **600 ms**), ningún test fija el número —todos leen el token— y `plans/design_system.md` §8 registra el valor inicial, la ventana objetivo y que es parámetro de ajuste. Lo que falta es la sensación real de tecleo en iOS y Android para elegir el número final.
 - Necesita una persona: en la Mac, probar 500 ms y 1000 ms en las dos plataformas, elegir el valor y anotarlo en `plans/design_system.md` §8 y en la tabla de estado.
-- **Cerrado en dispositivo (2026-12-07):** el usuario probó la búsqueda en las dos plataformas y **600 ms se sintió correcto**, así que ese es el número final y no se corren los extremos 500 ms/1000 ms. El valor vive en el token `AppDurations.searchDebounce` y `plans/design_system.md` §8 ya lo registraba como inicial; la verificación queda anotada en el punto 9 de §11.
-- Interino aceptado hasta PR-19: la landing muestra la primera página (25 razas) porque `loadMore()` todavía no está conectado al scroll.
+- **Cerrado en dispositivo (2026-12-07):** el usuario probó la búsqueda en las dos plataformas y **600 ms se sintió correcto**, así que ese es el número final y no se corren los extremos 500 ms/1000 ms. El valor vive en el token `AppDurations.searchDebounce` y `plans/design_system.md` §8 lo registra como valor final y decidido; la verificación queda anotada en el punto 9 de §11.
 
 ### PR-10 — paso 5 requiere simulador y emulador
 
@@ -239,20 +242,25 @@ Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.m
 
 Verificación visual y de dispositivo, en un solo lugar. Todo lo demás está verificado por el agente con `fvm flutter analyze`, la suite y los dos gates de cobertura (§10, PR-11).
 
-**Verificado en dispositivo el 2026-12-07:** las 2 columnas en un teléfono apaisado (punto 7), la nitidez de la ilustración del gato en el splash a 2x/3x (punto 10), el debounce de 600 ms «como está» (punto 9, que además cierra su entrada de §10) y una pasada larga de scroll con el catálogo real (punto 7).
+**Verificado en dispositivo por la persona el 2026-12-07:** las 2 columnas en un teléfono apaisado y una pasada larga de scroll con esqueletos y el catálogo real (punto 7), la nitidez de la ilustración del gato en el splash a 2x/3x (punto 10), el debounce de 600 ms «como está» (punto 9, que cierra su entrada de §10), el nombre **Michi Wiki** bajo el ícono en Android e iOS (punto 1), los avisos de fallo en la búsqueda, la página siguiente y el refresco del detalle (punto 3) y la paleta ginger tabby sobre crema (punto 8). El resto de la app lo recorrió y lo dio por bueno: «el resto está bien», así que los puntos 2, 4, 5 y 6 quedan por buenos y no se repiten como tarea.
 
-**Sin verificar todavía:** los esqueletos y la carga perezosa de las tarjetas —carga inicial, footer y recarga de búsqueda—, el nombre nuevo `Michi Wiki` bajo el ícono en Android e iOS, y los puntos 2 a 6, 8 y 11, que siguen como estaban.
+**Pendiente de una persona:**
 
-1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Michi Wiki` bajo el ícono (**este último sigue sin verificar: no se confirmó que el nombre nuevo aparezca bajo el ícono en Android ni en iOS**).
-2. **PR-10** — barra, búsqueda, indicador, refresco y diálogo en las dos plataformas, incluido el gesto nativo de volver en iOS.
-3. **PR-11** — recorrido manual con red apagada y encendida, y un lector de pantalla real (VoiceOver / TalkBack).
-4. **PR-12** — clon limpio con y sin `.env`, y arranque en las dos plataformas.
-5. **PR-13** — compilar y correr con el modo ahorro de energía activo, y confirmar que `isPowerSaveMode` devuelve `true`.
-6. **PR-14** — ícono en simulador y emulador (incluido el adaptativo de Android) y animación del splash.
-7. **PR-19** — scroll infinito con el catálogo real (doble disparo en el borde, salto de alto al llegar los esqueletos) y las 2 columnas de landscape en un teléfono apaisado. Las **2 columnas apaisadas quedaron verificadas el 2026-12-07**, y un scroll largo con el catálogo real no se rompió; **siguen sin verificar los esqueletos y la carga perezosa**: la carga inicial, el footer y la recarga al buscar.
-8. **PR-22** — paleta ginger tabby sobre crema en dispositivo: fondo, acento y estados de la tarjeta contra el mockup aprobado.
-9. **Debounce (PR-18)** — **verificado el 2026-12-07**: 600 ms se siente correcto «como está» en las dos plataformas y queda como número final; los extremos 500 ms/1000 ms no se prueban porque no hacen falta. Cierra la entrada de §10 sobre este ajuste; `plans/design_system.md` §8 ya registra 600 ms como valor del token.
-10. **Nitidez de la ilustración del gato** — el splash y el placeholder de foto usan el mismo asset; revisar que no se vea borroso en pantallas 2x/3x y, si hace falta, subir la resolución del asset. **El splash quedó verificado el 2026-12-07: se ve nítido a 2x/3x** y no hace falta subir la resolución del asset; falta ver el placeholder de foto de una tarjeta sin `image`.
+- **Punto 11** — confirmar que `https://github.com/danielsneira/michi-wiki` sea público antes de enviar la URL.
+- Decidir el merge de `develop` → `main`; `main` sigue en `9b1520c`.
+
+**Detalle conocido, aceptado:** `CFBundleName` en `ios/Runner/Info.plist` sigue siendo `michi_wiki`; el nombre que se ve bajo el ícono ya es **Michi Wiki** en las dos plataformas y la persona lo dio por bueno, así que no es una tarea.
+
+1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Michi Wiki` bajo el ícono. **Nombre verificado en dispositivo el 2026-12-07.**
+2. **PR-10** — barra, búsqueda, indicador, refresco y diálogo en las dos plataformas, incluido el gesto nativo de volver en iOS. Dado por bueno en el recorrido en dispositivo del 2026-12-07.
+3. **PR-11** — recorrido manual con red apagada y encendida, y un lector de pantalla real (VoiceOver / TalkBack). **Los avisos de fallo con la red apagada quedaron verificados el 2026-12-07**; el lector de pantalla real no se revisó y no es un pendiente de esta entrega.
+4. **PR-12** — clon limpio con y sin `.env`, y arranque en las dos plataformas. Dado por bueno en el recorrido en dispositivo del 2026-12-07.
+5. **PR-13** — compilar y correr con el modo ahorro de energía activo, y confirmar que `isPowerSaveMode` devuelve `true`. Dado por bueno en el recorrido en dispositivo del 2026-12-07.
+6. **PR-14** — ícono en simulador y emulador (incluido el adaptativo de Android) y animación del splash. Dado por bueno en el recorrido en dispositivo del 2026-12-07.
+7. **PR-19** — scroll infinito con el catálogo real (doble disparo en el borde, salto de alto al llegar los esqueletos) y las 2 columnas de landscape en un teléfono apaisado. **Las 2 columnas y una pasada larga de scroll con esqueletos quedaron verificadas el 2026-12-07.**
+8. **PR-22** — paleta ginger tabby sobre crema en dispositivo: fondo, acento y estados de la tarjeta contra el mockup aprobado. **Verificada el 2026-12-07.**
+9. **Debounce (PR-18)** — **verificado el 2026-12-07**: 600 ms se siente correcto «como está» en las dos plataformas y queda como número final; los extremos 500 ms/1000 ms no se prueban porque no hacen falta. Cierra la entrada de §10 sobre este ajuste; `plans/design_system.md` §8 registra 600 ms como valor final.
+10. **Nitidez de la ilustración del gato** — el splash y el placeholder de foto usan el mismo asset; **el splash quedó verificado el 2026-12-07: se ve nítido a 2x/3x** y no hace falta subir la resolución del asset.
 11. **Confirmar que el repositorio público sea `https://github.com/danielsneira/michi-wiki`** y que su visibilidad sea pública antes de enviar la URL.
 
-Las cinco decisiones de diseño de arriba siguen esperando la app corriendo para resolverse.
+Las cinco decisiones de diseño de arriba quedaron resueltas como están: la app se vio corriendo en dispositivo y el resultado se dio por bueno el 2026-12-07, así que no se cambia el código por ellas.

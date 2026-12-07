@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/application/breed_detail_provider.dart';
@@ -138,7 +139,9 @@ void main() {
       final repository = _DetailFailingRepository([_abyssinian]);
       final container = _container(repository);
       await _loadList(container);
-      repository.detailError = const ServerException(429);
+      repository.detailError = const ServerException(
+        ApiConstants.rateLimitStatus,
+      );
 
       // The penalty that came with the failure is opened all the same: the next
       // tap is a request the free plan may not have.
@@ -159,7 +162,9 @@ void main() {
       final repository = _DetailFailingRepository([_abyssinian]);
       final container = _container(repository);
       await _loadList(container);
-      repository.detailError = const ServerException(429);
+      repository.detailError = const ServerException(
+        ApiConstants.rateLimitStatus,
+      );
 
       await expectLater(
         _detail(container, 'nope'),
