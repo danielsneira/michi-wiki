@@ -87,7 +87,7 @@ Calculada con la fórmula de luminancia relativa de WCAG 2.1 — `L = 0.2126·R 
 
 | Style | Tamaño | Font | Peso | Uso |
 |-------|--------|------|------|-----|
-| `type_display` | 2.5rem | Source Serif 4 | 600 | Wordmark `Catbreeds` del splash |
+| `type_display` | 2.5rem | Source Serif 4 | 600 | Wordmark `Michi Wiki` del splash |
 | `type_headline` | 1.5rem | Source Serif 4 | 600 | Nombre de la raza en la barra del detalle |
 | `type_title` | 1.125rem | Inter | 600 | `Nombre Raza` en el encabezado de tarjeta |
 | `type_body` | 1rem | Inter | 400 | Descripción de la raza |

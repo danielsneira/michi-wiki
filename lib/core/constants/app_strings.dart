@@ -1,6 +1,6 @@
 /// Every user-visible string of the product (Spanish UI copy).
 abstract final class AppStrings {
-  static const String appTitle = 'Catbreeds';
+  static const String appTitle = 'Michi Wiki';
   static const String moreActionLabel = 'Más...';
   static const String nameLabel = 'Nombre Raza';
   static const String originLabel = 'País de origen';

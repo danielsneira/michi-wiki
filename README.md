@@ -1,4 +1,4 @@
-# Catbreeds · michi_wiki
+# Michi Wiki · michi_wiki
 
 App móvil Flutter (**iOS y Android**) para explorar razas de gatos con TheCatAPI. Es la prueba técnica para Pragma: consume la API con `x-api-key`, respeta el mockup de cuatro vistas, usa los componentes nativos de cada plataforma y vive en un repositorio público.
 

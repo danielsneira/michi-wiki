@@ -1,4 +1,4 @@
-# Stack — Catbreeds (michi_wiki)
+# Stack — Michi Wiki (michi_wiki)
 
 > Este documento fija **qué tecnología usa el proyecto, con qué versión y bajo qué condición se cambia**. Cada versión que aparece acá proviene de pub.dev o de docs.flutter.dev a la fecha indicada: Flutter stable **3.50.2** publicada el **2026-12-04**, verificación de paquetes el **2026-12-05**. Ninguna versión se estima ni se recuerda de memoria; cuando un paquete no tiene número verificado, se escribe sin versión y se anota "versión a resolver en PR-01". El stack no es una preferencia personal: es la consecuencia del alcance que fija `plans/scope.md` (una app nativa, un endpoint REST y las tres pantallas del mockup: splash, landing y detalle). Cada pieza se eligió con un criterio que está escrito en §3 —**el ancho de la migración futura**—, no con el gusto por la novedad. El modelo y la capa de red están detallados en `plans/architecture/02-model-and-network.md`; la navegación, los tokens y los breakpoints, en `plans/architecture/03-navigation-ui.md`.
 

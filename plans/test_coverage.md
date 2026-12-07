@@ -1,4 +1,4 @@
-# Plan de cobertura de tests — Catbreeds (`michi_wiki`)
+# Plan de cobertura de tests — Michi Wiki (`michi_wiki`)
 
 > Qué prueba la suite, qué decidió **no** probar y dónde están los umbrales. Se lee junto con `AGENTS.md` («Testing policy»), `plans/pendientes.md` §10 (los números y los bloqueos) y `plans/plan/04-pr-15-21.md` § PR-21 (la auditoría que dejó la suite como está).
 >

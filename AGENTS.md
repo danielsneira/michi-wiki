@@ -6,7 +6,7 @@ The execution queue lives in `plans/pendientes.md`: it says what to do next and 
 
 ## What this project is
 
-`michi_wiki` (product name: **Catbreeds**) is a Flutter mobile app for iOS and Android. It consumes TheCatAPI and shows the 107 cat breeds as photo cards, **paginated 25 at a time with automatic loading on scroll**, with a **server-side name search** (`GET /v1/breeds/search?q=`). Tapping a card opens a detail screen that paints the breed the list already loaded and then refreshes it with `GET /v1/breeds/{id}`, with a fixed photo and scrollable breed data. List pages and per-id details sit behind a **1-hour in-memory cache**.
+`michi_wiki` (product name: **Michi Wiki**) is a Flutter mobile app for iOS and Android. It consumes TheCatAPI and shows the 107 cat breeds as photo cards, **paginated 25 at a time with automatic loading on scroll**, with a **server-side name search** (`GET /v1/breeds/search?q=`). Tapping a card opens a detail screen that paints the breed the list already loaded and then refreshes it with `GET /v1/breeds/{id}`, with a fixed photo and scrollable breed data. The mockup and the statement call the product `Catbreeds`; the name shown to the user is `Michi Wiki` by explicit product decision — the difference is not a bug and `michi_wiki` stays the Dart package name.
 
 It is a technical test for Pragma. The statement asks for: consume the API with `x-api-key`, match the client's 4-screen mockup, use native components per platform, ship in a public repository, and send the repository URL. Those six points are the acceptance frame for everything you do here.
 
@@ -33,7 +33,7 @@ Write Spanish for people and English for the machine, never mixing them in one a
 | Comments, doc comments, log and exception messages, error identifiers, YAML keys, scripts | English |
 | Test names and test descriptions | English |
 | Commit messages and branch names | English |
-| UI copy rendered to the user — `Catbreeds`, `Nombre Raza`, `Más...`, `País de origen`, `Inteligencia`, `Adaptabilidad`, `Tiempo de vida`, `Buscar por raza`, `No se encontraron razas para "{consulta}"` | Spanish — named constants in one place, never literals inside widgets |
+| UI copy rendered to the user — `Michi Wiki`, `Nombre Raza`, `Más...`, `País de origen`, `Inteligencia`, `Adaptabilidad`, `Tiempo de vida`, `Buscar por raza`, `No se encontraron razas para "{consulta}"` | Spanish — named constants in one place, never literals inside widgets |
 | Breed data from the API | English, shown verbatim, never translated |
 | `AGENTS.md` | English — it instructs models, not people; documented exception |
 

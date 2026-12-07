@@ -1,4 +1,6 @@
-# Cola de implementación — Catbreeds (`michi_wiki`)
+# Cola de implementación — Michi Wiki (`michi_wiki`)
+
+> Nombre visible del producto: **Michi Wiki**. El mockup y el enunciado lo llaman `Catbreeds`: el cambio es decisión de producto explícita, no un bug, y el paquete Dart sigue siendo `michi_wiki`.
 
 ## 1. Qué es esto y cómo se lee
 
@@ -145,9 +147,9 @@ Una entrada por PR bloqueado, con el formato de §6.
 
 ### PR-01 — criterios que requieren dispositivo o build
 
-- Criterios citados: «Un build de **release** (`fvm flutter build apk --dart-define-from-file=.env`) hace el fetch de `/v1/breeds` y muestra las razas», «La app corre en un simulador iOS y en un emulador Android sin excepción en consola» y «El nombre visible bajo el ícono es `Catbreeds` en las dos plataformas».
+- Criterios citados: «Un build de **release** (`fvm flutter build apk --dart-define-from-file=.env`) hace el fetch de `/v1/breeds` y muestra las razas», «La app corre en un simulador iOS y en un emulador Android sin excepción en consola» y «El nombre visible bajo el ícono es `Michi Wiki` en las dos plataformas».
 - Comando: ninguno ejecutado. `fvm flutter build` y el simulador/emulador están prohibidos en este host (§3 de este archivo y `host-capabilities`).
-- Observado: el resto de los criterios sí se verificó: `fvm flutter pub get` OK, `fvm flutter analyze` → `No issues found!`, sin imports de `flutter/material.dart` ni `flutter/cupertino.dart` en `lib/`, sin `web/linux/macos/windows`, permiso `INTERNET` y labels `Catbreeds` presentes en los archivos. El criterio de `Key('splash-logo')` pertenece al splash (PR-06).
+- Observado: el resto de los criterios sí se verificó: `fvm flutter pub get` OK, `fvm flutter analyze` → `No issues found!`, sin imports de `flutter/material.dart` ni `flutter/cupertino.dart` en `lib/`, sin `web/linux/macos/windows`, permiso `INTERNET` y labels `Michi Wiki` presentes en los archivos. El criterio de `Key('splash-logo')` pertenece al splash (PR-06).
 - Necesita una persona: correr en la Mac el build release y los dos arranques. Además, decidir si los criterios de dispositivo se difieren para no frenar PR-02 a PR-05, que dependen de PR-01.
 
 
@@ -195,7 +197,7 @@ Una entrada por PR bloqueado, con el formato de §6.
 
 ### PR-12 — verificación en clon limpio y en dispositivos
 
-- Criterios citados: «Verificar el README desde cero en un clon limpio: … `fvm flutter run --dart-define-from-file=.env -d <id>` en iOS y Android», «La app corre en un simulador iOS **y** en un emulador Android con los mismos datos y las dos ramas adaptativas visibles (FR-7)» y «Splash (`Catbreeds` + logo, ~1,2 s), landing con búsqueda por nombre, y detalle con foto fija recorridos en las dos plataformas».
+- Criterios citados: «Verificar el README desde cero en un clon limpio: … `fvm flutter run --dart-define-from-file=.env -d <id>` en iOS y Android», «La app corre en un simulador iOS **y** en un emulador Android con los mismos datos y las dos ramas adaptativas visibles (FR-7)» y «Splash (`Michi Wiki` + logo, ~1,2 s), landing con búsqueda por nombre, y detalle con foto fija recorridos en las dos plataformas».
 - Comando: ninguno ejecutado; `fvm flutter run`, simulador y emulador están prohibidos en este host (§3).
 - Observado: el README de esa pasada se reescribió con los pasos `pub get → analyze → test → run` y citaba ambas URLs; **en PR-21 se reescribió otra vez** con el código ya terminado (paginación, búsqueda en el servidor, detalle por `id`, caché, `build_runner` en el ciclo de desarrollo, gates de cobertura y la URL del repositorio). `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+339: All tests passed!` en la última corrida.
 - Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y **confirmar que `https://github.com/danielsneira/michi-wiki` sea el repositorio público** que se entrega. La URL ya figura en la sección «Repositorio y publicación» del README; lo que falta es la verificación de visibilidad, no pegarla.
@@ -210,9 +212,9 @@ Una entrada por PR bloqueado, con el formato de §6.
 
 ### PR-14 — ícono y animación sin ver en dispositivo
 
-- Criterio citado: «Verificar el icono en simulador y emulador, incluyendo el adaptativo en Android» (§ PR-14, paso 5) y «El nombre visible bajo el icono sigue siendo `Catbreeds` en las dos plataformas».
+- Criterio citado: «Verificar el icono en simulador y emulador, incluyendo el adaptativo en Android» (§ PR-14, paso 5) y «El nombre visible bajo el icono sigue siendo `Michi Wiki` en las dos plataformas».
 - Comando: ninguno ejecutado para la parte visual; simulador, emulador y `fvm flutter run` están prohibidos en este host (§3). Sí se corrió `fvm dart run flutter_launcher_icons`, que no compila nada, y se commitearon los artefactos generados.
-- Observado: íconos de iOS y Android generados desde `assets/images/icono-app.png` (fondo adaptativo `#FFFFFF`, `remove_alpha_ios: true`); `android:label` sigue en `Catbreeds`. El splash anima con `AnimationController` y respeta `disableAnimations`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+213: All tests passed!`.
+- Observado: íconos de iOS y Android generados desde `assets/images/icono-app.png` (fondo adaptativo `#FFFFFF`, `remove_alpha_ios: true`); `android:label` sigue en `Michi Wiki`. El splash anima con `AnimationController` y respeta `disableAnimations`; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+213: All tests passed!`.
 - Necesita una persona: en la Mac, ver el ícono en un simulador iOS y en un emulador Android (incluido el adaptativo), y la animación del splash en dispositivo. El generador también reescribió dos líneas de `ios/Runner.xcodeproj/project.pbxproj` (`ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = AppIcon`), que revertí por no pertenecer al ícono; si Xcode lo pide, se reaplica allá.
 - Nota: el fondo adaptativo `#FFFFFF` es un literal en `pubspec.yaml` (configuración del generador, fuera de `lib/`), equivalente al token `surface`.
 
@@ -226,7 +228,7 @@ Cobertura de la auditoría: Opus leyó PR-01 a PR-05, el README y PR-09 a PR-11;
 
 Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.md`). Se deciden mirando la app corriendo en simulador y emulador, cuando haya acceso a la Mac. Hasta entonces el código queda como está.
 
-1. Landing: barra con `Catbreeds` (mockup y PR-10) o sin barra (hoy).
+1. Landing: barra con `Michi Wiki` (mockup y PR-10) o sin barra (hoy).
 2. Carga: placeholders de lista (`scope.md`, `design_system.md`) o spinner (criterio de PR-08).
 3. Splash: sin escala y 200 ms (`design_system.md`) o fade/escala de 320 ms (plan de PR-14, hoy).
 4. `TargetPlatform` en `app_router.dart`: mover a `adaptive.dart` o aprobar la excepción (hoy documentada en un comentario).
@@ -236,7 +238,7 @@ Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.m
 
 Verificación visual y de dispositivo, en un solo lugar. Todo lo demás está verificado por el agente con `fvm flutter analyze`, la suite y los dos gates de cobertura (§10, PR-11).
 
-1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Catbreeds` bajo el ícono.
+1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Michi Wiki` bajo el ícono.
 2. **PR-10** — barra, búsqueda, indicador, refresco y diálogo en las dos plataformas, incluido el gesto nativo de volver en iOS.
 3. **PR-11** — recorrido manual con red apagada y encendida, y un lector de pantalla real (VoiceOver / TalkBack).
 4. **PR-12** — clon limpio con y sin `.env`, y arranque en las dos plataformas.

@@ -1,4 +1,4 @@
-# Alcance — Catbreeds (michi_wiki)
+# Alcance — Michi Wiki (michi_wiki)
 
 > Este documento fija **qué se entrega, qué no se entrega y con qué criterio se decidió cada corte**. El criterio es único: **tier B — MVP fiel al enunciado más las señales que el perfil de Pragma declara**. "Fiel al enunciado" significa que cada pantalla, dato y comportamiento del material entregado se implementa; "señales del perfil" significa que cada requisito técnico del aviso de Pragma tiene un artefacto verificable en el repositorio o una razón escrita para no tenerlo. Lo que queda afuera, queda afuera con su razón: no hay alcance implícito, no hay "ya que estamos".
 
@@ -18,7 +18,7 @@ Cuatro vistas de mockup sobre tres pantallas. El mockup trae cuatro: splash, lan
 
 ### Splash
 
-- **Qué ve el usuario.** El icono del gato y el wordmark `Catbreeds` sobre el fondo del design system, con la animación de entrada. Sin barra de progreso ni texto de carga.
+- **Qué ve el usuario.** El icono del gato y el wordmark `Michi Wiki` sobre el fondo del design system, con la animación de entrada. Sin barra de progreso ni texto de carga.
 - **De qué depende.** De los activos locales del icono y del wordmark, del tema, y de que la ruta `/breeds` exista en la tabla de `go_router` antes de navegar. No depende de la red: el splash no espera la API.
 
 ### Landing (listado con búsqueda)

@@ -1,4 +1,4 @@
-# Implementation Plan — Catbreeds (michi_wiki)
+# Implementation Plan — Michi Wiki (michi_wiki)
 
 > Plan de ejecución de `michi_wiki`: una app Flutter mobile (solo iOS y Android) que lista razas de gatos desde TheCatApi, con splash, landing con búsqueda y detalle con foto fija.
 > Se construyó como una secuencia ordenada de **catorce** pull requests (PR-01 a PR-14, `hecho`), y la cola vigente agrega **ocho más** (PR-15 a PR-22) para llevar la app a una versión robusta: codegen, paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h, datos vacíos ocultos y la paleta cálida ya decidida. Cada PR es una unidad de trabajo con su propio alcance, sus archivos y sus criterios de aceptación verificables.
@@ -57,7 +57,7 @@ PR-03, PR-04 y PR-05 no tienen UI: se verifican con `fvm flutter test` y dejan l
 
 | # | Requirement | Implementing PRs |
 |---|---|---|
-| FR-1 | Splash: fondo blanco, texto `Catbreeds` centrado y logo de gato debajo; sin red; navega al landing tras ~1,2 s | PR-06 (pantalla + timer + `context.go(AppRoutes.breeds)`), PR-07 (`app_network_image` no interviene: el logo es asset local), PR-11 (semántica del logo), PR-14 (animación de entrada con `AnimationController`, respetando `MediaQuery.disableAnimations`) |
+| FR-1 | Splash: fondo blanco, texto `Michi Wiki` centrado y logo de gato debajo; sin red; navega al landing tras ~1,2 s | PR-06 (pantalla + timer + `context.go(AppRoutes.breeds)`), PR-07 (`app_network_image` no interviene: el logo es asset local), PR-11 (semántica del logo), PR-14 (animación de entrada con `AnimationController`, respetando `MediaQuery.disableAnimations`) |
 | FR-2 | `GET https://api.thecatapi.com/v1/breeds` con header `x-api-key`, parseo tolerante, timeout, errores de `http` → `AppException` en un solo lugar | PR-03 (constantes, `env_keys`, `http.Client`, `api_headers`, `error_mapper`, `BreedsApi`), PR-04 (repositorio que lo expone) |
 | FR-3 | Landing: grilla scrolleable (1, 2 o 3 columnas según ancho, FR-9) de tarjetas con nombre + `Más...`, foto, `País de origen` + `Inteligencia`. La fila de pie de la tarjeta usa **`País de origen`**; el detalle usa `Nombre del País` (FR-5): son dos labels distintos para el mismo campo. **Fallback explícito:** sin foto (`image` ausente en 41/107) → placeholder del design system; sin `Inteligencia` (`intelligence` ausente en 107/107) → **la celda no se dibuja** y la otra ocupa el ancho completo; con las dos celdas vacías no se dibuja la fila de pie y la tarjeta conserva su alto de rejilla (PR-20) | PR-07 (`breed_card`, `info_row`, `app_network_image`), PR-08 (grilla), PR-11 (estados), PR-19 (scroll, esqueletos), PR-20 (vacíos ocultos) |
 | FR-4 | ~~Búsqueda por nombre en memoria con debounce de 250 ms~~ **Superado por FR-11 (PR-17/PR-18):** la búsqueda va contra `GET /v1/breeds/search?q=`, coincidencia parcial sobre el nombre, con debounce de 500–1000 ms en un token y **cero filtrado en memoria**. Placeholder `Buscar por raza`; sin resultados → `No se encontraron razas para "{consulta}"` | PR-05 (histórico: `breedsSearchQueryProvider`), PR-17 (`search`), PR-18 (`breedsAppliedQueryProvider` + la máquina de estados), PR-19 (campo y estado vacío) |
@@ -105,7 +105,7 @@ El enunciado es una prueba técnica. Sus seis requisitos, citados literalmente, 
 ```
 App arranca (main.dart → ProviderScope → app.dart → MaterialApp.router + routerConfig)
   └─ / → SplashScreen                                         [FR-1]
-       ├─ fondo blanco, texto "Catbreeds" centrado
+       ├─ fondo blanco, texto "Michi Wiki" centrado
        ├─ logo de gato debajo (asset local, cero red)
        ├─ animación de entrada (PR-14), anulada si MediaQuery.disableAnimations
        └─ Timer(AppDurations.splash = 1,2 s)

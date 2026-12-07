@@ -3,7 +3,7 @@ import 'package:michi_wiki/core/constants/app_strings.dart';
 
 void main() {
   test('exposes the exact product strings', () {
-    expect(AppStrings.appTitle, 'Catbreeds');
+    expect(AppStrings.appTitle, 'Michi Wiki');
     expect(AppStrings.moreActionLabel, 'Más...');
     expect(AppStrings.nameLabel, 'Nombre Raza');
     expect(AppStrings.originLabel, 'País de origen');

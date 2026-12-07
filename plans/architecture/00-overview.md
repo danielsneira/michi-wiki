@@ -1,4 +1,4 @@
-# 00 · Overview — Catbreeds (michi_wiki)
+# 00 · Overview — Michi Wiki (michi_wiki)
 
 App Flutter mobile (**solo iOS y Android**) para explorar razas de gatos. Consume la API pública de TheCatApi (`GET /v1/breeds` paginado, `GET /v1/breeds/search` y `GET /v1/breeds/{id}`, desde PR-17), muestra el listado **paginado de a 25 con carga automática**, busca **contra el endpoint** y abre una pantalla de detalle por raza. No hay backend propio, ni autenticación, ni persistencia: el estado vive en memoria mientras la app corre, con una **caché de 1 hora** por delante del repositorio (PR-17).
 

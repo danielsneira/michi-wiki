@@ -56,6 +56,7 @@ void main() {
     await pumpMichiWikiApp(tester);
 
     expect(find.byType(SplashScreen), findsOneWidget);
+    expect(find.text('Michi Wiki'), findsOneWidget);
     expect(find.text(AppStrings.appTitle), findsOneWidget);
 
     final logo = tester.widget<Image>(find.byKey(const Key('splash-logo')));
@@ -64,13 +65,14 @@ void main() {
     expect(logo.fit, BoxFit.contain);
   });
 
-  testWidgets('the screen reader reads Catbreeds and skips the illustration', (
+  testWidgets('the screen reader reads Michi Wiki and skips the illustration', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
 
     await pumpMichiWikiApp(tester);
 
+    expect(find.bySemanticsLabel('Michi Wiki'), findsOneWidget);
     expect(find.bySemanticsLabel(AppStrings.appTitle), findsOneWidget);
     expect(
       tester
@@ -81,6 +83,27 @@ void main() {
     );
 
     semantics.dispose();
+  });
+
+  testWidgets('the wordmark still fits a narrow phone at double text scale', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 800);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpMichiWikiApp(tester);
+
+    expect(find.text('Michi Wiki'), findsOneWidget);
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'the longer product name overflows no edge at 320 px and 2x',
+    );
+
+    await _drainSplash(tester);
   });
 
   testWidgets('the splash stays until the duration elapses, then lands', (

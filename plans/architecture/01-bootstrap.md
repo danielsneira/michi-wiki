@@ -32,7 +32,7 @@ fvm flutter create --platforms=ios,android --org com.danielsneira --project-name
 
 - `--platforms=ios,android` es la decisión, no un default: no se generan `web/`, `linux/`, `macos/` ni `windows/`. Si alguna vez se agrega web, hay que revisar el uso de `dart:io` (`03-navigation-ui.md`, widgets adaptativos).
 - `--org com.danielsneira` fija el bundle id de iOS (`com.danielsneira.michiWiki`) y el application id de Android.
-- Nombre de paquete Dart: `michi_wiki`. Nombre visible en el sistema: **Catbreeds**. El template deja el display name con el nombre del proyecto, así que PR-01 lo ajusta en `ios/Runner/Info.plist` (`CFBundleDisplayName`) y en `android/app/src/main/AndroidManifest.xml` (`android:label`).
+- Nombre de paquete Dart: `michi_wiki`. Nombre visible en el sistema: **Michi Wiki** (el mockup y el enunciado lo llaman `Catbreeds`; el cambio es decisión de producto explícita, no un bug). El template deja el display name con el nombre del proyecto, así que PR-01 lo ajusta en `ios/Runner/Info.plist` (`CFBundleDisplayName`) y en `android/app/src/main/AndroidManifest.xml` (`android:label`).
 - `minSdk`, deployment target de iOS y demás valores de plataforma: **valor por defecto del template, no se modifica**.
 - El proyecto se inicializa con git (`git init`) antes del primer commit; el repo no se publica.
 
