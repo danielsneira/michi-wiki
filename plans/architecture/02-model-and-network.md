@@ -27,20 +27,9 @@ El esquema está **verificado contra el payload real**, no contra la documentaci
 
 ```dart
 // lib/core/models/breed.dart
-class Breed {
-  const Breed({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.temperament,
-    required this.lifeSpan,
-    this.origin,
-    this.intelligence,
-    this.adaptability,
-    this.imageUrl,
-    this.imageWidth,
-    this.imageHeight,
-  });
+@freezed
+abstract class Breed with _$Breed {
+  const factory Breed({required String id, required String name /* … */}) = _Breed;
 
   factory Breed.fromJson(Map<String, dynamic> json) {
     final image = json['image'] as Map?; // ausente en 41/107; nunca null
@@ -62,7 +51,8 @@ class Breed {
   final String id; // y los otros 10 campos de la tabla, todos `final`
 
   // toJson emite las mismas claves que lee fromJson (`image` anidado incluido),
-  // para que el round-trip del test sea real.
+  // para que el round-trip del test sea real. Vive en una `extension` sobre
+  // `Breed`, para que su punto de uso siga siendo `breed.toJson()`.
 }
 ```
 

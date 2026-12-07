@@ -222,7 +222,7 @@ fvm flutter build apk --dart-define-from-file=.env
 
 **Sin `--dart-define-from-file=.env` la app compila y arranca igual**, pero no autentica: `EnvKeys.ensureConfigured()` corta con `EnvConfigException`. El flag es el único canal de la key: no hay asset de `.env`, ni lector de entorno en runtime, ni un paso de `cp` obligatorio para que el build funcione.
 
-**El codegen existe desde PR-16.** `fvm dart run build_runner build --delete-conflicting-outputs` es el paso de regeneración tras cambiar un modelo `@freezed` o un provider `@riverpod`; los `.g.dart` y `.freezed.dart` **se versionan** para que un clon limpio compile sin un paso extra, y `analysis_options.yaml` los excluye del análisis y del gate de cobertura (`--exclude-generated`). Detalle y criterio en `plans/plan/04-pr-15-21.md` § PR-16 y en `plans/stack.md`.
+**El codegen existe desde PR-16.** `fvm dart run build_runner build` es el paso de regeneración tras cambiar un modelo `@freezed` o un provider `@riverpod`; los `.g.dart` y `.freezed.dart` **se versionan** para que un clon limpio compile sin un paso extra, y `analysis_options.yaml` los excluye del análisis y del gate de cobertura (`--exclude-generated`). Detalle y criterio en `plans/plan/04-pr-15-21.md` § PR-16 y en `plans/stack.md`.
 
 `fvm flutter run -d chrome`, `-d macos` y cualquier target desktop o web no aplican: esas plataformas no existen.
 

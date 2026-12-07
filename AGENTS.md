@@ -100,7 +100,7 @@ IBreedsRepository breedsRepository(Ref ref) => ...;
 2. Run the build:
 
 ```bash
-fvm dart run build_runner build --delete-conflicting-outputs
+fvm dart run build_runner build
 ```
 
 3. Delete the manual provider of the same name in the same commit. `*.g.dart` is already excluded from analysis and coverage.
@@ -109,7 +109,7 @@ fvm dart run build_runner build --delete-conflicting-outputs
 
 ```dart
 @freezed
-class Breed with _$Breed {
+abstract class Breed with _$Breed {
   const factory Breed({required String id, required String name /* … */}) = _Breed;
 
   /// Hand-written on purpose: the tolerant decode stays visible and outside codegen.
@@ -117,7 +117,10 @@ class Breed with _$Breed {
 }
 ```
 
-- Run `fvm dart run build_runner build --delete-conflicting-outputs`. `analysis_options.yaml` already excludes `*.freezed.dart` and `*.g.dart`; do not edit that block.
+- The class is `abstract` because the generated `_Breed implements Breed`: `freezed` 4 requires it, and any other member you add (such as the hand-written `toJson`) goes in an `extension` on `Breed`, so its call site stays `breed.toJson()`.
+- A class-based provider keeps its published name with `@Riverpod(name: 'breedsNotifierProvider', …)` when the class name ends in `Notifier`; the generator strips that suffix and would otherwise rename the provider.
+
+- Run `fvm dart run build_runner build`. `analysis_options.yaml` already excludes `*.freezed.dart` and `*.g.dart`; do not edit that block.
 - `==`, `hashCode`, `toString` and `copyWith` are generated: do not maintain hand-written value equality, and delete tests that only assert it.
 - Generated files are **committed** so a clean clone compiles without an extra step. Never hand-edit them; never add `json_serializable` to generate the `fromJson`.
 
@@ -230,7 +233,7 @@ Consequences you must respect:
 ```bash
 fvm install                      # downloads the SDK pinned in .fvmrc (3.50.2)
 fvm flutter pub get
-fvm dart run build_runner build --delete-conflicting-outputs   # after touching a @freezed model or a @riverpod provider
+fvm dart run build_runner build   # after touching a @freezed model or a @riverpod provider
 fvm flutter analyze
 fvm flutter test
 fvm flutter test --coverage

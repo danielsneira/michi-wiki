@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'power_save_service.g.dart';
 
 /// The one raw native bridge of the app: the device power-save state.
 ///
@@ -37,16 +39,19 @@ class PowerSaveService {
 }
 
 /// The wrapper itself, injected so tests replace it with a hand-written fake.
-final Provider<PowerSaveService> powerSaveServiceProvider =
-    Provider<PowerSaveService>((ref) => const PowerSaveService());
+///
+/// `keepAlive` reproduces the manual `Provider` this replaced: the wrapper holds
+/// no state and must not be rebuilt by a listener that comes and goes.
+@Riverpod(keepAlive: true)
+PowerSaveService powerSaveService(Ref ref) => const PowerSaveService();
 
 /// The resolved power-save state the UI watches.
 ///
-/// Deliberately not `autoDispose`: the answer is device-wide and cheap, and a
-/// grid rebuilt by a search must not ask the platform again. A caller treats an
-/// error as **not** in power save, because [PowerSaveService] maps every
-/// failure to `false`; a still-loading state is never treated as permission to
-/// prefetch, since a `precacheImage` cannot be cancelled later.
-final FutureProvider<bool> powerSaveModeProvider = FutureProvider<bool>(
-  (ref) => ref.watch(powerSaveServiceProvider).isPowerSaveMode(),
-);
+/// Deliberately kept alive: the answer is device-wide and cheap, and a grid
+/// rebuilt by a search must not ask the platform again. A caller treats an error
+/// as **not** in power save, because [PowerSaveService] maps every failure to
+/// `false`; a still-loading state is never treated as permission to prefetch,
+/// since a `precacheImage` cannot be cancelled later.
+@Riverpod(keepAlive: true)
+Future<bool> powerSaveMode(Ref ref) =>
+    ref.watch(powerSaveServiceProvider).isPowerSaveMode();

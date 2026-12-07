@@ -10,9 +10,9 @@
 | Gestión del SDK | FVM con `.fvmrc` versionado y **pin exacto** (no `"stable"`); `.fvm/` ignorado | `3.50.2` |
 | Widgets Material / Cupertino | `material_ui` + `cupertino_ui`, los dos como dependencias **directas** (split del SDK desde Flutter 3.47) | `^1.1.0` / `^1.1.7` |
 | HTTP | `http` | `^1.6.0` |
-| Modelos | `freezed` (`@freezed` + `fromJson` tolerante escrito a mano) | `^3.x` — versión exacta fijada en PR-16 |
-| Estado | `flutter_riverpod` + `riverpod_generator` (`@riverpod` sobre `AsyncNotifier`, `Notifier` y familias) | `^3.5.0` / versión exacta de `riverpod_annotation` fijada en PR-16 |
-| Codegen | `build_runner` (genera `*.g.dart` y `*.freezed.dart`, versionados) | versión exacta fijada en PR-16 |
+| Modelos | `freezed` (`@freezed` + `fromJson` tolerante escrito a mano) | `4.0.3` (`freezed_annotation` `3.1.0`) |
+| Estado | `flutter_riverpod` + `riverpod_generator` (`@riverpod` sobre `AsyncNotifier`, `Notifier` y familias) | `^3.5.0` / `4.0.10` (`riverpod_annotation` `4.0.8`) |
+| Codegen | `build_runner` (genera `*.g.dart` y `*.freezed.dart`, versionados) | `2.17.1` |
 | Navegación | `go_router` (`app_router.dart` + `app_routes.dart`) | `^18.1.5` |
 | Imágenes de red | `cached_network_image` (delega en `flutter_cache_manager`) | `^4.1.1` |
 | Tipografía | `google_fonts` (Source Serif 4 + Inter, con fallback de plataforma) | versión a resolver en PR-01 |
@@ -38,11 +38,11 @@ Todas las filas salen de las fuentes citadas, no de una resolución local de `pu
 | HTTP | `http` | `1.6.0`, publicada `2025-11-10` | en uso | https://pub.dev/packages/http/versions |
 | HTTP alternativo | `dio` | `5.11.1` | descartado | https://pub.dev/packages/dio/versions |
 | Modelos | `final class` / `fromJson` | modificadores de clase de Dart 3 | base de la primera cola | https://dart.dev/language/class-modifiers |
-| Modelos | `freezed` + `freezed_annotation` | versión exacta fijada en **PR-16** | en uso (PR-16) | https://pub.dev/packages/freezed |
+| Modelos | `freezed` + `freezed_annotation` | `4.0.3` + `3.1.0`, resueltas con `fvm flutter pub add` en **PR-16** | en uso (PR-16) | https://pub.dev/packages/freezed |
 | Modelos alternativos | `json_serializable` | `6.15.2` | **no se usa** | https://pub.dev/packages/json_serializable/versions |
 | Estado | `flutter_riverpod` | `3.5.0` | en uso | https://pub.dev/packages/flutter_riverpod/versions · https://riverpod.dev/docs/whats_new |
-| Codegen de Riverpod | `riverpod_generator` + `riverpod_annotation` | versión exacta fijada en **PR-16** | en uso (PR-16) | https://riverpod.dev/docs/concepts/about_code_generation |
-| Build | `build_runner` | versión exacta fijada en **PR-16** | en uso (PR-16) | https://pub.dev/packages/build_runner |
+| Codegen de Riverpod | `riverpod_generator` + `riverpod_annotation` | `4.0.10` + `4.0.8`, resueltas con `fvm flutter pub add` en **PR-16** | en uso (PR-16) | https://riverpod.dev/docs/concepts/about_code_generation |
+| Build | `build_runner` | `2.17.1`, resuelta con `fvm flutter pub add` en **PR-16** | en uso (PR-16) | https://pub.dev/packages/build_runner |
 | Navegación | `go_router` | `18.1.5` | en uso | https://pub.dev/packages/go_router/versions |
 | Navegación alternativa | `Navigator` + `MaterialPageRoute` | core del SDK | descartado | https://docs.flutter.dev/ui/navigation |
 | Imágenes de red | `cached_network_image` | `4.1.1` | en uso | https://pub.dev/packages/cached_network_image/versions · .../changelog |
@@ -98,7 +98,7 @@ Cada ADR es compacto a propósito: contexto, decisión y la consecuencia que hay
 
 - **Contexto.** La primera cola tenía un solo modelo (`Breed`) de 11 campos, sin uniones selladas y sin necesidad real de `copyWith`. El disparador para revisar esta ADR era explícito: 4–6 modelos, o en cuanto apareciera mutación. **La segunda cola cumple las dos condiciones:** `Breed`, `BreedsPage` y `BreedsState`, y un estado que se transforma con `copyWith` en cada página, en cada búsqueda y en cada refresh.
 - **Decisión.** `@freezed` para los tres modelos data-only y **`json_serializable` fuera**: el `fromJson` de `Breed` se queda escrito a mano, visible, con `(json['x'] as num?)?.toInt()`, porque es el código que tolera `int`, `double`, `String` numérico y `null` y el que impide que un `5.0` se lleve las 107 filas. Los generados se versionan.
-- **Consecuencia.** `==`, `hashCode`, `toString` y `copyWith` son generados: los tests de igualdad escritos a mano se borraron en PR-16. Hay un paso de build en el ciclo de desarrollo (`fvm dart run build_runner build --delete-conflicting-outputs`) y archivos generados en el repo, ambos excluidos del análisis y del gate de cobertura. Lo que **no** cambió: el constructor de `Breed` conserva su firma, así que ningún call site se tocó.
+- **Consecuencia.** `==`, `hashCode`, `toString` y `copyWith` son generados: los tests de igualdad escritos a mano se borraron en PR-16. Hay un paso de build en el ciclo de desarrollo (`fvm dart run build_runner build`) y archivos generados en el repo, ambos excluidos del análisis y del gate de cobertura. Lo que **no** cambió: el constructor de `Breed` conserva su firma, así que ningún call site se tocó.
 - **Punto de cambio.** Si el codegen empieza a costar más de lo que ahorra (builds lentos sin otro consumidor, conflictos de generados en cada merge), se revierte modelo por modelo borrando la anotación, igual que se adoptó.
 
 ### ADR-03 · Riverpod con `riverpod_generator` (revisada en PR-16; antes: sin codegen)
@@ -204,7 +204,7 @@ Cada ADR es compacto a propósito: contexto, decisión y la consecuencia que hay
 - **`google_fonts` necesita red la primera vez.** La primera pintura no puede esperar la descarga: si la fuente no está disponible (sin red, sin caché, arranque en frío) la tipografía degrada a la familia de la plataforma y el layout no cambia de alto. Cualquier verificación visual de tipografía debe hacerse sabiendo si la descarga ocurrió.
 - **El `analysis_options.yaml` curado parece más laxo de lo que es.** Se apagaron unas quince reglas, todas de estilo; ninguna de calidad. El riesgo es de lectura: quien mire el archivo sin contexto puede creer que hay menos controles. La respuesta es el archivo mismo, donde cada excepción tiene su razón y las reglas de calidad quedaron explícitas.
 - **`http` no cancela requests.** Una navegación que descarta la respuesta no puede abortar la conexión; el resultado se ignora cuando llega. Aceptable con una llamada por carga; deja de serlo con una request por tecla, y por eso la búsqueda va contra el endpoint con debounce de 400 ms y no con una request por pulsación (FR-11). Si en la práctica una búsqueda descartada molesta, el disparador para cambiar de cliente está en la primera fila de §5 (`dio`).
-- **El codegen mete un paso de build en el ciclo.** Cambiar un `@freezed` o un `@riverpod` sin correr `fvm dart run build_runner build --delete-conflicting-outputs` deja el árbol compilando contra archivos viejos, y un merge puede traer conflictos en los generados. Mitigación: los generados se versionan, se regeneran con un comando único y no se editan a mano.
+- **El codegen mete un paso de build en el ciclo.** Cambiar un `@freezed` o un `@riverpod` sin correr `fvm dart run build_runner build` deja el árbol compilando contra archivos viejos, y un merge puede traer conflictos en los generados. Mitigación: los generados se versionan, se regeneran con un comando único y no se editan a mano.
 - **`cached_network_image` arrastra `flutter_cache_manager`.** La política de expiración por defecto no se configura en este alcance: si una foto cambia en el origen, la caché puede seguir mostrando la anterior.
 - **Cambiar la API key exige recompilar.** Sin pantalla de configuración la key es un dato de compilación: rotarla implica editar el `.env` y volver a lanzar con `--dart-define-from-file`. Es el precio de no tener una pantalla que el mockup no pide, y además el valor termina dentro del binario y es extraíble por quien tenga el artefacto (`plans/scope.md` §8).
 - **Un modelo escrito a mano se puede desincronizar del payload.** La mitigación no es "tener cuidado": el test de `fromJson` corre contra el payload real de 107 razas y falla si un registro deja de decodificar.

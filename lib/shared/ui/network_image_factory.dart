@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'network_image_factory.g.dart';
 
 /// Hard cap for a decoded photo width, in physical pixels.
 ///
@@ -31,5 +33,9 @@ ImageProvider defaultNetworkImageFactory(String url, {int? memCacheWidth}) {
 
 /// The image loading injection point. Only screens read it; widgets receive
 /// the factory by constructor.
-final Provider<NetworkImageFactory> networkImageFactoryProvider =
-    Provider<NetworkImageFactory>((ref) => defaultNetworkImageFactory);
+///
+/// `keepAlive` reproduces the manual `Provider` this replaced: the choice is a
+/// constant, not a resource, and a screen rebuilt by a search must not rebuild
+/// it.
+@Riverpod(keepAlive: true)
+NetworkImageFactory networkImageFactory(Ref ref) => defaultNetworkImageFactory;

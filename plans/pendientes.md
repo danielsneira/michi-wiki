@@ -114,8 +114,8 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
 | PR-13 | hecho (83befaf) — Swift/Kotlin sin compilar, ver Bloqueos |
 | PR-14 | hecho (7c6606f) — íconos y animación sin ver en dispositivo, ver Bloqueos |
-| PR-15 | hecho (sin commit) |
-| PR-16 | pendiente |
+| PR-15 | hecho (4285537) |
+| PR-16 | hecho (pendiente de hash) — verificación independiente pendiente |
 | PR-17 | pendiente |
 | PR-18 | pendiente |
 | PR-19 | pendiente |

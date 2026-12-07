@@ -1,7 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'rate_limit_cooldown.g.dart';
 
 /// Seconds left of the `429` cooldown; `0` means the retry is enabled.
 ///
@@ -9,7 +11,8 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 /// the value, and nobody else keeps a timer. The countdown never retries on its
 /// own — reaching `0` only enables the action, the request leaves when the user
 /// taps.
-class RateLimitCooldown extends Notifier<int> {
+@Riverpod(keepAlive: true)
+class RateLimitCooldown extends _$RateLimitCooldown {
   Timer? _timer;
 
   @override
@@ -41,7 +44,3 @@ class RateLimitCooldown extends Notifier<int> {
     _timer = null;
   }
 }
-
-final rateLimitCooldownProvider = NotifierProvider<RateLimitCooldown, int>(
-  RateLimitCooldown.new,
-);

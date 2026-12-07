@@ -156,7 +156,7 @@ La declaración completa (`EnvKeys.ensureConfigured()`, `EnvConfigException` y s
 **Los modelos y los providers se generan.** `freezed` para los modelos data-only (`Breed`, `BreedsPage`, `BreedsState`) y `riverpod_generator` para los providers `@riverpod`; `build_runner` corre en el ciclo de desarrollo. **`json_serializable` no se usa**: el `fromJson` de `Breed` se escribe a mano porque es la pieza tolerante del contrato (`as num?`, `image` ausente, `life_span` crudo).
 
 ```bash
-fvm dart run build_runner build --delete-conflicting-outputs
+fvm dart run build_runner build
 ```
 
 - **Los generados se versionan** (`*.g.dart`, `*.freezed.dart`): un clon limpio compila con `fvm flutter pub get` y `fvm flutter analyze`, sin un paso extra ni un CI que descubra un generador desactualizado. No se editan a mano: se regeneran.
@@ -208,7 +208,7 @@ fvm flutter build apk --dart-define-from-file=.env
 ```
 
 - **La key entra con `--dart-define-from-file=.env` y sólo por ahí**: `cp .env.example .env` es el paso 1 para **autenticar**, no para compilar, y no hay archivo de entorno declarado como asset ni dependencia que lea `.env` en runtime. Sin la key la app arranca y falla con `EnvConfigException`; un clon limpio compila y abre igual.
-- **Codegen en el ciclo (PR-16):** `fvm dart run build_runner build --delete-conflicting-outputs` después de tocar un modelo `@freezed` o un provider `@riverpod`, y los generados se commitean. `flutter_launcher_icons` (PR-14) sigue siendo el único otro comando de generación y no forma parte del ciclo diario.
+- **Codegen en el ciclo (PR-16):** `fvm dart run build_runner build` después de tocar un modelo `@freezed` o un provider `@riverpod`, y los generados se commitean. `flutter_launcher_icons` (PR-14) sigue siendo el único otro comando de generación y no forma parte del ciclo diario.
 - `fvm flutter test` no toca la red: todos los tests inyectan `FakeBreedsRepository`, un `MockClient` de `package:http/testing.dart` donde hace falta el cliente real, y una factory de imágenes que devuelve un `MemoryImage` de 1×1, así que `cached_network_image` nunca llega a HTTP.
 - Se validan las dos plataformas antes de dar la feature por terminada: el requisito de componentes nativos sólo se comprueba corriendo en iOS **y** en Android (`03-navigation-ui.md`).
 - `fvm flutter run -d chrome`, `-d macos` y cualquier target desktop/web no aplican: esas plataformas no existen en este proyecto.
