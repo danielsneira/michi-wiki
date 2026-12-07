@@ -107,33 +107,44 @@ void dispose() {
 - La navegación es **cancelable**: `_timer.cancel()` en `dispose` más el chequeo de `mounted`. Un splash que navega después de que la pantalla murió es un crash.
 - No se espera ninguna carga de datos en el splash: la carga la hace `BreedsNotifier` cuando `LandingScreen` lo escucha.
 
-### Detalle por `id`, sin segundo fetch
+### Detalle por `id`: semilla de la lista + `GET /v1/breeds/{id}` (PR-18 y PR-20)
 
-`BreedDetailScreen` recibe **sólo el `id`**, que el builder del router saca de `state.pathParameters['id']` y pasa por constructor. Después resuelve la raza desde la lista ya cargada:
+`BreedDetailScreen` recibe **sólo el `id`**, que el builder del router saca de `state.pathParameters['id']` y pasa por constructor. Desde PR-18 lee `breedDetailProvider(breedId)`, que **siembra con lo que ya está en la lista** y refresca contra el endpoint:
 
 ```dart
-final breed = ref.watch(breedsNotifierProvider).valueOrNull
-    ?.where((b) => b.id == breedId)
-    .firstOrNull;
+@riverpod
+Future<Breed> breedDetail(Ref ref, String id) async {
+  final seeded = ref.watch(breedsNotifierProvider).valueOrNull?.items
+      .where((b) => b.id == id).firstOrNull;
+  try {
+    return await ref.watch(breedsRepositoryProvider).getById(id);
+  } on AppException {
+    if (seeded != null) return seeded; // el request falló: se conserva lo de la lista
+    rethrow;
+  }
+}
 ```
 
-- Si la lista está cargada (`AsyncData`) y contiene el `id`, se renderiza directo. **Cero requests nuevos**: entrar, salir y volver a entrar al detalle no genera tráfico (`FakeBreedsRepository.fetchCalls` sigue en 1). El `breedId` llega como `String` del constructor de la pantalla, no como un argumento opaco de navegación.
-- Si la lista está vacía o todavía no cargó (`valueOrNull == null`), el `watch` sobre `breedsNotifierProvider` dispara el `build()` del notifier: ese es el **fallback fetch**, el único caso en que abrir el detalle genera una request. Mientras tanto, indicador de carga; al llegar los datos se resuelve el `id`.
-- Si después de cargar el `id` no existe, se muestra `error_view.dart` con `notFoundMessage` (`Raza no encontrada`) y acción de volver: `context.pop()` vuelve a la lista. No hay request por `id` ni una pantalla de error separada.
+- Con semilla, la pantalla **pinta al instante** y el request la confirma: no hay spinner a pantalla completa ni salto de layout.
+- Si el request falla y hay semilla, **no** hay `error_view`: se sigue mostrando la raza que ya se tenía, que es lo que el usuario pidió al tocar la tarjeta.
+- Sin semilla (deep link a `/breeds/:id` en frío), el estado es carga y después dato o error con reintento; un `404` muestra `notFoundMessage` (`Raza no encontrada`) con acción de volver.
+- El `getById` lo cachea `CachedBreedsRepository` (1 h, PR-17): entrar, salir y volver a entrar dentro de la hora no genera tráfico.
 
-**Lo que no existe:** `fetchBreedById`, una segunda ruta de error, rutas nombradas ni navegación armada con strings sueltos. Todo destino se pide con un helper de `AppRoutes`, y la única tabla que los mapea es `app_router.dart`.
+**Lo que sigue sin existir:** una segunda ruta de error, rutas nombradas ni navegación armada con strings sueltos. Todo destino se pide con un helper de `AppRoutes`, y la única tabla que los mapea es `app_router.dart`. ~~Sin segundo fetch~~ → **superado por FR-12**.
 
 ### Estados de la landing: carga, datos, vacío y error
 
-La pantalla escucha `filteredBreedsProvider` (un `AsyncValue<List<Breed>>`) y resuelve los casos con `AsyncValue.when(data:, loading:, error:)`:
+La pantalla escucha el **estado paginado** (`AsyncValue<BreedsState>`, PR-18) y resuelve los casos con `AsyncValue.when(data:, loading:, error:)`; dentro de `AsyncData` decide entre lista y vacío:
 
-| Momento | `AsyncValue` | Qué muestra la UI |
+| Momento | Estado | Qué muestra la UI |
 |---|---|---|
-| Arranque | `AsyncLoading` (sin valor previo) | Indicador de carga adaptativo |
-| Respuesta con datos | `AsyncData(breeds)` con `breeds.isNotEmpty` | Listado de `breed_card` |
-| Respuesta vacía (query sin match) | `AsyncData([])` | `empty_view.dart` con el texto de búsqueda — estado de datos, **no** de error |
-| Error | `AsyncError(AppException)` | `error_view.dart` con mensaje por tipo y botón reintentar |
-| Reintento | vuelve a `AsyncLoading` | Indicador de carga |
+| Arranque | `AsyncLoading` (sin valor previo) | Esqueletos de tarjeta con la altura real (PR-19) |
+| Respuesta con datos | `AsyncData(state)` con `items.isNotEmpty` | Listado de `breed_card`; al acercarse al final se pide la página siguiente |
+| Página siguiente en vuelo | `isLoadingMore == true` | La lista intacta + esqueletos en el footer |
+| Respuesta vacía (búsqueda sin coincidencias) | `AsyncData(state)` con `items.isEmpty` y query no vacía | `empty_view.dart` con el texto de búsqueda — estado de datos, **no** de error |
+| Error de la primera página | `AsyncError(AppException)` | `error_view.dart` con mensaje por tipo y botón reintentar |
+| Error de una página siguiente | `AsyncData` con `error != null` | La lista sigue en pantalla; el `429` activa su cooldown y no borra nada |
+| Reintento | vuelve a `AsyncLoading` | Esqueletos |
 
 > **Regla:** vacío y error son estados distintos. Una búsqueda sin resultados es `AsyncData([])`; sólo un fallo del repositorio es `AsyncError`. Nunca se convierte "no encontrado" en excepción.
 
@@ -170,7 +181,7 @@ Las dos ramas importan de los paquetes del split de la 3.47: la Material de `pac
 Notas:
 
 - El **back button** en iOS lo aporta la propia página Cupertino del stack; no se dibuja un `IconButton` a mano.
-- Pull to refresh sólo se implementa si `LandingScreen` puede refrescar: hoy el refresh es `ref.invalidate(breedsNotifierProvider)` desde el gesto. Ambas ramas llaman a la misma acción; ninguna habla con `http`.
+- Pull to refresh sólo se implementa si `LandingScreen` puede refrescar: desde PR-18 el gesto llama a `refresh()` del notifier, que **limpia la caché de 1 h** y vuelve a la página 0 — con `ref.invalidate` solo, la caché de PR-17 haría que el gesto no cambiara nada durante una hora. Ambas ramas llaman a la misma acción; ninguna habla con `http`.
 - `cached_network_image` es multiplataforma y no requiere rama: lo que se adapta es su `placeholder`/`errorWidget` dentro de `app_network_image.dart`. El `ImageProvider` **no se construye adentro**: sale de `networkImageFactoryProvider`, que los tests overridean con un `MemoryImage` de un PNG 1×1 (cero red, cero platform channels), y se pide con `memCacheWidth` = ancho lógico × `devicePixelRatio` con tope 1080, porque el CDN no acepta parámetros de tamaño y una foto real pesa 1.87 MB / 3114×2609.
 - Los textos de diálogos y botones salen de `core/constants/`, no de los widgets, para no duplicar copy entre las dos ramas.
 
@@ -254,7 +265,7 @@ El ancho lógico del viewport es la única entrada del layout adaptativo; la pla
 
 | Constante | Valor | Qué cambia |
 |---|---|---|
-| `breakpointCompactMax` | `600` lógicos | Por debajo: `compact` → **1** columna en el listado |
+| `breakpointCompactMax` | `600` lógicos | Por debajo: `compact` → **1** columna en el listado (**2 en landscape**, PR-19) |
 | `breakpointMediumMax` | `1024` lógicos | Entre 600 y 1024: `medium` → **2** columnas |
 | — | >1024 | `expanded` → **3** columnas |
 | `detailPhotoMax` / `detailPhotoMaxLandscape` | `360` / `280` lógicos | Tope del alto de la foto del detalle |
@@ -263,6 +274,7 @@ El ancho lógico del viewport es la única entrada del layout adaptativo; la pla
 Reglas:
 
 - El listado se arma con `LayoutBuilder` + `GridView`: un solo widget para los tres anchos, sin pantallas por dispositivo y sin `MediaQuery.size` disperso por los widgets.
+- **Landscape sube el piso a 2 columnas (PR-19):** `columns = max(columnsForWidth(width), orientation == Orientation.landscape ? 2 : 1)`. Un teléfono apaisado de 568 lógicos (compact) pasa de 1 a 2 columnas; uno de 852 (medium) ya estaba en 2 y no cambia; las tablets no se ven afectadas.
 - La foto del detalle mide `min(50 % de la altura disponible, 360)` y, en `Orientation.landscape`, `min(40 %, 280)`. **Nunca un 50 % fijo**: en un teléfono apaisado la mitad del alto se come la información.
 - La zona scrollable conserva al menos `detailInfoMin`: si el viewport es tan bajo que la fórmula no lo deja, se recorta la foto primero.
 - Con `MediaQuery.textScaler` alto las filas crecen en alto y la foto no: el scroll sigue llegando a `Tiempo de vida`.

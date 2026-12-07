@@ -7,21 +7,25 @@ La especificación es `AGENTS.md` más `plans/`; este archivo no la reemplaza, l
 
 ## 2. Estado del repo
 
-`main` trae el scaffold de Flutter y el corpus de `plans/` (índice, arquitectura, contrato de la API, cobertura). No hay código de producto.
-La implementación se hace en la rama `feat/implementation`, creada desde `main`. La app sigue siendo el contador del template: **PR-01 lo elimina**.
+`main` trae el scaffold de Flutter y el corpus de `plans/` (índice, arquitectura, contrato de la API, cobertura). La implementación se hizo en la rama `feat/implementation`, creada desde `main`.
 
-## 3. Entorno del server — restricciones duras
+**El código de producto existe y PR-01 a PR-14 están `hecho`** (§7): las tres pantallas (splash, landing y detalle), la búsqueda con debounce sobre la lista ya cargada, el tema con tokens, el canal nativo de ahorro de energía, el icono y el splash animado. La app ya no es el contador del template.
 
-Máquina de 2 cores, sin simulador, sin emulador y sin dispositivo conectado.
+**La cola vigente es la segunda: PR-15 a PR-21**, especificada en `plans/plan/04-pr-15-21.md`. No reescribe lo hecho: agrega codegen (`freezed` + `riverpod_generator`), paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h y la regla nueva de ocultar los datos vacíos. **PR-15 va primero y es una re-medición del contrato**: hasta que `plans/api_reference.md` no diga la verdad medida, ningún otro PR de la cola arranca.
 
-| Permitido | Prohibido |
+## 3. Entorno de trabajo — la restricción del server es histórica
+
+La implementación de PR-01 a PR-14 se hizo en un server de 2 cores, sin simulador, sin emulador y sin dispositivo conectado, y las restricciones de abajo valían **ahí**. **Hoy el trabajo se hace en la Mac y ya no rigen esas prohibiciones**: simulador iOS, emulador Android, `fvm flutter run`, `fvm flutter build` y `fvm flutter devices` están permitidos, y son la forma de cerrar las entradas de §10 que quedaron esperando dispositivo.
+
+| Permitido en la Mac | Prohibido siempre |
 | --- | --- |
-| `fvm install` (una vez) · `fvm flutter pub get` · `fvm flutter analyze` · `fvm dart format lib test` · `fvm flutter test` · `fvm flutter test --coverage` · `fvm dart run cover check --min-coverage 80 --exclude-generated` · el script de cobertura por ámbito `fvm dart run tool/coverage_scope_check.dart` (`plans/test_coverage.md`, Fase 3) | `flutter` sin `fvm` desde el PATH · `fvm flutter run` · `fvm flutter build` (apk, appbundle, ios) · Gradle · emulador · simulador · `fvm flutter devices` |
+| `fvm install` (una vez) · `fvm flutter pub get` · `fvm flutter analyze` · `fvm dart format lib test` · `fvm flutter test` · `fvm flutter test --coverage` · `fvm dart run cover check --min-coverage 80 --exclude-generated` · el script de cobertura por ámbito `fvm dart run tool/coverage_scope_check.dart` (`plans/test_coverage.md`, Fase 3) · `fvm flutter run` · `fvm flutter build` (apk, appbundle, ios) · simulador y emulador · `fvm flutter devices` · `fvm flutter doctor` | `flutter` sin `fvm` desde el PATH · leer, imprimir o commitear `.env` · commitear la key |
 
 - SDK: siempre `fvm flutter` / `fvm dart`; `.fvmrc` fija `3.50.2` y un `flutter` global es otra versión.
-- La key vive en `.env`, en la raíz, como `THECATAPIKEY`: nunca la imprimas, nunca la commitees, y pasala sólo con `--dart-define-from-file=.env` cuando un comando la pida. `.env` está en `.gitignore`.
-- Las dependencias se fijan en PR-01 con `fvm flutter pub add`, como manda su documento; ningún PR posterior toca `pubspec.yaml` salvo lo que ese PR enumere.
-- Todo criterio de aceptación que pida simulador, emulador, `fvm flutter run` o `fvm flutter build` **no es ejecutable acá**: va a `## Bloqueos` por §6 y ese PR no se marca `hecho`.
+- La key vive en `.env`, en la raíz, como `THECATAPIKEY`: **nunca la imprimas, nunca la commitees y nunca la pegues en una sesión de agente**; se crea copiando `.env.example` y se pasa sólo con `--dart-define-from-file=.env` cuando un comando la pida. `.env` está en `.gitignore`.
+- Las dependencias se fijaron en PR-01 con `fvm flutter pub add`, como manda su documento; ningún PR posterior toca `pubspec.yaml` salvo lo que ese PR enumere.
+- Las entradas de `## Bloqueos` (§10) que sólo pedían dispositivo o build **ya no son bloqueos de host**: son la lista de trabajo de la Mac. Lo que sigue sin cerrar por falta de Mac es verificación, no permiso.
+- **La persona corre la app en el dispositivo local.** El agente verifica con `fvm flutter analyze`, la suite y los dos gates; el recorrido visual en simulador iOS y emulador Android —y en un teléfono real cuando haga falta— lo hace la persona, que es quien tiene los dispositivos. Ningún PR se marca `hecho` apoyado en una verificación visual que el agente no puede observar: se reporta como pendiente de la Mac, igual que en la primera cola.
 
 ## 4. La cola
 
@@ -55,6 +59,23 @@ Máquina de 2 cores, sin simulador, sin emulador y sin dispositivo conectado.
 | --- | --- | --- | --- |
 | PR-13 | `03-pr-13-14.md` § PR-13 | PR-01, PR-02 | § PR-13, *Acceptance criteria* |
 | PR-14 | `03-pr-13-14.md` § PR-14 | PR-01, PR-06 | § PR-14, *Acceptance criteria* |
+
+### `plans/plan/04-pr-15-21.md` — la cola vigente
+
+| PR | Documento que lo especifica | Depende de | Gate de salida |
+| --- | --- | --- | --- |
+| PR-15 | `04-pr-15-21.md` § PR-15 | — (PR-01 a PR-14 `hecho`) | § PR-15, *Acceptance criteria* |
+| PR-16 | `04-pr-15-21.md` § PR-16 | PR-15 | § PR-16, *Acceptance criteria* |
+| PR-17 | `04-pr-15-21.md` § PR-17 | PR-15, PR-16 | § PR-17, *Acceptance criteria* |
+| PR-18 | `04-pr-15-21.md` § PR-18 | PR-17 | § PR-18, *Acceptance criteria* |
+| PR-19 | `04-pr-15-21.md` § PR-19 | PR-18 | § PR-19, *Acceptance criteria* |
+| PR-20 | `04-pr-15-21.md` § PR-20 | PR-18 | § PR-20, *Acceptance criteria* |
+| PR-21 | `04-pr-15-21.md` § PR-21 | PR-19, PR-20 | § PR-21, *Acceptance criteria* |
+| PR-22 | `04-pr-15-21.md` § PR-22 | — | § PR-22, *Acceptance criteria* |
+
+PR-13 y PR-14 quedan como historia cerrada. Las dos únicas ramas paralelas de la cola vigente son PR-19 y PR-20, las dos después de PR-18. **PR-22 (paleta) no depende de nada**: la decisión ya está tomada (`04-pr-15-21.md` § Log, L3) y toca un solo archivo, así que puede tomarse en cualquier momento.
+
+**Riesgo alto declarado** (`04-pr-15-21.md`, «Riesgo por PR»): PR-16 revierte una regla de `AGENTS.md` e introduce el paso de build; PR-18 reescribe la máquina de estados que comparten lista, búsqueda y detalle; PR-20 cambia una regla global (`—` → ocultar) y el contrato del detalle. En esos tres, el gate de salida se revisa con más cuidado y no se acepta un check en rojo.
 
 PR-06 y PR-07 son independientes entre sí; PR-13 sólo necesita PR-02. Esos tres son los únicos que se pueden tomar fuera del orden del índice.
 
@@ -93,6 +114,14 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
 | PR-13 | hecho (83befaf) — Swift/Kotlin sin compilar, ver Bloqueos |
 | PR-14 | hecho (7c6606f) — íconos y animación sin ver en dispositivo, ver Bloqueos |
+| PR-15 | pendiente |
+| PR-16 | pendiente |
+| PR-17 | pendiente |
+| PR-18 | pendiente |
+| PR-19 | pendiente |
+| PR-20 | pendiente |
+| PR-21 | pendiente |
+| PR-22 | pendiente |
 
 ## 8. Lo que el humano hace antes de empezar
 
@@ -103,12 +132,12 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 
 ## 9. Pendientes conocidos, no supuestos
 
-`test/fixtures/` no existe todavía y el agente no puede inventarlo. Los dos fixtures los crea la Fase 1 de `plans/test_coverage.md` con lo que fija `plans/api_reference.md`:
+**Resuelto: los dos fixtures existen y están versionados.** La Fase 1 de `plans/test_coverage.md` quedó completa y ninguna sección de la Fase 2 quedó esperándolos:
 
-- `test/fixtures/breeds.json`: copia **sin editar** de los 107 registros reales, tomada una sola vez contra la API viva.
-- `test/fixtures/breeds_full_schema.json`: muestra de 3 razas con el full breed schema poblado (`plans/api_reference.md` §9).
+- `test/fixtures/breeds.json` — copia **sin editar** de los 107 registros reales (verificado: `107` elementos), con `image` ausente en 41, `origin` null en 7 y `life_span` sin separador en 7.
+- `test/fixtures/breeds_full_schema.json` — muestra **sintética** de 3 razas con el full breed schema poblado (verificado: `3` elementos), documentada como sintética en `test/fixtures/README.md`.
 
-Si cualquiera de los dos falta cuando el PR que los consume los necesita (§ PR-03 de `01-pr-01-05.md`), eso **es** un bloqueo: entrada en `## Bloqueos`. No inventes razas ni achiques el fixture en silencio.
+Regla que sigue vigente: el fixture real no se recorta, no se reformatea y no se regenera en runtime; si el contrato cambia se reemplaza a mano y se revisan los casos que lo leen (2a, 2b y 2g). No se inventan razas ni se achica el fixture en silencio.
 
 ## 10. Bloqueos
 
@@ -134,7 +163,16 @@ Una entrada por PR bloqueado, con el formato de §6.
 
 - Criterio citado: «Recorrido manual en ambas plataformas con red apagada y encendida» (§ PR-11, paso 7).
 - Comando: ninguno ejecutado; simulador, emulador y `fvm flutter run` están prohibidos en este host (§3).
-- Observado: estados, cooldown de 429, refresco ignorado en vuelo y `Semantics` están cubiertos por tests de widget; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+189: All tests passed!`. No se midió cobertura (`--coverage` aún no corrido).
+- Observado: estados, cooldown de 429, refresco ignorado en vuelo y `Semantics` están cubiertos por tests de widget; `fvm flutter analyze` → `No issues found!`, `fvm flutter test` → `+189: All tests passed!`.
+- Cobertura: **global 91.12 %**, medido con el gate global (`cover check --min-coverage 80`) sobre `coverage/lcov.info`. El gate estricto por ámbito `fvm dart run tool/coverage_scope_check.dart` (creado en esta pasada, `plans/test_coverage.md` Fase 3) se corrió sobre la última corrida de `fvm flutter test --coverage` (248 casos, `+248: All tests passed!`) y dio:
+
+  | Ámbito | Líneas | Cubiertas | Cobertura | Mínimo | Resultado |
+  | --- | --- | --- | --- | --- | --- |
+  | global (`lib/`) | 935 | 853 | 91.23 % | 80 % | pasa |
+  | `lib/core/` | 260 | 192 | **73.85 %** | 90 % | **falla** |
+  | `lib/features/breeds/{data,application}/` | 45 | 41 | 91.11 % | 90 % | pasa |
+
+  El script sale con código 1 mientras `lib/core/` siga por debajo. Los archivos que hunden ese ámbito, de menor a mayor cobertura: `http_client_provider.dart` 0/3, `env_keys.dart` 1/7, `app_exceptions.dart` 4/10, `app_spacing.dart` 12/22, `app_colors.dart` 23/40, `breed.dart` 42/57 y `app_typography.dart` 33/42. **No se tocó `lib/` en esta pasada**: cerrar ese 90 % es trabajo pendiente (tests sobre los tokens de tema, `app_exceptions` y los caminos de error de `env_keys`/`http_client_provider`), no un cambio de umbral.
 - Necesita una persona: en la Mac, recorrer la app en iOS y Android con red apagada y encendida, y probar un lector de pantalla real (VoiceOver / TalkBack).
 - Nota: al llegar el contador a 0 el mensaje dice «…en 0 s.» con el botón ya habilitado; si se prefiere otro texto es una rama de `ErrorView.messageFor` y su test.
 
@@ -143,7 +181,8 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Criterios citados: «Verificar el README desde cero en un clon limpio: … `fvm flutter run --dart-define-from-file=.env -d <id>` en iOS y Android», «La app corre en un simulador iOS **y** en un emulador Android con los mismos datos y las dos ramas adaptativas visibles (FR-7)» y «Splash (`Catbreeds` + logo, ~1,2 s), landing con búsqueda por nombre, y detalle con foto fija recorridos en las dos plataformas».
 - Comando: ninguno ejecutado; `fvm flutter run`, simulador y emulador están prohibidos en este host (§3).
 - Observado: el README se reescribió con los pasos `pub get → analyze → test → run`, cita ambas URLs, no contiene el valor de la key ni menciona `build_runner`, `freezed`, `json_serializable` ni web/desktop; `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+189: All tests passed!`.
-- Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y completar la URL del repositorio público en la sección «Repositorio» del README (placeholder). Medir también el gate de cobertura (`fvm flutter test --coverage` + `fvm dart run cover check --min-coverage 80 --exclude-generated`), que no se ejecutó.
+- Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y completar la URL del repositorio público en la sección «Repositorio» del README, que **sigue con el placeholder**. El remoto ya existe — `https://github.com/danielsneira/michi-wiki` —, así que el paso es pegar esa URL y verificar que sea el repo público.
+- Cobertura: ya no es un pendiente sin medir. `fvm flutter test --coverage` generó `coverage/lcov.info` y el gate global dio 91.12 %; el detalle por ámbito está en la entrada de PR-11, incluido `lib/core/` en 73.85 % (por debajo de su 90 %). Falta sólo re-correr el gate global `fvm dart run cover check --min-coverage 80 --exclude-generated` en la Mac si se quiere el número reproducido ahí.
 
 ### PR-13 — handlers nativos sin compilar ni ejecutar
 
@@ -178,4 +217,4 @@ Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.m
 
 ### Lista única para la Mac
 
-Verificación visual y de dispositivo de PR-01, PR-10, PR-11, PR-12, PR-13 y PR-14 (ver las entradas de arriba), las cinco decisiones de diseño anteriores, la medición de cobertura (`fvm flutter test --coverage` y `fvm dart run cover check --min-coverage 80 --exclude-generated`) y la URL del repositorio público en el README.
+Verificación visual y de dispositivo de PR-01, PR-10, PR-11, PR-12, PR-13 y PR-14 (ver las entradas de arriba), las cinco decisiones de diseño anteriores, subir `lib/core/` de 73.85 % a 90 % para que `fvm dart run tool/coverage_scope_check.dart` salga en 0, y pegar la URL del repositorio público (`https://github.com/danielsneira/michi-wiki`) en el README.

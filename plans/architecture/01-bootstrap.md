@@ -84,7 +84,7 @@ include: package:very_good_analysis/analysis_options.yaml
 
 analyzer:
   exclude:
-    # Código generado: hoy no hay codegen (ver más abajo), pero si aparece no se toca a mano.
+    # Código generado por build_runner (PR-16): no se toca a mano.
     - build/**
     - lib/**/*.g.dart
     - lib/**/*.freezed.dart
@@ -151,13 +151,18 @@ La declaración completa (`EnvKeys.ensureConfigured()`, `EnvConfigException` y s
 - **Alternativas rechazadas, en una línea cada una:** (a) cargar el `.env` como **asset** de Flutter con un paquete lector de entorno — rompe el build en un clon limpio del repo público, porque el asset declarado no existe al no estar versionado, y suma el defecto de assets con nombre que empieza con punto; (b) un literal en el código (o como `defaultValue` de `String.fromEnvironment`) — se filtra con el primer push a un repo público.
 - **Ningún test toca `.env`.** La key llega por constructor, así que los tests pasan un literal falso (`'test-key'`) y nunca leen el archivo ni el entorno de la máquina (`02-model-and-network.md`).
 
-## Decisión documentada: sin code generation
+## Code generation: `freezed` + `riverpod_generator` + `build_runner` (PR-16)
 
-**No hay `build_runner`, ni `freezed`, ni `json_serializable`, ni `riverpod_generator`, ni `drift`.** Los providers se escriben a mano (`AsyncNotifierProvider`, `NotifierProvider`, `Provider`) y los modelos son clases Dart inmutables con `fromJson` escrito a mano.
+**Los modelos y los providers se generan.** `freezed` para los modelos data-only (`Breed`, `BreedsPage`, `BreedsState`) y `riverpod_generator` para los providers `@riverpod`; `build_runner` corre en el ciclo de desarrollo. **`json_serializable` no se usa**: el `fromJson` de `Breed` se escribe a mano porque es la pieza tolerante del contrato (`as num?`, `image` ausente, `life_span` crudo).
 
-Rationale: la app tiene **un endpoint, un modelo y tres pantallas**. Codegen en ese tamaño agrega un paso de build que hay que correr, archivos `.g.dart`/`.freezed.dart` que hay que versionar o regenerar en CI, y errores de build que no tienen nada que ver con el producto, a cambio de cero ahorro real de líneas. Menos tooling, mismo resultado. Si el alcance creciera a varias decenas de modelos, esta decisión se revisa explícitamente y se registra como cambio, no se cambia por inercia.
+```bash
+fvm dart run build_runner build --delete-conflicting-outputs
+```
 
-Consecuencia práctica: `dart run build_runner build` **no existe** en ningún paso de este proyecto. Las exclusiones del `analyzer` en `analysis_options.yaml` están puestas por si algún día se incorpora codegen, no porque hoy haya archivos generados.
+- **Los generados se versionan** (`*.g.dart`, `*.freezed.dart`): un clon limpio compila con `fvm flutter pub get` y `fvm flutter analyze`, sin un paso extra ni un CI que descubra un generador desactualizado. No se editan a mano: se regeneran.
+- **`analysis_options.yaml` los excluye del análisis** (bloque `analyzer.exclude`, ya escrito antes de que existieran) y el gate de cobertura corre con `--exclude-generated`; `tool/coverage_scope_check.dart` también los ignora. Ese bloque **no se edita** en cada PR.
+- **Costo aceptado:** un paso de build más y archivos generados en el diff. **Beneficio:** `==`/`hashCode`/`copyWith`/`toString` sin escribirlos, el tipo del provider y el `Ref` sin declararlos, y un solo paso de build para los dos usos. La migración fue provider por provider y modelo por modelo, sin tocar un call site: el constructor de `Breed` conserva su firma.
+- **Receta de reversión:** se borra la anotación de una pieza, se escribe su versión manual con el mismo nombre y se corre el build. Los dos estilos conviven en el mismo grafo.
 
 ## Assets
 
@@ -203,7 +208,7 @@ fvm flutter build apk --dart-define-from-file=.env
 ```
 
 - **La key entra con `--dart-define-from-file=.env` y sólo por ahí**: `cp .env.example .env` es el paso 1 para **autenticar**, no para compilar, y no hay archivo de entorno declarado como asset ni dependencia que lea `.env` en runtime. Sin la key la app arranca y falla con `EnvConfigException`; un clon limpio compila y abre igual.
-- **No hay paso de codegen**: el único comando de generación del proyecto es `flutter_launcher_icons` (PR-14), que se corre una vez por cambio de icono y no forma parte del ciclo de desarrollo.
+- **Codegen en el ciclo (PR-16):** `fvm dart run build_runner build --delete-conflicting-outputs` después de tocar un modelo `@freezed` o un provider `@riverpod`, y los generados se commitean. `flutter_launcher_icons` (PR-14) sigue siendo el único otro comando de generación y no forma parte del ciclo diario.
 - `fvm flutter test` no toca la red: todos los tests inyectan `FakeBreedsRepository`, un `MockClient` de `package:http/testing.dart` donde hace falta el cliente real, y una factory de imágenes que devuelve un `MemoryImage` de 1×1, así que `cached_network_image` nunca llega a HTTP.
 - Se validan las dos plataformas antes de dar la feature por terminada: el requisito de componentes nativos sólo se comprueba corriendo en iOS **y** en Android (`03-navigation-ui.md`).
 - `fvm flutter run -d chrome`, `-d macos` y cualquier target desktop/web no aplican: esas plataformas no existen en este proyecto.

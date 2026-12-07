@@ -4,7 +4,7 @@ Un modelo (`Breed`), tres excepciones, una capa HTTP de cuatro archivos, un repo
 
 ## Modelo de dominio: `Breed` (`lib/core/models/breed.dart`)
 
-Clase inmutable con constructor `const`, campos `final`, `fromJson` y `toJson` escritos a mano (sin codegen, `01-bootstrap.md`).
+Clase inmutable **`@freezed`** (PR-16) con `fromJson` y `toJson` **escritos a mano**: el codegen genera `==`, `hashCode`, `toString` y `copyWith`, pero el decode tolerante se queda visible en el archivo porque es la pieza que hace que un `5.0` no se lleve las 107 filas. `json_serializable` no se usa.
 
 El esquema está **verificado contra el payload real**, no contra la documentación: 107 razas medidas el 2026-12-05 (`plans/api_reference.md` §3). La columna "Nulo/ausente" sale de ese payload.
 
@@ -68,7 +68,7 @@ class Breed {
 
 > **Regla:** `fromJson` tolera `null`, claves ausentes **y tipos numéricos distintos**: `(json['x'] as num?)?.toInt()` en los cuatro numéricos y `json['x']?.toString()` en los textos. Un `as int?` sobre un `5.0` lanza, y como la lista se decodifica entera, **un solo registro que lance mata los 107**: el parser tiene que sobrevivir a `int`, `double`, `String` numérico y `null` en cada campo opcional. La API es despareja entre razas (`origin` null en 7/107, `image` **ausente** en 41/107), así que un cast duro convierte un dato faltante en un crash de toda la lista. Los campos de texto requeridos caen a cadena vacía; `origin`, los numéricos y los tres de imagen son nullable. La UI decide cómo mostrar un vacío —`—` de `AppStrings.emptyValue` para un dato, o el placeholder de foto cuando `imageUrl` es `null`—, el parser no. El invariante completo está en `plans/api_reference.md` §4: **`Breed.fromJson` no puede lanzar con ninguno de los 107 registros reales**, y el test lo prueba con el payload completo (`test/fixtures/breeds.json`).
 
-Sin `copyWith`, sin `==`/`hashCode` custom y sin `Equatable`: no hay comparación estructural en el flujo (la búsqueda filtra, no diffea). Si hiciera falta, se agrega con su motivo.
+~~Sin `copyWith`, sin `==`/`hashCode` custom y sin `Equatable`~~ **Superado en PR-16:** `copyWith`, `==`, `hashCode` y `toString` son generados por `freezed`, y son los que usa `BreedsState` para acumular páginas y cambiar de query (PR-18). `Breed` sigue sin lógica: el único código propio es `fromJson`/`toJson`.
 ## Excepciones de dominio (`lib/core/exceptions/app_exceptions.dart`)
 
 ```dart
@@ -114,13 +114,13 @@ El set queda en **tres subtipos**: **no se agrega `RateLimitException`**. `429` 
 
 | Ítem | Valor |
 |---|---|
-| Método y path | `GET /v1/breeds` — el **único** endpoint que consume la app |
+| Método y path | Tres lecturas (PR-17): `GET /v1/breeds` paginado, `GET /v1/breeds/search` y `GET /v1/breeds/{id}` |
 | Base URL | `https://api.thecatapi.com/v1` (constante, `core/constants/`) |
 | Autenticación | Header `x-api-key: <key>`. El query param `?api_key=` **también funciona** (mismo `200`, body byte-idéntico), pero usamos el header: la key no entra en la URL ni en logs |
-| Query params | **ninguno**: ni `limit`, ni `page`, ni `attach_image`. El `limit` default del servidor es **1000** y `pagination-count` es **107**: **una sola llamada trae todo**, no se pagina |
-| Respuesta | `List<dynamic>` en la raíz — **array de 107 objetos raza** —: no viene envuelto en un objeto |
+| Query params | `limit=25&page=N` (`breedsPageSize`, `page` con la base que mida **PR-15**); en la búsqueda, `q` + `limit` + `page`; `attach_image` nunca |
+| Respuesta | `List<dynamic>` en la raíz — array de razas —: no viene envuelto en un objeto. Los headers `pagination-count`/`page`/`limit` se parsean a `BreedsPage` (PR-17) |
 | Sin key | **`403`** `"Authentication required. Please provide a valid API key."` — no `401`. En la app ese caso no debería ocurrir: sin `THECATAPIKEY` el arranque falla con `EnvConfigException`, y un `403` real significa key presente pero inválida |
-| `GET /v1/breeds/{id}` | Devuelve un **objeto suelto**, no un array. **No se usa**: no hay `fetchBreedById` |
+| `GET /v1/breeds/{id}` | Devuelve un **objeto suelto**, no un array. **Se usa desde PR-17** (`fetchById`): el detalle pinta primero lo de la lista y se refresca con esta llamada (FR-12) |
 
 Una sola llamada en toda la app: el detalle no hace request propio, resuelve la raza desde la lista ya cargada (`03-navigation-ui.md`). El contrato completo, con las mediciones y los códigos de estado, está en `plans/api_reference.md` §2 y §6.
 
@@ -253,9 +253,12 @@ class BreedsApi {
 La UI y los notifiers **nunca** hablan con `BreedsApi`. Hablan con una interfaz.
 
 ```dart
-// features/breeds/data/i_breeds_repository.dart
+// features/breeds/data/i_breeds_repository.dart — desde PR-17
 abstract interface class IBreedsRepository {
-  Future<List<Breed>> fetchBreeds();
+  Future<BreedsPage> getPage({required int page, required int limit});
+  Future<BreedsPage> search({required String query, required int page, required int limit});
+  Future<Breed> getById(String id);
+  void clearCache();
 }
 
 // features/breeds/data/remote_breeds_repository.dart
@@ -264,20 +267,40 @@ class RemoteBreedsRepository implements IBreedsRepository {
   final BreedsApi _api;
 
   @override
-  Future<List<Breed>> fetchBreeds() => _api.fetchBreeds();
+  Future<BreedsPage> getPage({required int page, required int limit}) =>
+      _api.fetchPage(page: page, limit: limit);
+
+  @override
+  Future<BreedsPage> search({required String query, required int page, required int limit}) =>
+      _api.search(query: query, page: page, limit: limit);
+
+  @override
+  Future<Breed> getById(String id) => _api.fetchById(id);
+
+  @override
+  void clearCache() {} // el remoto no cachea
 }
 
-// features/breeds/data/breeds_repository_provider.dart
-final breedsApiProvider = Provider<BreedsApi>(
-  (ref) => BreedsApi(ref.watch(httpClientProvider), apiKey: EnvKeys.theCatApiKey),
-);
+// features/breeds/data/cached_breeds_repository.dart — PR-17
+// Decorador con TTL de 1 h, reloj inyectable, sólo páginas y detalle por id:
+// no cachea búsquedas ni errores. clearCache() alimenta el pull-to-refresh.
 
-final breedsRepositoryProvider = Provider<IBreedsRepository>(
+// features/breeds/data/breeds_repository_provider.dart
+@riverpod
+BreedsApi breedsApi(Ref ref) => BreedsApi(ref.watch(httpClientProvider), apiKey: EnvKeys.theCatApiKey);
+
+@riverpod
+IBreedsRepository breedsRepository(Ref ref) => CachedBreedsRepository(
+      RemoteBreedsRepository(ref.watch(breedsApiProvider)),
+      clock: ref.watch(clockProvider),
+      ttl: breedsCacheTtl,
+    );
+```
   (ref) => RemoteBreedsRepository(ref.watch(breedsApiProvider)),
 );
 ```
 
-`breedsRepositoryProvider` es `keepAlive: true`: sin codegen, un `Provider` global de Riverpod no es auto-dispose por defecto, así que no se marca `autoDispose` y el repositorio sobrevive a cualquier rebuild del árbol de widgets. Si alguien lo pasa a `autoDispose`, se cerraría el `http.Client` y su pool de conexiones en cada navegación.
+`breedsRepositoryProvider` es `keepAlive: true`. El repositorio expuesto desde PR-17 es el **decorador de caché** (`CachedBreedsRepository`) sobre el remoto: el resto del grafo no sabe que existe una caché. Si el provider se pasara a `autoDispose`, se cerraría el `http.Client` y su pool de conexiones en cada navegación.
 
 ## Repositorios y fakes
 
@@ -308,20 +331,21 @@ Reglas del fake:
 
 - Se inyecta por override del provider: `breedsRepositoryProvider.overrideWithValue(FakeBreedsRepository(...))` dentro de `ProviderScope` en el test. Cero red en tests.
 - Es determinista: misma lista en cada corrida, sin `DateTime.now()`, sin `Random`, sin `sleep`.
-- `fetchCalls` existe para poder afirmar la regla de "el detalle no hace un segundo fetch" y para verificar que el reintento sí vuelve a pedir.
+- `fetchCalls` se reemplaza desde PR-17 por contadores por método (`pageCalls`, `searchCalls`, `byIdCalls`), para poder afirmar tres reglas distintas: la búsqueda no pide páginas, volver de la búsqueda no gasta requests (caché), y el detalle pide su `id` una vez por tarjeta abierta.
 
 ## Estado (Riverpod)
 
-El grafo completo se declara a mano. Todos son estado o puntos de inyección; ninguno se genera:
+El grafo se declara con **`@riverpod`** desde PR-16: el generador escribe el tipo del provider y el `Ref`, y los nombres públicos (`breedsNotifierProvider`, `breedsRepositoryProvider`, `rateLimitCooldownProvider`, …) se conservan. Los providers nuevos de la segunda cola: `clockProvider` (PR-17), `breedsStateProvider`/`breedsNotifierProvider` paginado y `breedDetailProvider(id)` como familia (PR-18). La tabla de abajo sigue siendo el mapa del grafo; `filteredBreedsProvider` **ya no existe** (PR-18).
 
 | Provider | Tipo | Archivo | Rol |
 |---|---|---|---|
 | `httpClientProvider` | `Provider<http.Client>` | `core/network/http_client_provider.dart` | Instancia única del cliente HTTP, `keepAlive` |
 | `breedsApiProvider` / `breedsRepositoryProvider` | `Provider<BreedsApi>` / `Provider<IBreedsRepository>` | `features/breeds/data/breeds_repository_provider.dart` | Cliente del endpoint (recibe la key de `EnvKeys`) e interfaz de datos (`keepAlive`), ver arriba |
-| `breedsNotifierProvider` | `AsyncNotifierProvider<BreedsNotifier, List<Breed>>` | `features/breeds/application/breeds_notifier.dart` | Carga la lista |
+| `breedsNotifierProvider` | `AsyncNotifierProvider<BreedsNotifier, BreedsState>` | `features/breeds/application/breeds_notifier.dart` | Estado paginado: ítems, página, `hasMore`, `isLoadingMore`, query (PR-18) |
 | `breedsSearchQueryProvider` | `NotifierProvider<BreedsSearchQuery, String>` | `features/breeds/application/breeds_search_provider.dart` | Texto crudo de búsqueda |
-| `breedsSearchDebouncedProvider` | `StreamProvider<String>` | `features/breeds/application/breeds_search_provider.dart` | Query con debounce de 250 ms (`StreamController` + `Timer`) |
-| `filteredBreedsProvider` | `Provider<AsyncValue<List<Breed>>>` | `features/breeds/application/breeds_search_provider.dart` | Lista filtrada derivada |
+| `breedsSearchDebouncedProvider` | `StreamProvider<String>` | `features/breeds/application/breeds_search_provider.dart` | Query con debounce de 500–1000 ms (`AppDurations.searchDebounce`, PR-18) |
+| `breedDetailProvider` | familia `FutureProvider<Breed>` (`@riverpod`) | `features/breeds/application/breed_detail_provider.dart` | Detalle por `id`, sembrado con lo que ya está en la lista (PR-18) |
+| `clockProvider` | `Provider<Clock>` | `core/time/clock.dart` | Reloj inyectable de la caché TTL (PR-17) |
 | `rateLimitCooldownProvider` | `NotifierProvider<RateLimitCooldown, int>` | `features/breeds/application/rate_limit_cooldown.dart` | Segundos restantes del cooldown de 60 s tras un `429` (PR-11) |
 | `powerSaveServiceProvider` | `Provider<PowerSaveService>` | `core/platform/power_save_service.dart` | Wrapper tipado del `MethodChannel` (PR-14) |
 | `networkImageFactoryProvider` | `Provider<NetworkImageFactory>` | `shared/ui/network_image_factory.dart` | Punto de inyección del `ImageProvider`; los tests lo overridean con `MemoryImage` (`03-navigation-ui.md`) |
@@ -341,9 +365,11 @@ final breedsNotifierProvider =
     AsyncNotifierProvider<BreedsNotifier, List<Breed>>(BreedsNotifier.new);
 ```
 
-`build()` es la única carga. No hay métodos `load()`/`refresh()` en el notifier: el reintento lo dispara la UI con `ref.invalidate(breedsNotifierProvider)`, que vuelve a correr `build()` y deja `AsyncValue` en `loading` → `data`/`error` sin código extra.
+`build()` es la única carga inicial. Desde PR-18 el notifier expone `loadMore()` y `refresh()`: `loadMore()` no hace nada con una carga en vuelo o con `hasMore` falso, y `refresh()` limpia la caché y vuelve a la página 0 (es lo que dispara el pull-to-refresh). El reintento de la primera página sigue siendo `ref.invalidate(breedsNotifierProvider)`, que vuelve a correr `build()` y deja `AsyncValue` en `loading` → `data`/`error` sin código extra.
 
-### Búsqueda: query + provider derivado
+### Búsqueda: query + debounce, contra el endpoint
+
+> **Forma vigente desde PR-18.** El bloque de abajo muestra el molde de `BreedsSearchQuery` y del `Stream` con debounce, que no cambió de técnica; lo que cambió es la ventana (`AppDurations.searchDebounce`, 500–1000 ms) y que la query estabilizada ya **no** alimenta un filtro en memoria: alimenta el `search(...)` del repositorio, con la misma máquina de estados paginada que la lista.
 
 ```dart
 // features/breeds/application/breeds_search_provider.dart
@@ -357,8 +383,8 @@ class BreedsSearchQuery extends Notifier<String> {
 final breedsSearchQueryProvider =
     NotifierProvider<BreedsSearchQuery, String>(BreedsSearchQuery.new);
 
-/// Debounce de 250 ms sin Rx: cada tecla rearma el stream y el timer anterior
-/// se cancela en `onDispose`.
+/// Debounce de `AppDurations.searchDebounce` (500–1000 ms, ajustado en dispositivo)
+/// sin Rx: cada tecla rearma el stream y el timer anterior se cancela en `onDispose`.
 final breedsSearchDebouncedProvider = StreamProvider<String>((ref) {
   final query = ref.watch(breedsSearchQueryProvider);
   final controller = StreamController<String>();
@@ -382,4 +408,4 @@ final filteredBreedsProvider = Provider<AsyncValue<List<Breed>>>((ref) {
 });
 ```
 
-El filtrado es **local, en memoria y sólo por nombre**: no hay request por búsqueda, no hay cancelación de requests, y `origin` y `temperament` no entran en el `where` (por eso el placeholder dice `Buscar por raza` y no promete país). Lo único que se difiere es el **debounce de 250 ms**, resuelto con un `Stream` (`StreamController` + `Timer`) expuesto como `StreamProvider`: teclear rápido emite una sola vez y refiltra una sola vez. La pantalla escucha `filteredBreedsProvider`; `BreedsSearchQuery.set` es la única forma de cambiar el texto. Los estados que la UI deriva de ese `AsyncValue` —carga, datos, vacío, error— se detallan en `03-navigation-ui.md`.
+El filtrado local **se borró en PR-18**: la búsqueda va contra `GET /v1/breeds/search?q=` con un `Stream` con debounce de 500–1000 ms (`AppDurations.searchDebounce`, valor ajustado en dispositivo) y **pagina con la misma máquina de estados que la lista**. `BreedsSearchQuery.set` sigue siendo la única forma de cambiar el texto y `origin`/`temperament` siguen sin ser buscables, porque `q` matchea el nombre. La pantalla escucha el estado paginado; los estados derivados se detallan en `03-navigation-ui.md`. Detalle completo en `plans/plan/04-pr-15-21.md` § PR-18.

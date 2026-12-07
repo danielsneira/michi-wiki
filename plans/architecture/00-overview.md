@@ -1,6 +1,6 @@
 # 00 · Overview — Catbreeds (michi_wiki)
 
-App Flutter mobile (**solo iOS y Android**) para explorar razas de gatos. Consume un único endpoint público de TheCatApi (`GET /v1/breeds`), muestra el listado con búsqueda local y una pantalla de detalle por raza. No hay backend propio, ni autenticación, ni persistencia: el estado vive en memoria mientras la app corre.
+App Flutter mobile (**solo iOS y Android**) para explorar razas de gatos. Consume la API pública de TheCatApi (`GET /v1/breeds` paginado, `GET /v1/breeds/search` y `GET /v1/breeds/{id}`, desde PR-17), muestra el listado **paginado de a 25 con carga automática**, busca **contra el endpoint** y abre una pantalla de detalle por raza. No hay backend propio, ni autenticación, ni persistencia: el estado vive en memoria mientras la app corre, con una **caché de 1 hora** por delante del repositorio (PR-17).
 
 Tres pantallas: **splash**, **landing** (listado + búsqueda) y **detalle**. Un solo modelo de dominio (`Breed`), un solo repositorio, un solo notifier y un solo archivo de router. Estos cuatro documentos son la receta de bootstrap de una sola pasada y el baseline de reglas de arquitectura: si el código se aparta de acá, se corrige el código, no el documento.
 
@@ -11,12 +11,12 @@ Toolchain fijado: **Flutter 3.50.2 / Dart 3.14.2**, canal stable, administrado c
 | Hecho | Valor |
 |---|---|
 | Plataformas | iOS y Android. Sin web, sin desktop, sin deep links entrantes: la app no tiene barra de URL |
-| Endpoints | Uno: `GET /v1/breeds`. Una sola llamada por carga, sin paginación |
+| Endpoints | Tres, sobre la misma base URL: `GET /v1/breeds` **paginado** (`limit=25&page=N`), `GET /v1/breeds/search?q=` y `GET /v1/breeds/{id}` (PR-17) |
 | Persistencia | Ninguna: el estado vive en memoria mientras la app corre |
 | Pantallas | Tres: splash, landing y detalle. **No hay pantalla de configuración** |
 | Modelo | Uno: `Breed`, tolerante a `null`, a claves ausentes y a tipos numéricos distintos |
 | Navegación | `go_router` con tabla de rutas por path: `/`, `/breeds`, `/breeds/:id` |
-| Codegen | Ninguno: sin `build_runner`, `freezed`, `json_serializable` ni `riverpod_generator` |
+| Codegen | `freezed` para modelos data-only y `riverpod_generator` para providers, con `build_runner`; **sin `json_serializable`** (el `fromJson` tolerante se escribe a mano). Generados versionados (PR-16) |
 
 ## Mapa de documentos
 
@@ -55,8 +55,10 @@ lib/
     theme/                      # app_colors, app_typography, app_spacing, app_theme
   features/
     breeds/
-      data/                     # i_breeds_repository, remote_breeds_repository, provider
-      application/              # breeds_notifier, breeds_search_provider, rate_limit_cooldown
+      data/                     # i_breeds_repository, remote_breeds_repository, cached_breeds_repository,
+                                # breeds_page, breeds_repository_provider
+      application/              # breeds_notifier, breeds_state, breeds_search_provider,
+                                # breed_detail_provider, rate_limit_cooldown (PR-16 a PR-20)
       presentation/             # landing_screen.dart, breed_detail_screen.dart, widgets/
     splash/
       presentation/             # splash_screen.dart
@@ -78,7 +80,7 @@ Reglas de la estructura:
 - **`core/models/`** es para el modelo compartido. Con un solo modelo (`Breed`) vive ahí y no dentro de `features/breeds/domain/`: no se crea una capa `domain/` para un archivo.
 - **Splash es presentation-only**: no tiene `data/` ni `application/`, no lee datos, sólo espera y navega.
 - **`core/navigation/`** es lo único que conoce rutas: los paths tipados y sus helpers en `app_routes.dart`, y la tabla de rutas en `app_router.dart` (`03-navigation-ui.md`). Ninguna pantalla arma un path a mano más allá de pedir el helper de `AppRoutes`.
-- **`core/network/`** separa cuatro responsabilidades: el header (`api_headers.dart`), el mapeo de errores (`error_mapper.dart`), la llamada (`breeds_api.dart`) y la instancia del cliente (`http_client_provider.dart`). Ninguno de los cuatro conoce Riverpod salvo el provider.
+- **`core/network/`** separa cuatro responsabilidades: el header (`api_headers.dart`), el mapeo de errores (`error_mapper.dart`), las tres llamadas y el parseo de headers de paginación (`breeds_api.dart`, PR-17) y la instancia del cliente (`http_client_provider.dart`). Ninguno de los cuatro conoce Riverpod salvo el provider. El reloj para la caché vive en `core/time/clock.dart` (PR-17).
 
 ### Atomic Design, sólo dentro de `lib/shared/ui/`
 

@@ -1,8 +1,8 @@
 # Implementation Plan — Catbreeds (michi_wiki)
 
 > Plan de ejecución de `michi_wiki`: una app Flutter mobile (solo iOS y Android) que lista razas de gatos desde TheCatApi, con splash, landing con búsqueda y detalle con foto fija.
-> Se construye como una secuencia ordenada de **catorce** pull requests; cada uno es una unidad de trabajo con su propio alcance, sus archivos y sus criterios de aceptación verificables.
-> Este archivo es el índice del plan. El detalle de cada PR vive en `plans/plan/01-pr-01-05.md` (PR-01 a PR-05), `plans/plan/02-pr-06-12.md` (PR-06 a PR-12) y `plans/plan/03-pr-13-14.md` (PR-13 y PR-14).
+> Se construyó como una secuencia ordenada de **catorce** pull requests (PR-01 a PR-14, `hecho`), y la cola vigente agrega **ocho más** (PR-15 a PR-22) para llevar la app a una versión robusta: codegen, paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h, datos vacíos ocultos y la paleta cálida ya decidida. Cada PR es una unidad de trabajo con su propio alcance, sus archivos y sus criterios de aceptación verificables.
+> Este archivo es el índice del plan. El detalle de cada PR vive en `plans/plan/01-pr-01-05.md` (PR-01 a PR-05), `plans/plan/02-pr-06-12.md` (PR-06 a PR-12), `plans/plan/03-pr-13-14.md` (PR-13 y PR-14) y **`plans/plan/04-pr-15-21.md` (PR-15 a PR-21, la cola vigente)**; el pedido que originó esa segunda cola está en su sección `## Log`.
 > **Regla de la secuencia:** cada PR es revisable y mergeable por sí solo — al terminar el PR-N el repo compila, `fvm flutter analyze` sale limpio y pasan los tests que ese PR declara, sin depender de código que llegue en PR-(N+1).
 > Rutas, clases, providers y locations están fijados en `plans/architecture/`; este plan los consume tal cual y no renombra nada.
 > El **contrato de la API** —esquema real de `Breed`, códigos de estado, límites y los tres huecos del enunciado medidos contra el endpoint— vive en `plans/api_reference.md`. `plans/architecture/` fija la arquitectura, `plans/api_reference.md` fija el contrato y este plan fija la secuencia: los tres se leen juntos y ninguno se corrige por separado.
@@ -28,6 +28,21 @@
 | PR-13 | Canal nativo: modo ahorro de energía | Core + Native | PR-01, PR-02 | M2 |
 | PR-14 | Icono de app y splash animado | Polish | PR-01, PR-06 | M3 |
 
+### Segunda cola — PR-15 a PR-22 (`plans/plan/04-pr-15-21.md`)
+
+| # | Title | Layer | Depends on | Milestone |
+|---|---|---|---|---|
+| PR-15 | Re-medición del contrato de la API y reescritura de `api_reference.md` | Docs | — | M4 |
+| PR-16 | Tooling: `freezed` y `riverpod_generator` | Infra | PR-15 | M4 |
+| PR-17 | Capa de datos: página, búsqueda, detalle por `id` y caché de 1 h | Data | PR-15, PR-16 | M4 |
+| PR-18 | Application: notifier paginado, búsqueda en el servidor y detalle sembrado | Application | PR-17 | M4 |
+| PR-19 | UI del listado: scroll infinito, esqueletos, landscape y fallback de imagen | Presentation | PR-18 | M4 |
+| PR-20 | UI del detalle: request por `id` y datos vacíos ocultos | Presentation | PR-18 | M4 |
+| PR-21 | Robustez: auditoría de tests, comentarios, SOLID y README | Polish | PR-19, PR-20 | M4 |
+| PR-22 | Paleta cálida decidida (sólo `lib/core/theme/app_colors.dart`) | Design | — | M4 |
+
+M4 es el hito de la segunda cola: **app robusta y escalable**, con el criterio del perfil de Pragma y SOLID aplicado sobre lo que ya funciona. **PR-22 no depende de nada**: la paleta ya está decidida (`04-pr-15-21.md` § Log, L3) y se aplica en un archivo, así que puede entrar en cualquier momento de la cola. PR-19 y PR-20 son paralelos entre sí; todo lo demás es estrictamente secuencial y **PR-15 bloquea a los seis primeros** (ver `plans/plan/04-pr-15-21.md`, «Reglas de esta cola» y «Riesgo por PR»).
+
 La columna `Milestone` mapea cada PR a los tres hitos de `plans/scope.md` §7: **M1** funcional, **M2** señales del perfil, **M3** pulido. Un PR puede aportar a dos hitos, y las tres filas mixtas lo dicen: `M1/M2` en PR-05 y PR-08 (el filtro de búsqueda entra con el listado de M1 pero `plans/scope.md` §7 lo ubica en M2) y `M2/M3` en PR-11 (los estados se cierran con la suite de M2; la accesibilidad —semántica, tamaños táctiles y contraste— es el pulido de M3). **El primer hito que se revisa es M1**, completo y corriendo en ambas plataformas.
 
 PR-06 y PR-07 dependen sólo de PR-02 y son independientes entre sí: se pueden tomar en paralelo o en cualquier orden, siempre antes de PR-08.
@@ -52,7 +67,17 @@ PR-03, PR-04 y PR-05 no tienen UI: se verifican con `fvm flutter test` y dejan l
 | FR-8 | Entrega: repositorio público con README de instalación/ejecución | PR-12 (README). El push y el cambio de visibilidad quedan fuera de este plan: son decisión del humano |
 | FR-9 | Layout adaptativo por **ancho lógico**: breakpoints `compact` <600, `medium` 600–1024, `expanded` >1024; el listado pasa de **1 a 2 a 3 columnas** con `LayoutBuilder` + `GridView`; el detalle no rompe en landscape ni con escala de texto grande (foto `min(50 %, 360)` / landscape `min(40 %, 280)`, información con ≥200 lógicos) | PR-08 (grilla del landing), PR-09 (detalle adaptativo), PR-10 (ramas de plataforma) |
 
-> **Key invariant:** un campo ausente nunca rompe la UI: se degrada a `—` (`AppStrings.emptyValue`) o a placeholder. Ninguna pantalla muestra `null`, ninguna fila desaparece, ninguna tarjeta cambia de alto y ninguna raza se filtra de la lista porque le falte un dato. `Breed.fromJson` tolera `null` y claves ausentes; la UI decide cómo se ve un vacío, el parser no.
+> **Key invariant (PR-20 lo reemplaza):** un campo ausente nunca rompe la UI: se degrada a `—` (`AppStrings.emptyValue`) o a placeholder. Ninguna pantalla muestra `null`, ninguna fila desaparece, ninguna tarjeta cambia de alto y ninguna raza se filtra de la lista porque le falte un dato. `Breed.fromJson` tolera `null` y claves ausentes; la UI decide cómo se ve un vacío, el parser no.
+
+> **Segunda cola — qué FR quedan superados.** FR-3, FR-4, FR-5 y FR-9 describen la app de PR-01 a PR-14 y **dejan de ser la especificación** en los puntos que toca PR-15 a PR-21. Lo que cambia, con su PR: la búsqueda pasa de filtro en memoria a `GET /v1/breeds/search?q=` con debounce de 500–1000 ms ajustado en dispositivo (FR-4 → **FR-11**); el listado pasa a paginarse de a 25 con carga automática al scrollear (FR-3 → **FR-10**); el detalle deja de resolver el `id` contra la lista y pasa a pedirlo con la lista como semilla (FR-5 → **FR-12**); un dato ausente deja de escribirse `—` y pasa a **no dibujarse** (FR-3, FR-5 y el *key invariant* de arriba → **FR-14**); y el layout gana el piso de 2 columnas en landscape (FR-9 → sigue vigente con esa excepción). FR-1, FR-2, FR-6, FR-7 y FR-8 no cambian.
+
+| # | Requirement (segunda cola) | Implementing PRs |
+|---|---|---|
+| FR-10 | Listado paginado: páginas de 25 contra `/v1/breeds`, carga automática al acercarse al final, `hasMore` derivado del total del servidor, esqueletos mientras carga y sin vaciar la lista por un error de página siguiente | PR-17 (`BreedsPage`, headers), PR-18 (`loadMore`), PR-19 (scroll, esqueletos) |
+| FR-11 | Búsqueda **en el servidor** por nombre de raza con `GET /v1/breeds/search?q=`, debounce de 500–1000 ms en un único token ajustable en dispositivo (`AppDurations.searchDebounce`), paginada con la misma máquina de estados que la lista, cero filtrado en memoria; sin resultados → `No se encontraron razas para "{consulta}"` | PR-15 (contrato medido), PR-17 (`search`), PR-18 (debounce y estado), PR-19 (campo y estado vacío) |
+| FR-12 | Detalle por `id`: `GET /v1/breeds/{id}`, pintado inmediato con lo que ya traía la lista y refresco con la respuesta; si el request falla se conserva lo de la lista y no hay pantalla de error | PR-17 (`fetchById`, caché), PR-18 (`breedDetailProvider`), PR-20 (pantalla) |
+| FR-13 | Caché de 1 hora en memoria para las páginas de la lista y el detalle por `id`, sin dependencia nueva, con reloj inyectable; no cachea búsquedas ni errores, y el pull-to-refresh la limpia | PR-17 (`CachedBreedsRepository`) |
+| FR-14 | Dato vacío = dato oculto: ninguna fila, celda ni descripción se dibuja sin valor, y `—` desaparece de la app | PR-20 (detalle, tarjeta, `InfoRow`) |
 
 ---
 
@@ -102,10 +127,11 @@ LandingScreen monta y escucha filteredBreedsProvider          [FR-3][FR-6]
   └─ AsyncData(breeds) → CustomScrollView
        ├─ encabezado con campo de búsqueda (adaptativo)         [FR-4][FR-7]
        │    └─ onChanged → query crudo (sin filtrar todavía)
-       │         └─ Stream con debounce 250 ms (StreamController + Timer)
+       │         └─ Stream con debounce 500–1000 ms (StreamController + Timer)  [PR-18]
        │              └─ BreedsSearchQuery.set(texto ya estabilizado)
-       │                   └─ filteredBreedsProvider refiltra EN MEMORIA (sin request)
-       └─ LayoutBuilder → GridView (1/2/3 columnas según ancho)    [FR-9]
+       │                   └─ GET /v1/breeds/search?q=…&page=0   [FR-11, PR-18]
+       │                        └─ NO hay filtro en memoria: filteredBreedsProvider ya no existe
+       └─ LayoutBuilder → GridView (1/2/3 columnas; 2 en landscape)  [FR-9, PR-19]
             └─ una BreedCard por raza
             ├─ fila superior:  "Nombre Raza" (Breed.name) ...... "Más..."  [FR-3]
             ├─ medio:          foto (app_network_image + placeholder)
@@ -196,7 +222,9 @@ fvm flutter build apk --dart-define-from-file=.env
 
 **Sin `--dart-define-from-file=.env` la app compila y arranca igual**, pero no autentica: `EnvKeys.ensureConfigured()` corta con `EnvConfigException`. El flag es el único canal de la key: no hay asset de `.env`, ni lector de entorno en runtime, ni un paso de `cp` obligatorio para que el build funcione.
 
-No existe ningún paso de codegen (`dart run build_runner build` no aplica en este proyecto). `fvm flutter run -d chrome`, `-d macos` y cualquier target desktop o web no aplican: esas plataformas no existen.
+**El codegen existe desde PR-16.** `fvm dart run build_runner build --delete-conflicting-outputs` es el paso de regeneración tras cambiar un modelo `@freezed` o un provider `@riverpod`; los `.g.dart` y `.freezed.dart` **se versionan** para que un clon limpio compile sin un paso extra, y `analysis_options.yaml` los excluye del análisis y del gate de cobertura (`--exclude-generated`). Detalle y criterio en `plans/plan/04-pr-15-21.md` § PR-16 y en `plans/stack.md`.
+
+`fvm flutter run -d chrome`, `-d macos` y cualquier target desktop o web no aplican: esas plataformas no existen.
 
 ---
 
@@ -204,8 +232,8 @@ No existe ningún paso de codegen (`dart run build_runner build` no aplica en es
 
 | Decision | Rationale |
 |---|---|
-| Riverpod sin generador | Con los providers de estado escritos a mano (`httpClientProvider`, `breedsApiProvider`, `breedsRepositoryProvider`, `breedsNotifierProvider`, `breedsSearchQueryProvider`, `breedsSearchDebouncedProvider`, `filteredBreedsProvider`, `rateLimitCooldownProvider`, `powerSaveServiceProvider`, `appRouterProvider`, más `networkImageFactoryProvider` como punto de inyección) el generador agrega un paso de build y archivos generados sin ahorrar líneas reales |
-| Sin code generation (nada de `build_runner`, `freezed`, `json_serializable`, `riverpod_generator`) | Un endpoint, un modelo y tres pantallas: el codegen sería infraestructura a mantener a cambio de cero producto. `Breed.fromJson` a mano son veinte líneas legibles |
+| Riverpod con `riverpod_generator` (PR-16) | Los providers pasan a `@riverpod`: el generador escribe el tipo del provider y el `Ref`, y la migración fue provider por provider, conviviendo los dos estilos en el mismo grafo mientras duró. Con paginación, búsqueda y detalle el grafo creció y la escritura manual pasó a ser el costo dominante |
+| Codegen: `freezed` + `riverpod_generator` + `build_runner` (PR-16); **`json_serializable` sigue fuera** | El modelo y el estado del listado (`BreedsPage`, `BreedsState`) son data-only: `const`, `copyWith`, `==`/`hashCode` generados, sin tocar call sites. El `fromJson` tolerante se queda escrito a mano y visible, así que `json_serializable` no tiene trabajo que hacer. Los generados se versionan; `analysis_options.yaml` los excluye del análisis y del gate |
 | `http` en vez de un cliente con interceptores | Un endpoint, una llamada por carga y sin refresh de token: no hacen falta interceptores ni jerarquía tipada por status. El header vive en `api_headers.dart` y el mapeo a `AppException` en `error_mapper.dart`, los dos escritos a mano; `package:http/testing.dart` trae `MockClient`, así que el cliente real se testea sin red real y sin paquete de mocking |
 | `--dart-define-from-file=.env` para la key | El repo es público: una key escrita en un `.dart` se filtra con el primer push, así que el valor vive en un `.env` gitignoreado y entra en la compilación con `--dart-define-from-file=.env`. La clave existe en **una sola copia** (`String.fromEnvironment('THECATAPIKEY')` en `env_keys.dart`) y llega a `BreedsApi` por constructor, así que ningún test toca `.env`. Un clon limpio **compila y arranca**; sólo no autentica. Costo asumido: el valor viaja dentro del IPA/APK, extraíble como cualquier credencial de cliente, y el README lo dice en una línea en vez de fingir que es un secreto. **Alternativas rechazadas:** (a) cargar el `.env` como asset de Flutter con un paquete lector de entorno — rompe el build en un clon limpio porque el asset gitignoreado no existe, y arrastra el defecto de assets con nombre que empieza con punto (Flutter `3.50.0`, corregido en `3.50.2`); (b) un literal en el código o como `defaultValue` de `String.fromEnvironment` — se filtra con el primer push a un repo público |
 | Sin pantalla de configuración de la key y sin almacenamiento seguro: la key entra sólo por `--dart-define-from-file=.env` | El mockup del enunciado define las pantallas y una pantalla extra de configuración no está entre ellas: agregarla es más riesgo que valor para el entregable (suma estado, persistencia y errores de Keychain/Keystore a un alcance que no los pide). El secreto se inyecta en la compilación —`String.fromEnvironment('THECATAPIKEY')` en `env_keys.dart`, nunca escrito en el código— y si llega vacío `EnvKeys.ensureConfigured()` corta el arranque en `main()` con `EnvConfigException`, cuyo mensaje manda a correr con el flag; el README es el único camino de setup y no hay entrada de key dentro de la app |

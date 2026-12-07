@@ -2,11 +2,11 @@
 
 Instructions for any AI coding agent working in this repository: Claude Code, Pi, Cursor, Copilot, or anything else. Read this file and the code; nothing here depends on external context. If a rule here conflicts with a suggestion you would normally make, this file wins.
 
-The execution queue for the fourteen PRs lives in `plans/pendientes.md`: it says what to do next and when to stop, and this file plus `plans/` remain the specification.
+The execution queue lives in `plans/pendientes.md`: it says what to do next and when to stop, and this file plus `plans/` remain the specification. The **current** queue is PR-15 to PR-22, specified in `plans/plan/04-pr-15-21.md`; PR-01 to PR-14 are done and their documents stay as history (`01-pr-01-05.md`, `02-pr-06-12.md`, `03-pr-13-14.md`).
 
 ## What this project is
 
-`michi_wiki` (product name: **Catbreeds**) is a Flutter mobile app for iOS and Android. It consumes `GET https://api.thecatapi.com/v1/breeds` from TheCatAPI and shows the 107 cat breeds the API returns as photo cards with a name search. Tapping a card opens a detail screen with a fixed photo and scrollable breed data.
+`michi_wiki` (product name: **Catbreeds**) is a Flutter mobile app for iOS and Android. It consumes TheCatAPI and shows the 107 cat breeds as photo cards, **paginated 25 at a time with automatic loading on scroll**, with a **server-side name search** (`GET /v1/breeds/search?q=`). Tapping a card opens a detail screen that paints the breed the list already loaded and then refreshes it with `GET /v1/breeds/{id}`, with a fixed photo and scrollable breed data. List pages and per-id details sit behind a **1-hour in-memory cache**.
 
 It is a technical test for Pragma. The statement asks for: consume the API with `x-api-key`, match the client's 4-screen mockup, use native components per platform, ship in a public repository, and send the repository URL. Those six points are the acceptance frame for everything you do here.
 
@@ -15,11 +15,12 @@ UI labels are in Spanish. Breed data from the API stays in English and is never 
 ## Non-negotiables
 
 1. **The app runs on both iOS and Android.** A change that only works on one platform is not done.
-2. **Never fabricate breed data.** If a field is missing, the UI shows `—`. No defaults, no derived values, no "reasonable" substitutes, no placeholder numbers.
-3. **Never invent an API field.** Use only the fields the payload actually carries. See the measured contract below; it is authoritative.
+2. **Never fabricate breed data.** If a field is missing, **the UI does not draw it**: no row, no label, no `—`, no placeholder value inside a field. No defaults, no derived values, no "reasonable" substitutes. `Breed.fromJson` still tolerates `null` and absent keys; hiding is a UI decision, the parser never invents.
+3. **Never invent an API field.** Use only the fields the payload actually carries. See the measured contract below; it is authoritative, and `plans/api_reference.md` is where it is re-measured (PR-15) when it changes.
 4. **The statement is the frame.** API with `x-api-key`, mockup fidelity, native components per platform, public repo.
-5. **Secrets never enter version control.** The local secret file is not versioned; `.env.example` documents its shape and is versioned. Do not read, print, or commit the local secret file.
+5. **Secrets never enter version control.** The local secret file is not versioned; `.env.example` documents its shape and is versioned. Do not read, print, or commit the local secret file — and never print the key to "verify" it: load it with `set -a; . ./.env; set +a` inside a shell command or pass it with `--dart-define-from-file=.env`.
 6. **Layout matches the mockup.** Do not restyle screens because a component library suggests something else.
+7. **The free plan allows 10 requests per minute.** Every data-layer decision (page size, debounce, cache, no polling, no request per keystroke) is read against that number; `429` is handled with the existing cooldown, never with automatic retries.
 
 ## Language rules
 
@@ -44,8 +45,10 @@ Pinned and decided. Do not upgrade, swap, or "modernise" without an explicit req
 | --- | --- |
 | SDK | Flutter 3.50.2 / Dart 3.14.2, via FVM; `.fvmrc` pins `3.50.2` exactly |
 | Material / Cupertino widgets | `material_ui ^1.1.0` and `cupertino_ui ^1.1.7` as **direct** dependencies (the widgets left the SDK in Flutter 3.47): `import 'package:material_ui/material_ui.dart';` and `import 'package:cupertino_ui/cupertino_ui.dart';` |
-| State | `flutter_riverpod ^3.5.0`, no codegen |
-| HTTP | `http ^1.6.0` for the single GET |
+| State | `flutter_riverpod ^3.5.0` + `riverpod_generator` (`@riverpod`); migration done provider by provider in PR-16 |
+| Models | `freezed` + `freezed_annotation`; `fromJson` stays **hand-written** (tolerant decode visible). `json_serializable` is not added |
+| Codegen | `build_runner`; generated `*.g.dart` and `*.freezed.dart` are **committed**, excluded from analysis and coverage, never hand-edited |
+| HTTP | `http ^1.6.0` for the three reads (list page, search, by-id) |
 | Navigation | `go_router ^18.1.5`; one route table in `lib/core/navigation/`, consumed by `MaterialApp.router` |
 | Images | `cached_network_image ^4.1.1` with `memCacheWidth` |
 | Fonts | `google_fonts`: Source Serif 4 headings, Inter body, automatic platform fallback |
@@ -53,73 +56,70 @@ Pinned and decided. Do not upgrade, swap, or "modernise" without an explicit req
 | Native bridge | one raw `MethodChannel` with a typed Dart wrapper (device power-save state) |
 | Lints | `very_good_analysis ^11.1.0` with a curated `analysis_options.yaml`; generated files excluded |
 | Dev tooling | `flutter_launcher_icons`; `cover` + `genhtml` for the coverage gate |
-| Tests | `flutter_test` only, hand-written fakes |
+| Tests | `flutter_test` only, hand-written fakes, `MockClient` from `http` |
 
 ### Migration width
 
 Every choice above is classified by one question: **how wide would its future migration be?** That single rule explains the whole stack, including the choices that look inconsistent next to each other.
 
-- **Narrow and incremental → postpone.** The migration is local — one provider, one file — and it costs whatever it costs when the need actually appears. Riverpod providers and the models are deliberately simple because replacing a manual provider with a generated one, or a hand-written model with a `freezed` one, is a bounded edit you can do piece by piece, in either order.
+- **Narrow and incremental → postpone, until the trigger lands.** The migration is local — one provider, one file — and it costs whatever it costs when the need actually appears.
 - **Wide, touching every call site → decide now.** There is no cheap moment later, so the decision is made once, up front, and paid for. Navigation is that case: every screen calls it and every widget test asserts it, so going from scattered `Navigator.push` calls to a central route table would be a repo-wide change.
 
-Applied: `go_router` is adopted now (wide). `flutter_riverpod` without codegen and models without `freezed` are postponed (narrow). Do not "simplify" a wide decision to look consistent with a narrow one, and do not add codegen to a narrow decision to look consistent with a wide one. If you believe the classification is wrong, stop and report it — do not silently migrate.
+Applied: `go_router` is adopted now (wide). `flutter_riverpod` **with** codegen and models **with** `freezed` were postponed in the first queue and **adopted in PR-16**, exactly when their written trigger fired (the catalog grew from one model to `Breed` + `BreedsPage` + `BreedsState`, and state gained `copyWith`). Do not "simplify" a wide decision to look consistent with a narrow one, and do not extend codegen past models and providers without a reason written in `plans/stack.md`. If you believe the classification is wrong, stop and report it — do not silently migrate.
 
 Do not add, and the trigger that would justify revisiting:
 
 | Do not add | Why not | Would revisit when |
 | --- | --- | --- |
-| `dio` | `http` covers one GET; dio adds interceptors and a second client | cancellation, refresh tokens, or retry policies are needed |
-| `freezed` | the models are data-only: `final class`, `const`, value equality by hand | the model count reaches 4 to 6, or mutation and chained `copyWith` appear |
-| `json_serializable` | hand-written `fromJson` keeps the tolerant decode visible | model count grows and the decode stops being hand-tunable |
-| `build_runner` | nothing generates code here | codegen is accepted as a project decision |
-| `riverpod_generator` | annotated providers are not used | state migration becomes worth a build step |
+| `dio` | `http` covers three reads on one base URL; dio adds interceptors and a second client | cancellation, refresh tokens, or retry policies are needed |
+| `json_serializable` | the hand-written `fromJson` keeps the tolerant decode visible (`as num?`, absent `image`, raw `life_span`) | the model count grows and the decode stops being hand-tunable |
 | `flutter_secure_storage` | there is no settings screen and no in-app key entry: the key is build-time only | the app gains a setup screen that stores a key at runtime |
 | `mockito` / `mocktail` | hand-written fakes are cheaper and more readable here | stubbing becomes the dominant testing cost |
 | any other state-management package | Riverpod is the decision | an explicit product decision replaces Riverpod |
 | `flutter_dotenv` | the key arrives by `--dart-define-from-file` at build time | secrets move to a backend proxy |
-| Flutter Web / Firebase / Amplify / dark theme / i18n / offline persistence / Isolates | out of scope for this test | the request changes the scope |
+| local persistence (`drift`, `hive`, `shared_preferences`) | the 1-hour in-memory cache covers the use case; a local database needs invalidation and migrations | the catalog must work offline |
+| Flutter Web / Firebase / Amplify / dark theme / i18n / Isolates | out of scope for this test | the request changes the scope |
+
+`freezed`, `freezed_annotation`, `riverpod_generator`, `riverpod_annotation` and `build_runner` were in this table until PR-16. They are **pinned dependencies now** — do not re-add them, they are already there; and do not reach for more codegen (canals, JSON, drift) without a trigger written in `plans/stack.md` §5.
 
 If you believe one of these is required, stop and report the concrete blocker. Do not add it and then document why.
 
-### When to switch
+### Codegen: adopted (PR-16)
 
-Two of the postponements have a written path back, so you do not have to guess. Both are additive: call sites, tests and screens stay as they are.
+`freezed` and `riverpod_generator` are **in use**. This section is no longer a "someday" path: it is the rule the code follows. It is kept because it explains **how** the migration is allowed to happen, which is still the rule for any provider or model you add.
 
-**State → `riverpod_generator`.** Generated and manual providers coexist in the same `ProviderScope`, so migration is provider by provider, never a big-bang rewrite. It is worth it once the manual wiring of a provider outweighs a build step.
+**Adding or changing a provider.** Providers are `@riverpod` functions. Generated and manual providers coexist in the same `ProviderScope`, so a migration or a rollback is provider by provider, never a big-bang rewrite.
 
-1. Add the tooling: `fvm flutter pub add dev:riverpod_generator dev:build_runner`.
-2. Turn one manual provider into an annotated function and run the build:
+1. Annotate the function and keep the name widgets already read:
 
 ```dart
-// before
-final breedsRepositoryProvider = Provider<IBreedsRepository>((ref) => ...);
-
-// after — annotated with @riverpod, same name, generated file next to it
 @riverpod
 IBreedsRepository breedsRepository(Ref ref) => ...;
 ```
+
+2. Run the build:
 
 ```bash
 fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
-3. Delete the manual provider in the same change, one provider at a time. `*.g.dart` is already excluded from analysis and coverage; nothing else needs touching.
+3. Delete the manual provider of the same name in the same commit. `*.g.dart` is already excluded from analysis and coverage.
 
-**Models → `freezed`.** The models are data-only today, so the switch is a codegen swap with no call-site change, and it is worth it when the model count reaches 4 to 6 or when mutation and chained `copyWith` appear.
-
-1. Add the tooling: `fvm flutter pub add freezed_annotation` and `fvm flutter pub add dev:freezed dev:build_runner`.
-2. Delete the hand-written class body, re-declare it annotated, keeping the constructor signature that call sites already use:
+**Adding or changing a model.** Models are data-only `@freezed` classes. Keep the constructor signature call sites already use, and keep `fromJson` **hand-written**: the tolerant decode (`(json['x'] as num?)?.toInt()`, absent `image`, raw `life_span`) is the code that prevents one bad row from killing all 107.
 
 ```dart
 @freezed
 class Breed with _$Breed {
   const factory Breed({required String id, required String name /* … */}) = _Breed;
-  factory Breed.fromJson(Map<String, dynamic> json) => _$BreedFromJson(json);
+
+  /// Hand-written on purpose: the tolerant decode stays visible and outside codegen.
+  factory Breed.fromJson(Map<String, dynamic> json) { /* … */ }
 }
 ```
 
-3. Run `fvm dart run build_runner build --delete-conflicting-outputs`. `analysis_options.yaml` already excludes `*.freezed.dart` and `*.g.dart`; do not edit that block.
-4. Run the whole suite: `==`, `hashCode` and `toString` are generated now, so the hand-written equality tests become redundant and can be deleted in the same change.
+- Run `fvm dart run build_runner build --delete-conflicting-outputs`. `analysis_options.yaml` already excludes `*.freezed.dart` and `*.g.dart`; do not edit that block.
+- `==`, `hashCode`, `toString` and `copyWith` are generated: do not maintain hand-written value equality, and delete tests that only assert it.
+- Generated files are **committed** so a clean clone compiles without an extra step. Never hand-edit them; never add `json_serializable` to generate the `fromJson`.
 
 ## Architecture and where code goes
 
@@ -167,7 +167,10 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 - Every user-visible string is a named constant, not a literal inside a widget.
 - Which language to write is decided by the language-rules table above, not by preference: Spanish for human docs and UI copy, English for code, comments, tests, commits, and messages.
 - No magic numbers. Spacing, radii, and durations come from theme tokens.
-- Models are data-only: `final class`, `const`, an explicit `fromJson`, value equality written by hand with `Object.hash`. No mutable state on a model.
+- Models are data-only `@freezed` classes: `const`, no mutable state, `==`/`hashCode`/`copyWith` generated, `fromJson` written by hand. Generated files are committed and never hand-edited.
+- **A missing value is not drawn.** No `—`, no empty label, no `Text('')` in its place: an empty row, cell or description simply does not exist. In the grid the card keeps its fixed tile height; in the detail the block collapses.
+- Pagination, search and detail-by-id go through the repository: no widget and no provider builds a URL, knows `page`/`limit`, or filters breeds in memory. The only place that knows how the endpoint paginates is `BreedsApi`.
+- The 1-hour cache is a decorator on the repository (`CachedBreedsRepository`) with an injected clock. Never call `DateTime.now()` inside the cache; never cache an error; never cache a search query.
 - Widgets up to ~150 lines. Past that, split into smaller widgets with a clear responsibility.
 - No `dynamic` except at the JSON boundary, and narrow it immediately (`as num?`, `as String?`, `as Map<String, dynamic>`). Never let `dynamic` travel through a function signature.
 - Optional numeric JSON fields decode as `(json['x'] as num?)?.toInt()`. A single `5.0` decoded with `as int?` throws and drops all 107 records.
@@ -177,6 +180,7 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 ## Testing rules
 
 - Test-first for behaviour. Write the failing test, see it fail for the intended reason, then implement.
+- **Do not test the API itself and do not write obvious tests** — the full policy is in `## Testing policy` below. Cover our rules, not the vendor's contract.
 - Every test asserts the observable effect: exit code, the exact text shown, and that a rejected input left stored state unchanged.
 - Widget tests never open the network. Override the image provider and inject fakes; a test that reaches the API is a bug.
 - No test reads the local secret file. The API key arrives by constructor.
@@ -189,34 +193,43 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 
 ## The API contract (measured — do not re-derive it)
 
-Measured against all 107 breeds. Do not re-derive this by probing the API, and do not "improve" it from memory of other endpoints.
+Measured against all 107 breeds. Do not re-derive this by probing the API, and do not "improve" it from memory of other endpoints. **The one exception is PR-15**, which re-measures pagination, search and detail-by-id against the live API and rewrites `plans/api_reference.md` from the output; after that, the document wins over this summary. Rows marked as pending or documented are not measured yet — do not build on them without the measurement.
 
 | Fact | Reality |
 | --- | --- |
-| Endpoint | `GET https://api.thecatapi.com/v1/breeds` |
+| Endpoints | `GET /v1/breeds` (paginated), `GET /v1/breeds/search?q=`, `GET /v1/breeds/{id}` (returns an **object**, not an array) |
 | Auth | `x-api-key` header |
-| Payload size | one call returns everything; `limit` defaults to 1000 |
-| Pagination | not needed; `page=1` returns `[]` |
+| Pagination | in scope since PR-17: `limit=25&page=N` plus the `pagination-count`/`pagination-page`/`pagination-limit` headers. **The base of `page` is re-measured in PR-15** (`plans/api_reference.md` §6 bis) — do not hardcode `+1`/`-1` from memory |
+| Search | `q` is a partial name match; documented limits are `q` 1..30 chars, `limit` 1..100 (default 10), plus `page`, `order`, `breed_groups`. Confirm each in PR-15 before relying on it |
 | Missing / invalid key | **403**, not 401 |
-| Rate limit | 10 requests per minute on the free plan; excess returns **429** |
+| Rate limit | 10 requests per minute on the free plan; excess returns **429**. Mitigations: 1-hour cache, 500–1000 ms search debounce, one request per page, no polling |
 | `image` | absent in 41 of 107 breeds |
 | `intelligence`, `adaptability` | do not exist in the free payload (0 of 107); paid "full breed schema" only |
 | `life_span` | free text: `"14-17"`, and 7 breeds carry a bare `"1"`, `"4"`, `"5"`; shown raw, never parsed |
 | `origin` | `null` in 7 of 107 |
-| Response size | about 88 KB |
+| Response size | about 88 KB for the full list |
 | A real photo | 1.87 MB, 3114×2609; the CDN accepts no size parameters, so use `memCacheWidth` |
 
 Consequences you must respect:
 
-- A missing field renders as `—` or as the design-system placeholder. Never a fabricated value, never a derived one.
+- **A missing field is hidden, not rendered.** No `—`, no empty label, no reserved row: the field does not exist on screen. A missing photo is different from a failed photo: no `image` → design-system placeholder, download error → the splash logo.
 - `life_span` is displayed as returned. Do not convert it to a number or a range object.
 - Decode tolerantly: `as num?` for numeric fields, then narrow.
+- A page is not "everything": `hasMore` comes from the server's total, never from a guess of 107.
+
+## Testing policy
+
+- **Do not test the API.** The provider vendor tests it. Cases that only restate the endpoint's behavior (`limit` accepts 1..1000, the 403 is a 403, `/breeds/search` returns an array, `image` is absent in 41/107) do not belong in the suite: the contract lives in `plans/api_reference.md`, where it is maintained and re-measured.
+- **Do not test the obvious.** Getters, `const` constructors, generated `toString`, `expect(1, 1)`. If a test cannot fail for a plausible behavior change, it is not a test.
+- **Do test our rules**: tolerant decode over the real 107-breed fixture, `status → AppException` mapping, pagination header parsing, the cache TTL boundary, "search does not filter in memory", "a failed page does not empty the list", "a failed `getById` keeps the list data", and "an empty value is not drawn".
+- Widget tests for empty versus complete data are required, not nice to have (PR-20).
 
 ## Commands
 
 ```bash
 fvm install                      # downloads the SDK pinned in .fvmrc (3.50.2)
 fvm flutter pub get
+fvm dart run build_runner build --delete-conflicting-outputs   # after touching a @freezed model or a @riverpod provider
 fvm flutter analyze
 fvm flutter test
 fvm flutter test --coverage
@@ -226,7 +239,9 @@ fvm flutter run --dart-define-from-file=.env
 Notes:
 
 - Always use the `fvm` prefix. The Flutter version is pinned to `3.50.2` in `.fvmrc`; a global `flutter` may be different. `fvm use` is what writes that pin (do not hand-edit `.fvmrc` to `stable`), `fvm install` is what downloads the SDK, and `fvm flutter --version` is how you verify you are in the declared stack.
+- Codegen is part of the loop: change a model or a provider, run `build_runner`, and commit the regenerated `*.g.dart`/`*.freezed.dart`. Analyze and the coverage gate exclude them.
 - `--dart-define-from-file=.env` supplies `THECATAPIKEY` at build time. It is required for authenticated runs and builds. Without it the app starts but cannot fetch.
+- When you need the key for a shell command (a measurement, a `curl`), load it with `set -a; . ./.env; set +a` inside that command. Never read the file with a tool, never `echo` it, never paste it into docs, fixtures, logs or commits.
 - `.env.example` shows the expected key name. Copy it to the local secret file and fill the value; never commit that file.
 - The API key comes from the build only: there is no settings screen, no in-app key entry and no secure storage. If a task asks for one, it is a scope change — stop and report it.
 
@@ -254,9 +269,11 @@ Self-verify before reporting a change as finished:
 - [ ] `fvm flutter test` is green.
 - [ ] Coverage thresholds met: global >= 80%, `core` and `breeds/{data,application}` >= 90%.
 - [ ] The token guard test passes: no `Color(0x` outside `lib/core/theme/app_colors.dart`.
-- [ ] Every `AsyncValue` in the touched screens handles loading, error, and data.
-- [ ] Missing data renders as `—` or the placeholder; no fabricated values.
+- [ ] Every `AsyncValue` in the touched screens handles loading, error, and data — including a failed next page, which must not empty the list.
+- [ ] Missing data is **not drawn** (no `—`, no empty label, no reserved row); no fabricated or derived values.
+- [ ] Pagination, search and detail-by-id go through the repository: no URL, `page`/`limit` or in-memory filtering outside `data/`.
+- [ ] Codegen re-run and generated files committed after touching a model or a provider; nothing hand-edited in `*.g.dart`/`*.freezed.dart`.
 - [ ] Both iOS and Android run; nothing platform-specific is hardcoded to one side.
 - [ ] No new dependency without an explicit request.
 - [ ] Docs updated when a command, option, or user-visible message changed.
-- [ ] No secret, no local secret file, and no generated artifact in the change.
+- [ ] No secret, no local secret file, and no generated artifact in the change — generated **code** is the exception and it is committed on purpose.

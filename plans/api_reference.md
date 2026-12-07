@@ -3,6 +3,8 @@
 > Este documento no resume la documentación de TheCatAPI: registra lo que **medimos** contra el endpoint real. Las mediciones se hicieron en **dos rondas** y **11 requests** en total: la primera, del **2026-12-05** (la fecha sale de los headers `date` de las respuestas), con la key pública del enunciado; la segunda, con una **key independiente, de otra cuenta**, y **las dos keys dieron resultados idénticos**. Las dos cuentas son de **plan free**, y eso es exactamente lo que mide §7a: el gate es el **plan de la cuenta**, no la existencia de una credencial. §9 deja escrito qué cambia si la cuenta sube de plan. Lo único que se re-midió en la segunda ronda es lo que §3 y §7a citan como confirmado en las dos: status, total de razas, `intelligence`/`adaptability` y el conjunto de claves; los demás números (41/107 sin foto, 7/107 con `origin` nulo, el formato de `life_span` y el `403` sin key) se midieron sólo en la primera y quedan como se midieron ahí. Cada número de acá es **observado en el payload**, no leído de la doc: cuando la doc y la medición difieren, gana la medición y la diferencia se anota. El payload completo de 107 razas quedó guardado en `/tmp/michi-api/breeds.json` y es el fixture canónico de los tests.
 >
 > La key nunca se escribe en este archivo ni en ningún otro: donde hace falta se usa el placeholder `<la key>`. En el repo vive sólo en el `.env` local, bajo la variable `THECATAPIKEY`, fuera del control de versiones, y entra en la compilación con `--dart-define-from-file=.env`.
+>
+> **Estado de este documento a partir de PR-15.** Las secciones de **paginación**, **búsqueda** y **detalle por `id`** están marcadas como **pendientes de re-medición** (`plans/plan/04-pr-15-21.md` § PR-15). La razón es una contradicción real: §6 afirma que `page=1` devuelve `[]` y que «no hay paginación en el cliente», mientras la documentación de TheCatAPI dice que `page` es **cero-based** y que `limit` va de 1 a 1000 en `/breeds` (ver §6 bis). Mientras PR-15 no mida, **la documentación del proveedor no reemplaza a este documento ni este documento reemplaza a la medición**: lo que sigue marcado como medido se conserva, y lo que depende de la base de `page`, del rango de `limit`, de la búsqueda o del detalle por `id` se reescribe en PR-15.
 
 ---
 
@@ -27,7 +29,7 @@ HTTP/2 403
 
 Ese `403` es la razón por la que el mapeo de §5 no puede tratar la falta de key como "sesión expirada": la app no tiene login ni sesión, así que un `403` es siempre un problema de configuración (key ausente o inválida), no un flujo de usuario.
 
-**Plan free: 10 requests por minuto** (documentado en `https://docs.thecatapi.com/docs/authorization`). No es un número medido — es el límite declarado, y por eso el diseño hace una sola llamada por carga (§6).
+**Plan free: 10 requests por minuto** (documentado en `https://docs.thecatapi.com/docs/authorization`). No es un número medido — es el límite declarado. Desde PR-17 la app hace **varias** llamadas (una por página, una por búsqueda estabilizada, una por detalle), así que el diseño las raciona con caché de 1 h, debounce de 500–1000 ms y una request por página (§6).
 
 ---
 
@@ -35,15 +37,16 @@ Ese `403` es la razón por la que el mapeo de §5 no puede tratar la falta de ke
 
 | Endpoint | Forma de la respuesta | Status observados | ¿Lo usamos? |
 |---|---|---|---|
-| `GET /v1/breeds` | **array** JSON de **107** objetos | `200`; `403` sin key | **Sí**, es el único endpoint de la app |
-| `GET /v1/breeds/{id}` | **objeto suelto**, no array (`abys` → 974 bytes) | `200`; `404` `"Breed not found"` | **No** |
+| `GET /v1/breeds` | **array** JSON de **107** objetos | `200`; `403` sin key | **Sí**, paginado desde PR-17 (página y límite por medir en PR-15) |
+| `GET /v1/breeds/search` | array JSON (forma y tamaño por medir en PR-15) | `200` medido en la documentación del proveedor, **no en este documento** | **Sí desde PR-17**: es la búsqueda de la app (FR-11) |
+| `GET /v1/breeds/{id}` | **objeto suelto**, no array (`abys` → 974 bytes) | `200`; `404` `"Breed not found"` | **Sí desde PR-17**: el detalle arranca con la lista y se refresca con esta llamada (FR-12) |
 | cualquier otro path | objeto de error | `404` `"Cannot GET /v1/…"` | No |
 
 Consecuencias que fija el contrato:
 
-- `BreedsApi.fetchBreeds()` consume **sólo** `/breeds`, y su tipo de retorno es `List<Breed>`. La respuesta es un array en la raíz; no hay envoltorio (`{data: […]}`) que desenvolver.
-- `GET /v1/breeds/{id}` devuelve un **objeto**, no un array de un elemento. Cualquier código que espere lista sobre ese endpoint está mal. No lo consumimos: el detalle resuelve la raza desde la lista ya cargada (`plans/architecture/03-navigation-ui.md`, «Navegación con `go_router`»: el `:id` es un path parameter y se resuelve contra la lista), así que el parseo de un objeto suelto no entra al alcance y no hay `fetchBreedById`.
-- Un `404` con body `{"message":"Breed not found"}` y un `404` con `{"message":"Cannot GET /v1/…"}` son distinguibles sólo por el `message`; para la app son el mismo caso (`ServerException(404)`) porque ninguno de los dos puede ocurrir con el path correcto y la key correcta.
+- `GET /v1/breeds/{id}` devuelve un **objeto**, no un array de un elemento. Cualquier código que espere lista sobre ese endpoint está mal. ~~No lo consumimos: el detalle resuelve la raza desde la lista ya cargada, así que no hay `fetchBreedById`.~~ **Superado por PR-17/PR-20:** el detalle pide el objeto por `id` y pinta primero lo que trajo la lista (FR-12). El parseo del objeto suelto es responsabilidad de `BreedsApi.fetchById`.
+- La búsqueda es un endpoint aparte, no un parámetro de `/breeds`: `GET /v1/breeds/search?q=`. Los parámetros y límites documentados están en §6 bis y **se miden en PR-15**.
+- Un `404` con body `{"message":"Breed not found"}` y un `404` con `{"message":"Cannot GET /v1/…"}` son distinguibles sólo por el `message`; para la app son el mismo caso (`ServerException(404)`). Con el detalle por `id` el primero sí puede ocurrir, y la UI lo trata como «raza no encontrada».
 
 ---
 
@@ -149,18 +152,53 @@ Decisiones de esta tabla:
 
 ## 6. Límites, caché y paginación
 
+> **Esta sección está pendiente de re-medición en PR-15.** Las filas de abajo se midieron en la primera ronda, pero dos de ellas —la base de `page` y la conclusión «no hay paginación»— **contradicen la documentación del proveedor** (§6 bis). Lo que sigue se conserva como registro de lo medido; lo que se reescriba sale de PR-15, con el comando y la salida observada al lado. **La app ya no asume que una sola llamada trae todo**: PR-17 a PR-19 paginan de a 25.
+
 | Ítem | Valor medido / documentado | Qué implica en el código |
 |---|---|---|
-| Rate limit del plan free | **10 requests/minuto** (documentado) | Una llamada por carga, cero polling, cero requests por tecla (§7) |
-| `pagination-count` | `107` | Ése es el universo total de razas |
-| `pagination-limit` | `1000` (default del servidor) | El default ya es mayor que 107: **una sola llamada trae todo** |
-| `pagination-page` | `1` en la respuesta a `page=1` | La primera página ya está completa; `page=1&limit=1` → `[]` (no hay más páginas que pedir) |
-| `cache-control` | `public, max-age=600, s-maxage=3600` | 10 minutos de caché de borde: dos cargas seguidas no necesariamente llegan al origen |
-| `access-control-expose-headers` | `Pagination-Count, Pagination-Page, Pagination-Limit` | Expuestos para clientes web; un cliente nativo los puede leer igual, pero **no los usamos** |
-| `limit` como query param | No se envía | El default de 1000 cubre las 107; mandar `limit` sería ruido |
+| Rate limit del plan free | **10 requests/minuto** (documentado) | Caché de 1 h (PR-17), debounce de 500–1000 ms en la búsqueda (PR-18), un request por página al scrollear (PR-19) |
+| `pagination-count` | `107` | Universo total de razas; es lo que decide `hasMore` (§ pendiente de re-medición) |
+| `pagination-limit` | `1000` (default del servidor) | **Pendiente de re-medición**: con `limit` explícito de 25, el servidor debería reportar `25` |
+| `pagination-page` | `1` en la respuesta a `page=1` | **Pendiente de re-medición**: si `page` es cero-based, este header confirma con qué base se reporta |
+| `cache-control` | `public, max-age=600, s-maxage=3600` | 10 minutos de caché de borde; la caché en memoria de la app es de 1 h y no depende de este header |
+| `access-control-expose-headers` | `Pagination-Count, Pagination-Page, Pagination-Limit` | **Sí los usamos desde PR-17**: se parsean para construir `BreedsPage` |
+| `limit` como query param | No se enviaba | **Desde PR-17 se envía**: `limit=25&page=N` (`breedsPageSize`) |
 | `attach_image` | **No está documentado** como parámetro de breeds | No se envía. Las fotos se resuelven por `image.url` |
 
-**No hay paginación en el cliente.** No hay `page`, ni scroll infinito, ni acumulación de páginas: la app pide `/breeds` una vez y filtra en memoria. Pedir páginas de 1000 elementos y recibir 107 en la primera, para después pedir una segunda vacía, gastaría una de las 10 requests por minuto sin traer un solo dato.
+~~**No hay paginación en el cliente.** No hay `page`, ni scroll infinito, ni acumulación de páginas: la app pide `/breeds` una vez y filtra en memoria. Pedir páginas de 1000 elementos y recibir 107 en la primera, para después pedir una segunda vacía, gastaría una de las 10 requests por minuto sin traer un solo dato.~~
+
+> **Superado (PR-15 a PR-19).** La app **sí** pagina: `limit=25` con `page` incremental, scroll infinito y acumulación de páginas en `BreedsState`. El razonamiento viejo se apoyaba en que `page=1` devolvía `[]`; si PR-15 confirma que `page` es cero-based, la segunda página existe y el modo «traer todo de una» era el que gastaba requests de más al re-pedir el catálogo completo en cada búsqueda.
+
+## 6 bis · Lo que dice la documentación de TheCatAPI (documentado, **no** medido acá)
+
+Estos valores salen de `https://docs.thecatapi.com` y **no** de una medición propia en este documento: son la lista de verificación que PR-15 tiene que confirmar o corregir. Se escriben acá porque son la razón por la que §6 quedó marcada como pendiente.
+
+| Parámetro | Endpoint | Rango documentado | Base | Default |
+|---|---|---|---|---|
+| `page` | `/breeds` y `/breeds/search` | `>= 0` | **cero-based** | `0` |
+| `limit` | `/breeds` | `1..1000` | — | `1000` |
+| `limit` | `/breeds/search` | `1..100` | — | `10` |
+| `q` | `/breeds/search` | `1..30` caracteres; coincidencia **parcial** sobre el nombre | — | requerido |
+| `order` | `/breeds/search` | `ASC`/`DESC`/`RANDOM` (por confirmar cuáles acepta la cuenta free) | — | — |
+| `breed_groups` / `exclude_breed_groups` | `/breeds/search` | filtros por grupo de raza (por confirmar en plan free) | — | — |
+| headers | `/breeds` y `/breeds/search` | `pagination-count`, `pagination-page`, `pagination-limit` | — | — |
+
+**Si PR-15 confirma esto, cambian tres cosas en el código de la cola:** `page` arranca en `0` (no en `1`), el catálogo completo son 5 páginas de 25 si se recorre entero, y la búsqueda pagina con la misma semántica que `/breeds`. Nada de eso se escribe antes de la medición.
+
+## 6 ter · Paginación
+
+**Pendiente de re-medición en PR-15.** Lo que hay que fijar, con comando y salida:
+
+1. si `page=0` y `page=1` devuelven bloques distintos o si `page=1` es `[]`;
+2. qué devuelve una `page` más allá del final;
+3. el comportamiento de `limit` fuera de rango (`0`, `1001`);
+4. qué reporta `pagination-limit` y `pagination-page` cuando se envían explícitos.
+
+Mientras tanto **no se inventa ningún número**: la app de PR-17 lee `hasMore` del `totalCount` que devuelve el header, no de una constante.
+
+## 6 quater · Búsqueda
+
+**Pendiente de re-medición en PR-15.** Lo que hay que fijar: cantidad por defecto de `q=ab`, si la coincidencia ignora mayúsculas, si es por substring o por prefijo, el error de `q` vacío o de más de 30 caracteres, la forma de la respuesta sin coincidencias y —lo más importante para la UI— **si cada resultado trae `image`**: la tarjeta y el detalle dependen de eso. Si la búsqueda no pagina, la app trae hasta `limit` resultados y lo documenta; si pagina, usa la misma máquina de estados que la lista.
 
 ### `429`: un request por acción del usuario
 

@@ -6,13 +6,17 @@ Un catálogo de razas no es una tienda: es una ficha de museo. La metáfora que 
 
 - **El espécimen manda.** La foto del gato es el único elemento saturado de la pantalla; todo lo demás es tinta, papel y aire.
 - **Estructura por plano, no por línea.** La separación la producen el espacio y el salto de tono, nunca un borde dibujado.
-- **Austeridad funcional.** Blanco, negro y gris: sin acentos decorativos, sin gradientes, sin glassmorphism.
+- **Austeridad funcional.** Blanco, negro y gris: sin acentos decorativos, sin gradientes, sin glassmorphism. ~~Un único croma: `error`.~~ **PR-22 reemplaza el neutro por la paleta cálida decidida** (ginger tabby sobre crema, §2): el sistema sigue sin gradientes ni glassmorphism, pero gana un acento cálido y un secundario verde.
 
 **Alcance cromático: un único tema claro.** El sistema entrega una sola paleta clara y no define tokens oscuros. El mockup del cliente es exclusivamente claro, así que el modo oscuro queda **fuera de alcance para v1**: especificarlo sería especulación, no diseño verificado.
 
 **Contraste accesible, no negociable.** Texto de cuerpo sobre superficie exige **≥ 4.5:1**; títulos grandes (≥ 24px) exigen **≥ 3:1**. La paleta cumple: `on_surface` (`#111111`) sobre `surface` (`#FFFFFF`) da **18.9:1**, `on_surface_variant` (`#5C5C5C`) sobre `surface` da **6.7:1**, y `on_disabled` (`#9E9E9A`, 2.7:1) queda exento por ser estado deshabilitado.
 
 ## 2. Color & Tonal Architecture
+
+> **Paleta decidida (PR-22, decisión del usuario).** La dirección del rediseño es **ginger tabby sobre crema**: acento primario **`#9B4A1C`** (ginger deep) y fondo **`#FFF4E6`**. Los dos contrastes críticos ya están medidos: `#9B4A1C` sobre `#FFF4E6` ≈ **5.7:1** y `#FFFFFF` sobre `#9B4A1C` ≈ **6.2:1**, ambos por encima del 4.5:1 que exige §1. El resto de los tokens —`on_surface` sobre marrón de pupila `#2C1F18`, `secondary` sobre verde de ojo `#6AA84F`, la jerarquía de superficies sobre crema y los estados pressed/disabled— se **deriva y se valida en PR-22**, con la tabla completa de contrastes al lado.
+>
+> **Las tablas de abajo son la paleta v1 (neutra) y quedan como registro** hasta que PR-22 las reemplace: `app_colors.dart` es el único archivo con hex y el guard de tokens (`Color(0x`) no se toca, así que aplicar la paleta nueva es editar un archivo y correr el test.
 
 ### Core Palette
 
@@ -136,7 +140,8 @@ Los pares de botones, el campo de búsqueda y la barra superior **no** son pieza
 
 - **Default:** `surface_container_low` sobre `surface`, sin sombra. **Pressed:** fondo `surface_container_highest` en `motion_fast`, sin escala.
 - **Focused:** anillo `outline` de `focus_ring_width` con offset `focus_ring_offset` sobre el perímetro `radius_md`. **Disabled:** no aplica; una raza sin datos se muestra completa con `—`, nunca atenuada.
-- **Loading:** tres tarjetas placeholder de altura fija con barra de encabezado, bloque de foto y barra de pie en `surface_container_high`, sin animación; las fotos no aparecen hasta tener la imagen real.
+- **Loading:** esqueletos de tarjeta (`breed_card_skeleton`, PR-19): tres por tanda, con la **misma altura que una tarjeta real** —barra de encabezado, bloque de foto en `card_photo_aspect` y barra de pie— todo en `surface_container_high`, **sin animación y sin shimmer** (§5). Las fotos no aparecen hasta tener la imagen real. El mismo esqueleto hace de footer cuando se carga la página siguiente.
+- **Error de imagen (PR-19):** si la foto tiene URL y la descarga falla, el `errorWidget` de `CachedNetworkImage` muestra el **logo del splash** (`assets/images/gato-splash.png`) sobre `surface_container_high`, con la proporción reservada intacta. Es un estado distinto de «la raza no tiene foto»: ése sigue siendo el placeholder del design system, sin logo y sin intentar descargar.
 
 ### Input Fields
 
@@ -144,11 +149,11 @@ Los pares de botones, el campo de búsqueda y la barra superior **no** son pieza
 
 - **Default:** solo el plano teñido, sin borde ni subrayado. **Pressed:** el plano pasa a `surface_container` mientras dura el toque.
 - **Focused:** Ghost Border de 1px más anillo `outline` de `focus_ring_width`; el placeholder permanece hasta el primer carácter. **Disabled:** fondo `surface_container_high` con texto y placeholder en `on_disabled`.
-- **Loading:** el indicador no aparece antes de `motion_slow`; el filtrado se aplica tras `search_debounce` (`250ms`) desde la última tecla, medido por un `Stream` con debounce (`StreamController` + `Timer`, sin Rx) que expone el query ya estabilizado.
+- **Loading:** el indicador no aparece antes de `motion_slow`. Desde **PR-18** la búsqueda va contra el endpoint (`GET /v1/breeds/search?q=`), así que cada query estabilizada cuesta un request: el texto se estabiliza tras `search_debounce`, una ventana de **500–1000 ms** en un único token (`AppDurations.searchDebounce`) que se ajusta en dispositivo. El valor final se anota en §8 con su razón; sigue siendo un `Stream` con debounce (`StreamController` + `Timer`, sin Rx) el que expone la query estabilizada, y ningún test fija el número: leen el token.
 
 **Botón de limpiar:** visible solo con al menos un carácter; ícono de cierre de 16px en `on_surface_variant`, caja táctil de `touch_target_min` colgada del borde derecho, sin fondo ni borde. Al tocarlo borra el texto, devuelve el foco al campo, no navega y dispara háptica de selección.
 
-**Cero resultados:** se oculta la lista completa; no se dibujan tarjetas vacías ni ilustraciones. Queda una línea en `type_body` / `on_surface` con `No se encontraron razas para "{consulta}"` y, `space_xs` abajo, una segunda en `type_body_sm` / `on_surface_variant`: `Revisá la ortografía o probá con otra parte del nombre.` La segunda línea **no menciona el país**: la búsqueda filtra sólo por nombre de raza, así que sugerir un país sería una promesa que el filtro no cumple. El campo conserva su contenido y su foco, y el botón de limpiar sigue disponible.
+**Cero resultados:** se oculta la lista completa; no se dibujan tarjetas vacías ni ilustraciones. Queda una línea en `type_body` / `on_surface` con `No se encontraron razas para "{consulta}"` y, `space_xs` abajo, una segunda en `type_body_sm` / `on_surface_variant`: `Revisá la ortografía o probá con otra parte del nombre.` La segunda línea **no menciona el país**: desde PR-18 la búsqueda es la del endpoint (`q`, coincidencia parcial sobre el nombre) y `origin` no es un campo buscable, así que sugerir un país sería una promesa que la búsqueda no cumple. El campo conserva su contenido y su foco, y el botón de limpiar sigue disponible.
 
 ### Data Rows
 
@@ -156,7 +161,9 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 
 > **`Nombre del País` es el label del detalle, no el de la tarjeta.** La tarjeta usa `País de origen` en su fila de pie (§6 Cards & Lists); la ficha scrolleada del detalle usa `Nombre del País`. Son dos labels distintos para el mismo campo `origin` y ninguno se reemplaza por el otro: cambiar uno por el otro es un defecto de copy, no una simplificación.
 
-**Ninguna fila se esconde.** `InfoRow` dibuja siempre la fila, en la tarjeta y en el detalle: un valor ausente se escribe `—` (`empty_value`, `on_surface_variant`) y la fila conserva su alto `data_row_height`. Un dato que falta degrada el **valor**, nunca la estructura.
+~~**Ninguna fila se esconde.** `InfoRow` dibuja siempre la fila, en la tarjeta y en el detalle: un valor ausente se escribe `—` (`empty_value`, `on_surface_variant`) y la fila conserva su alto `data_row_height`. Un dato que falta degrada el **valor**, nunca la estructura.~~
+
+> **Superado en PR-20 — el vacío oculta.** `InfoRow` no se dibuja cuando el valor es `null` o vacío: no hay label, no hay `—`, no hay `data_row_height` reservado. Es la regla («es mejor ocultar los datos que están llegando vacíos») y reemplaza la anterior. En el detalle el bloque simplemente no existe; en la tarjeta, la celda vacía no se dibuja y la otra ocupa el ancho completo, y con las dos vacías la fila de pie no se dibuja pero **la tarjeta conserva su alto de rejilla** (el `GridView` usa extensión fija: el espacio liberado queda como padding, nunca como overflow). La descripción vacía tampoco se dibuja, y su separación con ella.
 
 - **Layout:** etiqueta a la izquierda en `type_label` / `on_surface_variant` en mayúsculas; valor a la derecha en `type_body_sm` / `on_surface`, al mismo baseline. Padding horizontal `space_xl`; alto `data_row_height` (`48px`) con el contenido centrado verticalmente.
 - **Divisor:** cabello `outline_variant` de 1px en el borde inferior de cada fila; es la única excepción de línea del sistema y jamás se usa entre tarjetas.
@@ -183,14 +190,14 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 - **Está prohibido especificar modo oscuro en v1**; no se agregan tokens oscuros ni variantes por tema.
 - **Está prohibido introducir un color de acento**; `error` es el único croma fuera de la escala neutra.
 - **Está prohibido animar la foto del detalle** con parallax, zoom o escala, y superponerle texto, badge o degradado.
-- **Está prohibido atenuar datos faltantes con opacidad**; se escribe `—` en `on_surface_variant`. Tampoco se esconde la fila: un valor nulo produce `—`, nunca una fila ausente y nunca una celda vacía. **Está prohibido usar una segunda familia tipográfica** o reemplazar `Source Serif 4` / `Inter`.
+- **Está prohibido atenuar datos faltantes con opacidad** y ~~se escribe `—` en `on_surface_variant`~~: **desde PR-20 el dato vacío no se dibuja** (ni valor, ni label, ni fila), porque mostrar `—` comunica menos con más ruido. Tampoco se dibuja una celda vacía. **Está prohibido usar una segunda familia tipográfica** o reemplazar `Source Serif 4` / `Inter`.
 - **Está prohibido rellenar con contenido decorativo** una pantalla austera: si sobra espacio, sobra espacio.
 
 ## 8. Token Quick Reference
 
 | Category | Token | Value |
 |----------|-------|-------|
-| **Core** | `primary` | `#1A1A1A` |
+| **Core** | `primary` | `#9B4A1C` (PR-22; v1: `#1A1A1A`) |
 | | `primary_pressed` | `#000000` |
 | | `on_primary` | `#FFFFFF` |
 | | `on_surface` | `#111111` |
@@ -199,7 +206,7 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 | | `outline` | `#8A8A85` |
 | | `outline_variant` | `#1A1A1A` @ 12% |
 | | `error` | `#B3261E` |
-| **Surface** | `surface` | `#FFFFFF` |
+| **Surface** | `surface` | `#FFF4E6` (PR-22; v1: `#FFFFFF`) |
 | | `surface_container_low` | `#F7F7F5` |
 | | `surface_container` | `#F2F2F0` |
 | | `surface_container_high` | `#EDEDEA` |
@@ -231,7 +238,7 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 | | `data_row_height` | 48px |
 | | `breakpoint_compact_max` | 600 lógicos |
 | | `breakpoint_medium_max` | 1024 lógicos |
-| | `list_columns` | 1 / 2 / 3 según breakpoint |
+| | `list_columns` | 1 / 2 / 3 según breakpoint; **piso de 2 en landscape (PR-19)** |
 | **Elevation** | `shadow_color` | `#1A1A1A` |
 | | `shadow_blur` | 24px |
 | | `shadow_opacity` | 4% |
@@ -244,6 +251,6 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 | | `easing_standard` | cubic-bezier(0.2, 0, 0, 1) |
 | | `easing_decelerate` | cubic-bezier(0, 0, 0.2, 1) |
 | | `easing_accelerate` | cubic-bezier(0.4, 0, 1, 1) |
-| | `search_debounce` | 250ms |
+| | `search_debounce` | ventana de 500–1000 ms (PR-18), valor final ajustado en dispositivo |
 
 **Cómo se implementan estos tokens.** El sistema vive en exactamente tres archivos — `lib/core/theme/app_colors.dart`, `app_typography.dart` y `app_spacing.dart` —, expuestos a los widgets como `ThemeExtension` y consumidos por un cuarto archivo, `app_theme.dart`. **Cero literales hex fuera de `app_colors.dart`**, y la regla no queda en convención: un test guardián escanea `lib/` buscando `Color(0x` y falla si encuentra uno fuera de ese archivo. Cambiar la paleta es editar un archivo; cambiar la familia tipográfica es una línea de `app_typography.dart`; ninguna pantalla ni widget de `shared/ui/` nombra un color, un radio o una familia a mano. El detalle de la implementación, el código del guard y los breakpoints viven en `plans/architecture/03-navigation-ui.md` («Tema y tokens») y no se duplican acá.

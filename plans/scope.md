@@ -4,7 +4,7 @@
 
 ## 1. El enunciado en una frase
 
-Una aplicación Flutter nativa para iOS y Android que consume TheCatAPI, lista las razas de gatos con búsqueda por nombre y abre cada raza en un detalle con la foto en una zona fija y la información en una zona scrollable. La API key entra en el build por `--dart-define-from-file=.env`: no hay pantalla que la pida y la app no guarda secretos (la razón del corte está en §4).
+Una aplicación Flutter nativa para iOS y Android que consume TheCatAPI, lista las razas de gatos **paginadas de a 25 con carga automática al scrollear**, busca **contra el endpoint** (`GET /v1/breeds/search?q=`) y abre cada raza en un detalle con la foto en una zona fija y la información en una zona scrollable, **pidiendo la raza por `id` y pintando primero lo que traía la lista**. La API key entra en el build por `--dart-define-from-file=.env`: no hay pantalla que la pida y la app no guarda secretos (la razón del corte está en §4). La búsqueda, la paginación, el detalle por `id` y la caché de 1 h son la segunda cola (PR-15 a PR-22, `plans/plan/04-pr-15-21.md`).
 
 Las dos fuentes de las que sale el alcance no se mezclan: el **enunciado** aporta las pantallas, la clave pública, la API y el comportamiento visual; el **perfil de Pragma** aporta la vara técnica con la que se evalúa cómo está construido. Ninguna agrega una funcionalidad de producto que la otra no pida. La tecnología concreta que sostiene cada pieza está en `plans/stack.md`; este documento no repite versiones ni justifica paquetes.
 
@@ -27,14 +27,14 @@ Cuatro vistas de mockup sobre tres pantallas. El mockup trae cuatro: splash, lan
 - **Data.** Lista de razas con la tarjeta del design system: foto, nombre y los datos de la tarjeta. Scroll continuo sobre las 107 razas.
 - **Empty by search.** La consulta no matchea ninguna raza. Es un estado propio, distinto del error y distinto de la carga: muestra el término buscado y una acción para limpiar la búsqueda.
 - **Error.** Key ausente o inválida (`403`), límite de requests (`429`), error de red, error de parseo. Cada uno con su mensaje, y el reintento disponible sólo donde tiene sentido.
-- **De qué depende.** Del repositorio de razas a través del provider de estado, del input de búsqueda (debounce de 250 ms) y del cliente HTTP con la key inyectada en build.
+- **De qué depende.** Del repositorio de razas a través del provider de estado, del input de búsqueda (**debounce de 500–1000 ms**, valor ajustado en dispositivo, PR-18) y del cliente HTTP con la key inyectada en build. Cada query estabilizada es un `GET /v1/breeds/search?q=` contra el endpoint, no un filtro local (PR-17/PR-18).
 
 ### Detalle
 
 - **Zona fija.** La foto ocupa la parte superior y no se mueve mientras la información hace scroll por debajo. La proporción se reserva antes de descargar la imagen usando las dimensiones que trae el payload.
 - **Zona scrollable.** Nombre, origen, temperamento, esperanza de vida y descripción, en el orden del design system.
-- **Estados de dato.** Raza sin foto (41 de 107): la zona fija muestra el placeholder del design system y nunca un recuadro roto. Campo opcional ausente (`origin` nulo en 7 de 107, `intelligence`/`adaptability` ausentes con la key pública): se muestra `—`, no se omite la fila ni se inventa un valor.
-- **De qué depende.** De la lista ya cargada: no hay segunda llamada ni `fetchBreedById`. El `id` llega como path parameter de `/breeds/:id` y se resuelve contra el estado en memoria.
+- **Estados de dato.** Raza sin foto (41 de 107): la zona fija muestra el placeholder del design system y nunca un recuadro roto; si la foto tiene URL y la descarga falla, muestra el logo del splash (PR-19). **Campo opcional ausente (PR-20): no se dibuja** —ni la fila, ni el label, ni un `—`—, y la regla anterior queda superada. No se inventa ni se deriva ningún valor.
+- **De qué depende.** De la lista ya cargada **como semilla** y de `GET /v1/breeds/{id}`: pinta al instante lo que trajo la lista y se refresca con la respuesta; si el request falla, se conserva lo de la lista y no hay pantalla de error (PR-17/PR-18/PR-20). El `id` llega como path parameter de `/breeds/:id`. ~~no hay segunda llamada ni `fetchBreedById`~~ → **superado por FR-12**.
 
 ### Matriz de estados
 
@@ -64,7 +64,10 @@ El reintento no es un botón decorativo: existe sólo donde repetir la operació
 - **Contrato de la API modelado con evidencia.** `Breed` de 11 campos, `fromJson` que no lanza con ninguno de los 107 registros reales, mapeo de status a excepción en un solo lugar. Artefacto: modelo, cliente y fixture real versionado como fixture de tests.
 - **Repositorio con implementación remota y falsa.** Interfaz de repositorio, implementación HTTP y `FakeBreedsRepository` con datos de semilla para que la suite y las pantallas corran sin red. Artefacto: PR-04.
 - **Estado con Riverpod.** Carga de razas y query de búsqueda como providers separados, con `AsyncValue` exponiendo carga, dato y error. Artefacto: `breeds/application/`.
-- **Búsqueda con debounce real.** `StreamController` alimentado por el input, debounce de 250 ms, `StreamProvider` como fuente del término y provider derivado que filtra en memoria. Artefacto: la cadena de búsqueda y su test.
+- **Búsqueda con debounce real.** `StreamController` alimentado por el input, debounce de **500–1000 ms** en un solo token (`AppDurations.searchDebounce`, PR-18) y `StreamProvider` como fuente del término. **El filtrado pasó al servidor** (PR-17/PR-18): cada query estabilizada es un `GET /v1/breeds/search?q=` paginado, y el filtro en memoria de PR-05 ya no existe. Artefacto: repositorio con `search`, estado paginado y sus tests.
+- **Paginación y scroll infinito.** `GET /v1/breeds?limit=25&page=N`, `hasMore` derivado del total del servidor, carga automática al acercarse al final y esqueletos mientras carga (PR-17 a PR-19). Artefacto: `BreedsPage`, `BreedsState`, landing.
+- **Caché de 1 hora en memoria.** Páginas y detalle por `id`, con reloj inyectable, sin dependencia nueva; no cachea búsquedas ni errores y el pull-to-refresh la limpia (PR-17). Artefacto: `CachedBreedsRepository` y su test de vencimiento.
+- **Codegen acotado.** `freezed` para los modelos data-only y `riverpod_generator` para los providers, con `build_runner` en el ciclo y los generados versionados; **`json_serializable` queda fuera** porque el `fromJson` tolerante se escribe a mano (PR-16). Artefacto: `pubspec.yaml`, `*.freezed.dart`/`*.g.dart` versionados y `AGENTS.md` actualizado.
 - **Las tres pantallas y todos sus estados.** Según §2, con `go_router` como tabla de rutas central (`app_router.dart` + `app_routes.dart`, PR-06) y la transición splash → landing por `/breeds`. Artefacto: `breeds/presentation/` y `lib/core/navigation/` (PR-06 a PR-09).
 - **Layout adaptativo con breakpoints.** `MediaQuery` y `LayoutBuilder` para decidir densidad de lista y ancho de columna; widgets Material o Cupertino según plataforma en los controles que el sistema dibuja. Artefacto: PR-10.
 - **Integración nativa mínima.** Un `MethodChannel` con wrapper tipado que reporta si el sistema está en modo de ahorro de energía; mientras lo está, la app no prefetchea imágenes. Artefacto: PR-13 —Dart más el lado Swift y Kotlin— y un test con el canal sustituido, sin dispositivo.
@@ -86,13 +89,13 @@ El reintento no es un botón decorativo: existe sólo donde repetir la operació
 - **Publicación en tiendas.** No hay build de release firmado, ni ficha, ni capturas, ni proceso de revisión. Queda un apartado en el README: qué haría falta, no cómo hacerlo.
 - **Isolates y Workers.** El payload medido es de ~88 KB y 107 registros; el decode no justifica el costo de un isolate, y la medición es la justificación, no una intuición.
 - **`dio`.** Un endpoint no necesita interceptores, cancelación por request ni jerarquía tipada de errores; el disparador para migrar está escrito en `plans/stack.md` §5. La navegación **no** entra en este corte: `go_router` sí se usa, porque migrarla después toca cada pantalla.
-- **`freezed` / `json_serializable` / `riverpod_generator` / `build_runner`.** Un modelo de 11 campos no paga el codegen; el disparador para incorporarlo y la receta de migración están en `plans/stack.md` §3 y §5.
+~~**`freezed` / `json_serializable` / `riverpod_generator` / `build_runner`.** Un modelo de 11 campos no paga el codegen; el disparador para incorporarlo y la receta de migración están en `plans/stack.md` §3 y §5.~~ **Superado en PR-16:** `freezed`, `riverpod_annotation`, `riverpod_generator` y `build_runner` **entran** (el catálogo pasó a `Breed` + `BreedsPage` + `BreedsState` y el estado muta con `copyWith`). `json_serializable` **sigue fuera**: el `fromJson` tolerante se queda a mano y visible.
 - **Pantalla de configuración y entrada de la key dentro de la app.** El mockup fija las pantallas y una quinta fuera del contrato es más riesgo que valor: suma estado, persistencia segura y errores de Keychain/Keystore a un alcance que no los pide. La key entra en build por `--dart-define-from-file=.env` y el README explica cómo obtener una (BYOK) y configurarla. Volvería a considerarse en una demo instalable donde una persona no técnica tenga que pegar su key.
 - **`pigeon` y `flutter_dotenv`.** Un contrato nativo de un método no necesita codegen, y la clave no puede viajar como asset.
 - **Favoritos, historial y comparador.** No están en el enunciado: son producto nuevo, no un detalle de implementación.
 - **Registro, login y cuentas.** La API se autentica con una key de aplicación; un `403` es configuración, no una sesión de usuario que expira.
-- **Búsqueda contra la API.** El debounce de 250 ms filtra en memoria sobre las 107 razas ya cargadas; una request por tecla no aporta resultados distintos y multiplica el consumo del límite de 10 por minuto.
-- **Paginación y scroll infinito.** El default del servidor trae las 107 en una sola respuesta (`pagination-limit` 1000 frente a `pagination-count` 107): no hay segunda página que pedir.
+~~**Búsqueda contra la API.** El debounce de 250 ms filtra en memoria sobre las 107 razas ya cargadas; una request por tecla no aporta resultados distintos y multiplica el consumo del límite de 10 por minuto.~~ **Superado (PR-17/PR-18):** la búsqueda **va contra el endpoint** (`GET /v1/breeds/search?q=`, coincidencia parcial sobre el nombre). El riesgo del límite de 10 por minuto se gestiona con debounce de 500–1000 ms, caché de 1 h para la lista y un request por página —nunca una request por tecla—.
+~~**Paginación y scroll infinito.** El default del servidor trae las 107 en una sola respuesta (`pagination-limit` 1000 frente a `pagination-count` 107): no hay segunda página que pedir.~~ **Superado (PR-15 a PR-19):** la app pagina de a 25 con scroll infinito; el default de 1000 es justamente lo que evita pedir, y la semántica de `page` se fija en la re-medición de PR-15 antes de escribir el código.
 - **Tests de integración en dispositivo.** La suite corre sin red con repositorio falso y factory de imágenes falsa; automatizar simuladores y emuladores en CI es infraestructura que el alcance no incluye.
 - **Animaciones compartidas entre pantallas.** La transición la resuelve `go_router` con la página de cada plataforma; una coreografía propia no está en el enunciado.
 
@@ -105,7 +108,7 @@ Cada fila del aviso, con el artefacto donde se puede verificar. "Parcial" no es 
 | Dart bajo paradigmas OO y funcional/reactivo | `final class` inmutables con constructor `const`, `factory fromJson`, composición de funciones puras en el filtrado, streams para el input reactivo | modelo, repositorio, cadena de búsqueda | Sí |
 | Principios SOLID | Interfaz de repositorio con dos implementaciones, cliente HTTP aislado, cada clase con una responsabilidad y dependencias inyectadas por el grafo de providers | `lib/core/network/`, `breeds/data/`, `breeds/application/` | Sí |
 | Patrones de diseño GoF | Repository (acceso a datos detrás de una interfaz), Adapter (wrapper tipado sobre `MethodChannel` y sobre `http.Client`), Factory (`fromJson`), Decorator (cliente que agrega el header y traduce errores) | repositorio, wrapper del canal, cliente HTTP | Sí |
-| DRY, KISS, YAGNI | Una sola llamada a la API, un solo lugar de mapeo de errores, sin codegen ni capas que nadie consume; cada decisión de no agregar tiene su disparador escrito | `plans/stack.md` §3 y §5 | Sí |
+| DRY, KISS, YAGNI | Un solo lugar de mapeo de errores, un solo punto de construcción de URLs, un solo decorador de caché, una sola máquina de estados para lista y búsqueda; el codegen se limita a los modelos data-only y a los providers, y cada decisión de agregar o no agregar tiene su disparador escrito | `plans/stack.md` §3 y §5, `plans/plan/04-pr-15-21.md` § PR-21 | Sí |
 | Arquitecturas limpias y modulares de bajo acoplamiento | Tres capas por feature (data / application / presentation), `core` sin conocer features, ninguna excepción de transporte cruza el repositorio, y la navegación centralizada en `go_router` (`app_router.dart` + `app_routes.dart`), único archivo de `core/` que importa pantallas | árbol de `lib/`, `lib/core/navigation/` y sus imports | Sí |
 | Widgets Stateless, Stateful e Inherited | `StatelessWidget` para todo lo que sólo pinta, `StatefulWidget` donde hay controlador de animación y foco, `ProviderScope` como `InheritedWidget` del framework. **No se escribe un `InheritedWidget` propio**: no tiene un trabajo real que hacer y agregarlo sería ceremonia, así que se documenta como concepto comprendido y no forzado | tree de widgets, `lib/app/` | Parcial |
 | MediaQuery, LayoutBuilder, breakpoints | `MediaQuery` para tamaño y densidad, `LayoutBuilder` para decidir columnas dentro de la lista, breakpoints declarados como constantes con nombre | `lib/core/theme/`, `lib/shared/ui/`, PR-10 | Sí |
@@ -149,8 +152,10 @@ Checklist que un evaluador puede verificar sin leer el código:
 - [ ] La app arranca en simulador iOS y en emulador Android desde el mismo commit, con el `.env` creado a mano y `--dart-define-from-file`.
 - [ ] Las tres pantallas existen y se navega entre ellas con `go_router`: splash → landing → detalle → volver, con el `id` de la raza como path parameter de `/breeds/:id`.
 - [ ] Las tres pantallas coinciden con las cuatro vistas del mockup —incluido el detalle con la información scrolleada— en jerarquía, color y tipografía, con cero literales de color fuera de `app_colors.dart`.
-- [ ] La búsqueda filtra por nombre en memoria con 250 ms de debounce y tiene un estado propio de "sin resultados".
-- [ ] El detalle mantiene la foto en zona fija y la información con scroll por debajo, con placeholder en las razas sin foto y `—` en los campos ausentes.
+- [ ] La búsqueda consulta el endpoint con 500–1000 ms de debounce, tiene un estado propio de "sin resultados" y no filtra nada en memoria.
+- [ ] El listado pagina de a 25 con carga automática al scrollear, y la lista no se vacía si falla una página siguiente.
+- [ ] Abrir una tarjeta pinta al instante con lo que trajo la lista y se refresca con `GET /v1/breeds/{id}`; si el request falla, sigue mostrando lo de la lista.
+- [ ] El detalle mantiene la foto en zona fija y la información con scroll por debajo, con placeholder en las razas sin foto y **sin filas para los campos ausentes** (PR-20).
 - [ ] Los cuatro estados de la landing son alcanzables y cada uno tiene su mensaje: carga, datos, vacío por búsqueda y error.
 - [ ] `flutter analyze` termina sin hallazgos.
 - [ ] `flutter test` pasa en verde y `cover check` cumple los umbrales por ámbito (global ≥ 80 %, `lib/core/` y `breeds/{data,application}` ≥ 90 %).
@@ -162,7 +167,7 @@ Checklist que un evaluador puede verificar sin leer el código:
 
 ## 7. Orden de entrega
 
-Los catorce PR del plan se agrupan en tres hitos. El índice completo, la cobertura de FR y la trazabilidad del enunciado están en `plans/plan/00-index.md`; el detalle por PR, en `plans/plan/01-pr-01-05.md`, `plans/plan/02-pr-06-12.md` y `plans/plan/03-pr-13-14.md`. Cada hito deja la app en un estado que se puede correr, aunque no esté completa.
+Los **veintidós** PR del plan se agrupan en **cuatro** hitos: los catorce de la primera cola y los ocho de la segunda. El índice completo, la cobertura de FR y la trazabilidad del enunciado están en `plans/plan/00-index.md`; el detalle por PR, en `plans/plan/01-pr-01-05.md`, `plans/plan/02-pr-06-12.md`, `plans/plan/03-pr-13-14.md` y **`plans/plan/04-pr-15-21.md` (PR-15 a PR-22)**. Cada hito deja la app en un estado que se puede correr, aunque no esté completa.
 
 ### M1 · Funcional (PR-01 a PR-09)
 
@@ -191,6 +196,17 @@ Al cerrar M2 el alcance está completo salvo el cierre nativo, y cada requisito 
 - **PR-13** Canal nativo con `MethodChannel`: modo de ahorro de energía y su efecto sobre el prefetch de imágenes.
 - **PR-14** Icono de app generado desde el placeholder del enunciado y animación de entrada del splash.
 
+### M4 · App robusta y escalable (PR-15 a PR-22)
+
+- **PR-15** Re-medición del contrato de la API y reescritura de `plans/api_reference.md`.
+- **PR-16** Codegen: `freezed` y `riverpod_generator` (migración sin cambio de comportamiento).
+- **PR-17** Capa de datos: página, búsqueda, detalle por `id` y caché de 1 h.
+- **PR-18** Estado paginado, búsqueda en el servidor con debounce y detalle sembrado.
+- **PR-19** Listado: scroll infinito, esqueletos, landscape con 2 columnas y fallback de imagen.
+- **PR-20** Detalle por `id` y datos vacíos ocultos.
+- **PR-21** Auditoría de tests, comentarios al grano, checklist SOLID y README.
+- **PR-22** Paleta cálida decidida, aplicada en un solo archivo.
+
 **El primer hito que se revisa es M1**, completo y corriendo en ambas plataformas: es el que decide si el contrato de la API, la arquitectura de carpetas y la navegación son los correctos. Revisar M1 tarde convierte un error de contrato en un retrabajo de tres capas. M3 no se negocia antes de M2: el pulido sobre una base que va a cambiar es trabajo que se tira.
 
 ## 8. Riesgos de alcance
@@ -198,7 +214,7 @@ Al cerrar M2 el alcance está completo salvo el cierre nativo, y cada requisito 
 - **La key viaja en el cliente.** Cualquier `--dart-define` termina dentro del binario: es extraíble por quien tenga el artefacto. Aceptable para una clave pública de evaluación; inaceptable para una clave con valor. No hay backend que la esconda y el alcance no incluye uno.
 - **`intelligence` y `adaptability` se ven como `—`.** Con la key del plan free esas claves no llegan en ninguno de los 107 registros. La UI lo muestra como ausencia; si un evaluador espera ver esos campos poblados, el motivo está en el README y no en un valor inventado.
 - **41 de 107 razas no traen foto.** El diseño depende de la foto en la tarjeta y en el detalle: el placeholder es parte del alcance, no un detalle de pulido.
-- **El evaluador puede esperar `dio`, BLoC o codegen (`freezed`, `riverpod_generator`).** Las tres se declinaron con razón escrita y con disparador de cambio en `plans/stack.md` §3 y §5. `go_router`, en cambio, **sí** se usa: la navegación se resolvió con la opción que el perfil espera. El riesgo de las otras no se elimina argumentando en el código: se mitiga con las ADR escritas.
+- **El evaluador puede esperar `dio`, BLoC o codegen (`freezed`, `riverpod_generator`).** **El codegen ya se adoptó (PR-16)**: `freezed` para los modelos data-only y `riverpod_generator` para los providers, con `build_runner` en el ciclo, que es la opción que el perfil espera. `dio` y BLoC siguen declinados con razón escrita y disparador de cambio en `plans/stack.md` §3 y §5. `go_router` **sí** se usa: la navegación se resolvió con la opción que el perfil espera. El riesgo de las otras no se elimina argumentando en el código: se mitiga con las ADR escritas.
 - **No hay pantalla de configuración de la key.** Cambiarla exige recompilar con `--dart-define-from-file=.env`, que es el precio del corte de §4; el README lo explica y el `.env.example` queda versionado. Quien espere pegar la key dentro de la app no lo va a encontrar, y el motivo está escrito en vez de disimulado.
 - **Los tres huecos de la API son del enunciado, no de la implementación.** Mostrarlos con honestidad cuesta menos credibilidad que taparlos, pero el alcance no puede resolverlos: la app no puede devolver campos que la key no entrega.
 - **Tres hitos con un solo hito de revisión declarado.** M2 y M3 heredan las decisiones de M1; si M1 se aprueba con reservas, esas reservas no se resuelven solas en M2.

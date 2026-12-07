@@ -1,13 +1,15 @@
 # Plan de Cobertura de Tests — Catbreeds (michi_wiki)
 
-> Derivado de `plans/plan/00-index.md` y de los tres documentos de PR (`plans/plan/01-pr-01-05.md`, `plans/plan/02-pr-06-12.md`, `plans/plan/03-pr-13-14.md`), con la arquitectura en `plans/architecture/{00-overview,01-bootstrap,02-model-and-network,03-navigation-ui}.md`. Los PR van de **PR-01 a PR-14**: el canal nativo es **PR-13** y el icono con splash animado es **PR-14**. **No hay PR de ajustes ni de almacenamiento seguro**: la key entra únicamente por `--dart-define-from-file=.env`, no hay pantalla que la pida y no hay secreto persistido que testear. La navegación es **`go_router`** con los paths `/`, `/breeds` y `/breeds/:id`, no `Navigator` con rutas nombradas.
-> Sin paquetes nuevos: `flutter_test` y lo que ya trae el SDK o el propio `http` (`package:http/testing.dart`). Los dobles propios son clases escritas a mano (§2: sin code generation) y el cliente HTTP se sustituye con `MockClient`, que viene con `http`: **ningún paquete de mocking y ningún test abre un socket**.
+> Derivado de `plans/plan/00-index.md` y de los cuatro documentos de PR (`plans/plan/01-pr-01-05.md`, `plans/plan/02-pr-06-12.md`, `plans/plan/03-pr-13-14.md` y **`plans/plan/04-pr-15-21.md`**, que cubre PR-15 a PR-22), con la arquitectura en `plans/architecture/{00-overview,01-bootstrap,02-model-and-network,03-navigation-ui}.md`. La primera cola va de **PR-01 a PR-14** (canal nativo en PR-13, icono y splash animado en PR-14) y la **segunda, vigente, de PR-15 a PR-22**: contrato re-medido, codegen, paginación y búsqueda en el servidor, detalle por `id`, caché de 1 h, datos vacíos ocultos y paleta. **No hay PR de ajustes ni de almacenamiento seguro**: la key entra únicamente por `--dart-define-from-file=.env`, no hay pantalla que la pida y no hay secreto persistido que testear. La navegación es **`go_router`** con los paths `/`, `/breeds` y `/breeds/:id`, no `Navigator` con rutas nombradas.
+> `flutter_test` y lo que ya trae el SDK o el propio `http` (`package:http/testing.dart`); **ningún paquete de mocking y ningún test abre un socket**. Los dobles siguen siendo **clases escritas a mano**: el codegen de PR-16 genera modelos y providers, no fakes, así que la regla de `plans/architecture/01-bootstrap.md` no cambia. El cliente HTTP se sustituye con `MockClient`, que viene con `http`.
 >
 > **Idioma en el código.** Las tablas de casos de este documento están en español porque son prosa para el lector; lo que se escribe en código va en **inglés**.
 > Todo nombre de `test(` y de `group(`, todo `reason:` y todo nombre de archivo de test (`breed_test.dart`, `breeds_api_test.dart`) se escribe en inglés: la tabla se lee en español y se escribe en inglés, sin traducir el nombre del test.
 > El español queda reservado para dos cosas: la prosa de los `.md` y el copy de UI, que vive como constantes en `app_strings.dart` y nunca como literal dentro de un widget (`plans/architecture/03-navigation-ui.md`, «Convenciones de idioma»).
 
 ## Estado actual
+
+> **Actualizado tras PR-14.** El párrafo de abajo describe el primer día del repo y queda como registro histórico: hoy la suite tiene los helpers y fixtures de la Fase 1, las secciones 2a a 2j completas, y suma la Fase 4 de la segunda cola (PR-15 a PR-22). Los números vigentes están en §10 de `plans/pendientes.md` (248 casos, global 91.23 %, `lib/core/` en 73.85 % — por debajo de su 90 %) y en la Fase 4 de este documento.
 
 - **1 archivo de test** (`test/widget_test.dart`) con **1 caso**: `Counter increments smoke test`, el smoke test que genera `fvm flutter create`. **0 casos sobre código de la app**: el test monta `MyApp` y verifica un contador (`find.text('0')`, `find.byIcon(Icons.add)`); la app que vamos a construir no tiene contador
 - `lib/` sólo tiene el `main.dart` del template (la app del contador). No existe `lib/core/`, `lib/features/` ni `lib/shared/`: no hay nada más que testear todavía
@@ -166,7 +168,7 @@ Se elimina el archivo completo y no se reemplaza por nada: la primera pantalla r
 | Body que no decodifica (`jsonDecode` lanza `FormatException`) | `ParseException` |
 | Todos los casos de error anteriores | Lo lanzado `is AppException` y nunca `is http.ClientException`, `is SocketException`, `is TimeoutException` ni `is FormatException`: nada escapa de `core/network/` |
 
-**`/breeds/{id}` queda fuera del alcance, explícitamente.** `BreedsApi` expone sólo `fetchBreeds()`: el detalle resuelve la raza por `id` desde la lista ya cargada y no hay `fetchBreedById`. El objeto suelto que devuelve `/breeds/{id}` (medido: 974 bytes para `abys`) no se consume; su única huella en los tests es el caso negativo "respuesta con forma de objeto → `ParseException`". Si algún día se agrega el by-id, entra como método nuevo con su propio caso de objeto-suelto, no como cambio de `fetchBreeds()`.
+**`/breeds/{id}` está dentro del alcance desde PR-17.** Este párrafo queda como registro histórico. Hoy `BreedsApi` expone `fetchById(id)` además de `fetchPage(...)` y `search(...)`: el detalle pide la raza por `id` y pinta primero lo que traía la lista (FR-12), y el objeto suelto se parsea como objeto. Los casos nuevos están en **4a** y **4e** de la Fase 4; el caso negativo «objeto → `ParseException`» se borra en la auditoría de PR-21 porque ya no describe una regla del producto.
 
 **Verificar**: `fvm flutter test test/core/network/breeds_api_test.dart`
 
@@ -343,6 +345,112 @@ Depende de que **todas** las secciones de la Fase 2 estén completas.
 7. Chequeo de "cero red": `grep -rn 'MockClient' test/` aparece sólo en `breeds_api_test.dart` y en los helpers; no existe ningún `http.Client()` real en `test/`, y `grep -rn 'CachedNetworkImageProvider' test/` no devuelve nada (las imágenes llegan como `MemoryImage` desde `pumpApp`). Un cliente real o una imagen real en un test es un test mal escrito.
 8. Chequeo de "cero key duplicada": ningún archivo de `test/` contiene la key real ni lee `.env`; el header se compara contra el literal falso `'test-key'` que se inyecta por constructor.
 9. Chequeo de "cero canal nativo real": ningún test invoca el `MethodChannel` sin `setMockMethodCallHandler`; el único canal del repo es el de `power_save_service.dart`.
+
+## Fase 4 — Segunda cola (PR-15 a PR-22)
+
+> Estas secciones se escriben con el mismo formato que la Fase 2 y reemplazan lo que la primera cola dejó obsoleto: `filteredBreedsProvider`, el filtro en memoria, `fetchBreeds()` y el `—` de los campos ausentes. Los umbrales de la Fase 3 **no cambian**.
+
+### 4a. `BreedsApi` con página, búsqueda y detalle (PR-17)
+
+**Archivo**: `test/core/network/breeds_api_test.dart` · **Setup**: `MockClient` + `apiKey: 'test-key'`
+
+| Caso | Qué valida |
+|---|---|
+| `fetchPage(page: 0, limit: 25)` | La URL lleva `limit=25&page=0`; el header `x-api-key` sigue siendo el único de auth |
+| Headers `pagination-count`/`page`/`limit` | Se parsean a `BreedsPage.totalCount/page/limit`; un header ausente degrada sin lanzar |
+| `search('beng', ...)` | La `q` va codificada en la URL y la respuesta se mapea a `BreedsPage` |
+| Búsqueda sin coincidencias | `BreedsPage` con `items` vacío, **nunca** una excepción: el vacío es estado de datos |
+| `fetchById('abys')` | Parsea un **objeto suelto**, no un array |
+| `fetchById('no-existe')` → `404` | `ServerException(404)` por `error_mapper` |
+
+### 4b. `CachedBreedsRepository` (PR-17)
+
+**Archivo**: `test/features/breeds/data/cached_breeds_repository_test.dart` · **Setup**: reloj fijo inyectado
+
+| Caso | Qué valida |
+|---|---|
+| Dos `getPage` iguales dentro de la hora | Un solo request al remoto |
+| Páginas distintas (`0` y `1`) | Dos requests: la clave incluye `page` y `limit` |
+| A los 59:59 con TTL de 1 h | Golpea caché |
+| A los 60:01 | Vuelve a pedir: el borde del TTL se mide exacto |
+| Error del remoto | No se cachea: el segundo intento sale a la red |
+| Dos `search` con la misma `q` | **No** se cachea: la búsqueda siempre va al endpoint |
+| `clearCache()` | La siguiente lectura sale a la red |
+| `getById` dos veces | Un solo request, y la misma clave sirve al detalle |
+
+### 4c. Estado paginado (PR-18)
+
+**Archivo**: `test/features/breeds/application/breeds_notifier_test.dart`
+
+| Caso | Qué valida |
+|---|---|
+| `loadMore()` | Agrega la página siguiente en orden, sin duplicar el último ítem de la anterior |
+| `loadMore()` durante la carga en vuelo | Un solo request: el guarda es del estado, no un `bool` local |
+| `hasMore` falso en la última página | `loadMore()` no pide nada |
+| La página siguiente falla | Los ítems previos siguen en pantalla y el error queda expuesto |
+| `refresh()` | Limpia caché y vuelve a la página 0 |
+
+### 4d. Búsqueda en el servidor (PR-18)
+
+**Archivo**: `test/features/breeds/application/breeds_search_test.dart`
+
+| Caso | Qué valida |
+|---|---|
+| Cuatro teclas dentro de la ventana del debounce | Un solo `search` |
+| Espera `AppDurations.searchDebounce` | El test lee el token, no un literal: ajustar el valor no rompe la suite |
+| Query `''` después de una búsqueda | Vuelve a la lista desde la caché, con **cero** requests nuevos |
+| Query con coincidencia en `origin` y no en el nombre | No devuelve nada por filtrado local: **no existe** `filteredBreedsProvider` |
+| `429` durante una búsqueda | El cooldown se activa igual que en la carga inicial |
+
+### 4e. Detalle por `id` (PR-18 y PR-20)
+
+**Archivo**: `test/features/breeds/application/breed_detail_provider_test.dart` y `breed_detail_screen_test.dart`
+
+| Caso | Qué valida |
+|---|---|
+| `id` presente en la lista | El provider devuelve el objeto del endpoint y la pantalla pinta la semilla antes de que resuelva |
+| `getById` falla con semilla | Devuelve el de la lista y **no** lanza: no hay `error_view` |
+| `getById` falla sin semilla | Lanza `ServerException`/`NetworkException` y la pantalla muestra error con reintento |
+| `404` sin semilla | `notFoundMessage` con acción de volver |
+| Raza **completa** | Todas las filas, en el orden del design system |
+| Raza **vacía** (descripción, origen, puntajes y `life_span` vacíos) | Cero filas y ningún `—` en pantalla |
+| Raza mixta | Sólo las filas con valor |
+
+### 4f. Listado: scroll, esqueletos y landscape (PR-19)
+
+**Archivo**: `test/features/breeds/presentation/landing_screen_test.dart` y `breed_card_skeleton_test.dart`
+
+| Caso | Qué valida |
+|---|---|
+| Scroll hasta el final con dos páginas | `pageCalls == 2` y la segunda tanda visible |
+| `hasMore` falso | No hay requests al llegar al final |
+| Antes de la primera página | Esqueletos visibles, con la altura de una tarjeta real |
+| Landscape compacto (`568×320`) y medium (`852×393`) | **2 columnas** |
+| Portrait `390×844` | 1 columna |
+| Foto con URL que falla | Se ve el logo del splash, con la proporción reservada |
+| Raza con `imageUrl == null` | Placeholder del design system y **no** el logo |
+| `disableAnimations` | Sin fade de imagen |
+
+### 4g. Paleta (PR-22)
+
+**Archivo**: `test/theme/app_colors_guard_test.dart` (**sin cambios**) y la suite de tema
+
+| Caso | Qué valida |
+|---|---|
+| Guard de `Color(0x` | Sigue fallando si aparece un hex fuera de `app_colors.dart`: la paleta nueva no relaja la regla |
+| Contrastes | La tabla de `plans/design_system.md` §2 se verifica contra los tokens: todo par texto/superficie ≥ 4.5:1 |
+
+### Política de tests de esta cola: qué **no** se testea (PR-21)
+
+Criterio acordado: **no se testea la API**, la testea la empresa; y no se escriben tests obvios. Criterio, en orden:
+
+1. **¿Prueba nuestro código o el de TheCatAPI?** Se borra lo segundo («`limit` acepta 1..1000», «el `403` es `403`», «`image` falta en 41/107»). El contrato del endpoint vive en `plans/api_reference.md`, no en la suite.
+2. **¿Prueba lo obvio?** Se borra: getters, `const` constructors, `toString` generado, `expect(1, 1)`.
+3. **¿Protege una regla del producto?** Se queda, incluido el decode tolerante del fixture real: es nuestro parser, no el de la API.
+
+Lo que **sí** se conserva: decode tolerante de los 107 registros, mapeo `status → AppException`, parseo de headers, TTL de la caché, «la búsqueda no filtra en memoria», «el detalle no pierde lo de la lista si falla el request» y «vacío no se dibuja».
+
+---
 
 ## Resumen
 
