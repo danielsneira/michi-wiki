@@ -6,41 +6,68 @@ Un catálogo de razas no es una tienda: es una ficha de museo. La metáfora que 
 
 - **El espécimen manda.** La foto del gato es el único elemento saturado de la pantalla; todo lo demás es tinta, papel y aire.
 - **Estructura por plano, no por línea.** La separación la producen el espacio y el salto de tono, nunca un borde dibujado.
-- **Austeridad funcional.** Blanco, negro y gris: sin acentos decorativos, sin gradientes, sin glassmorphism. ~~Un único croma: `error`.~~ **PR-22 reemplaza el neutro por la paleta cálida decidida** (ginger tabby sobre crema, §2): el sistema sigue sin gradientes ni glassmorphism, pero gana un acento cálido y un secundario verde.
+- **Austeridad funcional.** Crema, marrón de pupila y ginger: sin gradientes, sin glassmorphism, sin sombras decorativas. ~~Blanco, negro y gris: sin acentos decorativos. Un único croma: `error`.~~ **PR-22 aplica la paleta cálida decidida** (ginger tabby sobre crema, §2): el sistema sigue sin gradientes ni glassmorphism, pero gana un acento cálido (`primary`) y un verde de ojo (`secondary`), los dos medidos. `error` sigue siendo el único croma de estado de fallo.
 
 **Alcance cromático: un único tema claro.** El sistema entrega una sola paleta clara y no define tokens oscuros. El mockup del cliente es exclusivamente claro, así que el modo oscuro queda **fuera de alcance para v1**: especificarlo sería especulación, no diseño verificado.
 
-**Contraste accesible, no negociable.** Texto de cuerpo sobre superficie exige **≥ 4.5:1**; títulos grandes (≥ 24px) exigen **≥ 3:1**. La paleta cumple: `on_surface` (`#111111`) sobre `surface` (`#FFFFFF`) da **18.9:1**, `on_surface_variant` (`#5C5C5C`) sobre `surface` da **6.7:1**, y `on_disabled` (`#9E9E9A`, 2.7:1) queda exento por ser estado deshabilitado.
+**Contraste accesible, no negociable.** Texto de cuerpo sobre superficie exige **≥ 4.5:1**; títulos grandes (≥ 24px) exigen **≥ 3:1**. **PR-22** cumple con la paleta cálida: `on_surface` (`#2C1F18`) sobre `surface` (`#FFF4E6`) da **14.69:1**, `on_surface_variant` (`#644C3D`) **7.32:1**, `primary` (`#9B4A1C`) **5.70:1**, `secondary` (`#30601D`) **6.86:1**, `error` (`#B3261E`) **6.02:1** y `on_primary` (`#FFFFFF`) sobre `primary` **6.19:1**. `on_disabled` (`#A8917C`, 2.76:1) queda exento por ser estado deshabilitado. La tabla completa, par por par, está en §2.
 
 ## 2. Color & Tonal Architecture
 
-> **Paleta decidida (PR-22, decisión del usuario).** La dirección del rediseño es **ginger tabby sobre crema**: acento primario **`#9B4A1C`** (ginger deep) y fondo **`#FFF4E6`**. Los dos contrastes críticos ya están medidos: `#9B4A1C` sobre `#FFF4E6` ≈ **5.7:1** y `#FFFFFF` sobre `#9B4A1C` ≈ **6.2:1**, ambos por encima del 4.5:1 que exige §1. El resto de los tokens —`on_surface` sobre marrón de pupila `#2C1F18`, `secondary` sobre verde de ojo `#6AA84F`, la jerarquía de superficies sobre crema y los estados pressed/disabled— se **deriva y se valida en PR-22**, con la tabla completa de contrastes al lado.
->
-> **Las tablas de abajo son la paleta v1 (neutra) y quedan como registro** hasta que PR-22 las reemplace: `app_colors.dart` es el único archivo con hex y el guard de tokens (`Color(0x`) no se toca, así que aplicar la paleta nueva es editar un archivo y correr el test.
+> **Paleta aplicada en PR-22 (decisión del usuario).** La dirección del rediseño es **ginger tabby sobre crema**: acento primario **`#9B4A1C`** (ginger deep) y fondo **`#FFF4E6`**. El resto de los tokens —`on_surface`, `on_surface_variant`, `secondary`, la jerarquía de superficies sobre crema, `primary_pressed`, `on_disabled`, `outline` y `shadow`— está **derivado y validado** en esta sección, con la tabla completa de contrastes más abajo. `app_colors.dart` es el único archivo con hex y el guard de tokens (`Color(0x`) no se toca: cambiar la paleta es editar un archivo y correr el test.
 
-### Core Palette
+### Core Palette — PR-22
 
-| Token | Hex | Nombre | Uso |
-|-------|-----|--------|-----|
-| `primary` | `#1A1A1A` | Ink | Wordmark del splash, acciones primarias, texto de énfasis |
-| `primary_pressed` | `#000000` | Ink Deep | Único desplazamiento permitido al presionar un control primario |
-| `on_primary` | `#FFFFFF` | Paper | Texto e íconos sobre `primary` |
-| `on_surface` | `#111111` | Ink Text | Nombre de raza, títulos y valores de datos |
-| `on_surface_variant` | `#5C5C5C` | Graphite | Etiquetas, metadatos, placeholder, texto secundario |
-| `on_disabled` | `#9E9E9A` | Ash | Texto e íconos deshabilitados |
-| `outline` | `#8A8A85` | Rye | Anillo de foco e íconos neutros |
-| `outline_variant` | `#1A1A1A` @ 12% | Ghost | Cabello de borde permitido (§4) |
-| `error` | `#B3261E` | Brick | Fallo de búsqueda o de carga. Único croma fuera de la escala neutra |
+| Token | Hex | Nombre | Uso | Razón de la derivación |
+|-------|-----|--------|-----|------------------------|
+| `primary` | `#9B4A1C` | Ginger Deep | Acciones primarias, `Más...` en pressed y foco | **Decidido por el usuario.** 5.70:1 sobre `surface` |
+| `primary_pressed` | `#7A3814` | Ginger Deep Pressed | Único desplazamiento permitido al presionar un control primario | `primary` oscurecido en el mismo tono; 8.74:1 con `on_primary` encima |
+| `on_primary` | `#FFFFFF` | Paper | Texto e íconos sobre `primary` | **Decidido por el usuario.** 6.19:1 sobre `primary` |
+| `on_surface` | `#2C1F18` | Pupil Brown | Nombre de raza, títulos y valores de datos | Marrón de pupila propuesto: 14.69:1 sobre `surface`, 12.54:1 sobre el plano más oscuro. No compite con el acento |
+| `on_surface_variant` | `#644C3D` | Bark | Etiquetas, metadatos, placeholder, texto secundario | `on_surface` aclarado en el mismo tono cálido: 7.32:1 sobre `surface` y **6.25:1 sobre el plano más oscuro**, así que cumple en los cinco planos |
+| `on_disabled` | `#A8917C` | Sand | Texto e íconos deshabilitados | Tono apagado derivado de `on_surface_variant`. Exento del 4.5:1 por estado: 2.76:1 sobre `surface` y 2.46:1 sobre `surface_container_high`, el plano del primario deshabilitado (v1: 2.45:1) |
+| `outline` | `#7B5F4D` | Bark Outline | Anillo de foco e íconos neutros | Marrón cálido; además de anillo es color de ícono, así que cumple contraste de texto: 5.39:1 sobre `surface` y 4.60:1 sobre el plano más oscuro |
+| `outline_variant` | `#9B4A1C` @ 12% | Ghost | Cabello de borde permitido (§4) | `primary` teñido: el cabello se lee cálido sobre crema, no gris |
+| `secondary` | `#30601D` | Eye Green | Marca, chips o estado; admite texto porque está medido | El verde de ojo propuesto `#6AA84F` dio **2.64:1** sobre crema y **falló**: se oscureció en el mismo tono (102° → 103°) hasta `#30601D`, que da 6.86:1 sobre `surface` y 5.86:1 sobre el plano más oscuro |
+| `error` | `#B3261E` | Brick | Fallo de búsqueda o de carga | **Sin cambio.** Único croma de estado: 6.02:1 sobre `surface`, 5.14:1 sobre el plano más oscuro, 6.54:1 con blanco encima |
+| `shadow` | `#2C1F18` | Pupil Brown | Sombra ambiental al 4% (§4) | Sigue a `on_surface` para que el 4% quede cálido en vez de gris |
 
-### Surface Hierarchy — 5 Unified Tiers
+### Surface Hierarchy — 5 Unified Tiers (PR-22)
 
-| Tier | Hex | Uso |
-|------|-----|-----|
-| `surface` | `#FFFFFF` | Lienzo base de splash, landing y detalle |
-| `surface_container_low` | `#F7F7F5` | Tarjetas de raza y campo de búsqueda |
-| `surface_container` | `#F2F2F0` | Barra superior del detalle, bloques agrupados |
-| `surface_container_high` | `#EDEDEA` | Controles deshabilitados y placeholders de carga |
-| `surface_container_highest` | `#E8E8E4` | Tarjeta presionada (estado activo) |
+| Tier | Hex | Luminancia relativa | Uso |
+|------|-----|---------------------|-----|
+| `surface` | `#FFF4E6` | 0.9167 | Lienzo base de splash, landing y detalle |
+| `surface_container_low` | `#FDF0E0` | 0.8858 | Tarjetas de raza y campo de búsqueda |
+| `surface_container` | `#FAEBDA` | 0.8480 | Barra superior del detalle, bloques agrupados |
+| `surface_container_high` | `#F7E6D4` | 0.8112 | Controles deshabilitados y placeholders de carga |
+| `surface_container_highest` | `#F4E1CE` | 0.7754 | Tarjeta presionada (estado activo) |
+
+**La rampa se detiene en `#F4E1CE` a propósito.** La primera derivación bajaba hasta `#EACDB4`; con ese plano el texto `primary` de `Más...` en una tarjeta presionada caía a **4.10:1** y `error` a 4.32:1. Como `primary` y `surface` están decididos, el único grado de libertad es la rampa: comprimida entre L 0.9167 y 0.7754, `primary` da **4.87:1** y `error` **5.14:1** sobre el plano más oscuro. Los saltos entre planos adyacentes quedan en **1.033 / 1.042 / 1.043 / 1.043**, el mismo orden que la rampa v1 aceptada (1.033–1.049), así que la regla «No-Line» sigue funcionando sin borde.
+
+### Tabla de contrastes medida (PR-22)
+
+Calculada con la fórmula de luminancia relativa de WCAG 2.1 — `L = 0.2126·R + 0.7152·G + 0.0722·B` sobre canales linealizados (`c ≤ 0.03928 → c/12.92`, si no `((c+0.055)/1.055)^2.4`), y `ratio = (L_claro + 0.05) / (L_oscuro + 0.05)`. Reproducible con cualquier calculadora WCAG: no hay valores «pendientes de medir».
+
+| Token de texto | `surface` | `_container_low` | `_container` | `_container_high` | `_container_highest` |
+|---|---|---|---|---|---|
+| `on_surface` `#2C1F18` | 14.69:1 | 14.22:1 | 13.64:1 | 13.09:1 | 12.54:1 |
+| `on_surface_variant` `#644C3D` | 7.32:1 | 7.08:1 | 6.80:1 | 6.52:1 | 6.25:1 |
+| `primary` `#9B4A1C` | 5.70:1 | 5.52:1 | 5.30:1 | 5.08:1 | 4.87:1 |
+| `secondary` `#30601D` | 6.86:1 | 6.65:1 | 6.38:1 | 6.12:1 | 5.86:1 |
+| `error` `#B3261E` | 6.02:1 | 5.83:1 | 5.59:1 | 5.36:1 | 5.14:1 |
+| `outline` `#7B5F4D` | 5.39:1 | 5.22:1 | 5.01:1 | 4.80:1 | 4.60:1 |
+| `on_disabled` `#A8917C` | 2.76:1 | 2.67:1 | 2.56:1 | 2.46:1 | 2.36:1 |
+
+| Par fijo | Ratio | Mínimo |
+|---|---|---|
+| `on_primary` `#FFFFFF` sobre `primary` `#9B4A1C` | **6.19:1** | 4.5:1 ✓ |
+| `on_primary` `#FFFFFF` sobre `primary_pressed` `#7A3814` | **8.74:1** | 4.5:1 ✓ |
+| `on_primary` `#FFFFFF` sobre `error` `#B3261E` | **6.54:1** | 4.5:1 ✓ |
+| `on_disabled` sobre `surface_container_high` (primario deshabilitado) | 2.46:1 | exento por estado |
+
+**Valores propuestos que se descartaron, con su medición:** `secondary` `#6AA84F` → **2.64:1** (falla, se oscureció a `#30601D`); `on_surface_variant` v1 `#5C5C5C` → 6.16:1 pero es un gris frío, fuera de la familia cálida (se reemplazó por `#644C3D`, 7.32:1); `outline` v1 `#8A8A85` → **3.19:1**, gris frío y por debajo del contraste de texto que necesita un ícono (se reemplazó por `#7B5F4D`, 5.39:1); `on_disabled` v1 `#9E9E9A` → 1.94:1 sobre el plano de deshabilitado, un gris frío además (se reemplazó por `#A8917C`, 2.46:1).
+
+**Registro v1 (neutra, superada en PR-22).** `primary` `#1A1A1A`, `primary_pressed` `#000000`, `on_surface` `#111111`, `on_surface_variant` `#5C5C5C`, `on_disabled` `#9E9E9A`, `outline` `#8A8A85`, `outline_variant` `#1A1A1A` @ 12%, `surface` `#FFFFFF`, tiers `#F7F7F5` / `#F2F2F0` / `#EDEDEA` / `#E8E8E4`, `shadow` `#1A1A1A`. Se conserva sólo como historia: ninguna pantalla los usa.
 
 ### The "No-Line" Rule
 
@@ -79,13 +106,13 @@ La profundidad se logra con **estratificación tonal**, no con sombras. Una tarj
 
 ### Ambient Shadows
 
-- **Valor:** `shadow_color` (`#1A1A1A`) con `shadow_blur` (`24px`) y `shadow_opacity` (`4%`). Nunca negro puro; prohibida en tarjetas, listas, campos y hojas. Único uso permitido: la barra superior del detalle, cuando la información scrollea por debajo.
+- **Valor:** `shadow_color` (`#2C1F18`, marrón de pupila: PR-22 lo alinea con `on_surface` para que el 4% quede cálido sobre crema) con `shadow_blur` (`24px`) y `shadow_opacity` (`4%`). Nunca negro puro; prohibida en tarjetas, listas, campos y hojas. Único uso permitido: la barra superior del detalle, cuando la información scrollea por debajo.
 
 ### Ghost Border (Fallback)
 
 Cuando un límite es estructuralmente inevitable:
 
-- **Token:** `outline_variant` (`#1A1A1A` al 12%, `ghost_border_opacity`), grosor 1px, nunca más.
+- **Token:** `outline_variant` (`#9B4A1C` al 12%, `ghost_border_opacity`, PR-22: teñido con el acento para que el cabello lea cálido sobre crema), grosor 1px, nunca más.
 - **Lugares permitidos, exhaustivos:** (a) perímetro de tarjeta solo cuando se apoya sobre un plano ya teñido; (b) separador inferior entre filas de datos del detalle.
 - **Principio:** se intuye, no se ve. Si se nota la línea, está mal.
 
@@ -177,8 +204,8 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 
 ### Do
 
-- Usá `surface` como base de todo lo que no es espécimen: el blanco es el fondo por defecto.
-- Dejá que la foto del gato sea el único elemento con color saturado de la pantalla y verificá el contraste de todo par texto/superficie antes de aprobarlo.
+- Usá `surface` como base de todo lo que no es espécimen: la crema es el fondo por defecto (PR-22).
+- Dejá que la foto del gato sea el único elemento con color libre: el acento `primary` y el `secondary` son dos tonos medidos, no color decorativo, y verificá el contraste de todo par texto/superficie antes de aprobarlo (§2).
 - Separá bloques con `space_2xl` entre tarjetas y `space_3xl` entre secciones del detalle.
 - Escribí los labels en español (`Nombre Raza`, `Más...`, `País de origen`, `Inteligencia`, `Adaptabilidad`) y los datos de raza en inglés, tal como llegan.
 - Alineá encabezado y pie de tarjeta a los mismos márgenes horizontales, y fijá la foto del detalle: el scroll mueve solo la información.
@@ -188,7 +215,8 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 - **Está prohibido dibujar bordes de 1px para separar secciones o tarjetas**; el único cabello permitido es el de las filas de datos (§4).
 - **Está prohibido usar sombras en tarjetas, listas, campos o hojas.**
 - **Está prohibido especificar modo oscuro en v1**; no se agregan tokens oscuros ni variantes por tema.
-- **Está prohibido introducir un color de acento**; `error` es el único croma fuera de la escala neutra.
+- **Está prohibido introducir un croma nuevo.** Desde PR-22 la paleta tiene exactamente dos cromas más el de error: `primary` (ginger) y `secondary` (verde de ojo), ambos medidos en §2. ~~`error` es el único croma fuera de la escala neutra.~~ Cualquier otro hex es una violación del design system, y el guard de tokens lo impide dentro de `lib/`.
+- **Está prohibido usar un hex fuera de `app_colors.dart`**, incluido un valor «casi igual» para ajustar un contraste a mano: si un par no llega al mínimo, se corrige el token, no el widget.
 - **Está prohibido animar la foto del detalle** con parallax, zoom o escala, y superponerle texto, badge o degradado.
 - **Está prohibido atenuar datos faltantes con opacidad** y ~~se escribe `—` en `on_surface_variant`~~: **desde PR-20 el dato vacío no se dibuja** (ni valor, ni label, ni fila), porque mostrar `—` comunica menos con más ruido. Tampoco se dibuja una celda vacía. **Está prohibido usar una segunda familia tipográfica** o reemplazar `Source Serif 4` / `Inter`.
 - **Está prohibido rellenar con contenido decorativo** una pantalla austera: si sobra espacio, sobra espacio.
@@ -197,20 +225,21 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 
 | Category | Token | Value |
 |----------|-------|-------|
-| **Core** | `primary` | `#9B4A1C` (PR-22; v1: `#1A1A1A`) |
-| | `primary_pressed` | `#000000` |
+| **Core** | `primary` | `#9B4A1C` (PR-22) |
+| | `primary_pressed` | `#7A3814` (PR-22) |
 | | `on_primary` | `#FFFFFF` |
-| | `on_surface` | `#111111` |
-| | `on_surface_variant` | `#5C5C5C` |
-| | `on_disabled` | `#9E9E9A` |
-| | `outline` | `#8A8A85` |
-| | `outline_variant` | `#1A1A1A` @ 12% |
+| | `on_surface` | `#2C1F18` (PR-22) |
+| | `on_surface_variant` | `#644C3D` (PR-22) |
+| | `on_disabled` | `#A8917C` (PR-22) |
+| | `outline` | `#7B5F4D` (PR-22) |
+| | `outline_variant` | `#9B4A1C` @ 12% (PR-22) |
+| | `secondary` | `#30601D` (PR-22) |
 | | `error` | `#B3261E` |
-| **Surface** | `surface` | `#FFF4E6` (PR-22; v1: `#FFFFFF`) |
-| | `surface_container_low` | `#F7F7F5` |
-| | `surface_container` | `#F2F2F0` |
-| | `surface_container_high` | `#EDEDEA` |
-| | `surface_container_highest` | `#E8E8E4` |
+| **Surface** | `surface` | `#FFF4E6` (PR-22) |
+| | `surface_container_low` | `#FDF0E0` (PR-22) |
+| | `surface_container` | `#FAEBDA` (PR-22) |
+| | `surface_container_high` | `#F7E6D4` (PR-22) |
+| | `surface_container_highest` | `#F4E1CE` (PR-22) |
 | **Typography** | `font_display` | Source Serif 4 |
 | | `font_body` | Inter |
 | | `type_display` | 2.5rem / 1.15 / 600 |
@@ -239,7 +268,7 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 | | `breakpoint_compact_max` | 600 lógicos |
 | | `breakpoint_medium_max` | 1024 lógicos |
 | | `list_columns` | 1 / 2 / 3 según breakpoint; **piso de 2 en landscape (PR-19)** |
-| **Elevation** | `shadow_color` | `#1A1A1A` |
+| **Elevation** | `shadow_color` | `#2C1F18` (PR-22) |
 | | `shadow_blur` | 24px |
 | | `shadow_opacity` | 4% |
 | | `ghost_border_opacity` | 12% |

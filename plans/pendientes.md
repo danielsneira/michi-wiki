@@ -121,7 +121,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-19 | pendiente |
 | PR-20 | pendiente |
 | PR-21 | pendiente |
-| PR-22 | pendiente |
+| PR-22 | hecho (ver commit) — falta verificación visual en dispositivo |
 
 ## 8. Lo que el humano hace antes de empezar
 
