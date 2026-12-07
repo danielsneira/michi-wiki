@@ -12,7 +12,6 @@ abstract final class AppStrings {
   static const String clearSearchLabel = 'Limpiar búsqueda';
   static const String retryActionLabel = 'Reintentar';
   static const String backActionLabel = 'Volver';
-  static const String emptyValue = '—';
   static const String emptyTitle = 'No hay razas para mostrar';
   static const String emptySearchHint =
       'Revisá la ortografía o probá con otra parte del nombre.';

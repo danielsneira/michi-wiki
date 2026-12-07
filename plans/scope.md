@@ -53,7 +53,7 @@ Los estados no se descubren implementando: se listan acá para que la suite de t
 | Landing | error de parseo | payload con forma inesperada | mensaje genérico de datos | sí |
 | Detalle | con foto | `image` presente (66 de 107) | foto en zona fija, información con scroll | no |
 | Detalle | sin foto | `image` ausente (41 de 107) | placeholder en la zona fija, misma jerarquía | no |
-| Detalle | dato opcional ausente | `origin` nulo, `intelligence`/`adaptability` ausentes | `—` en la fila, la fila no desaparece | no |
+| Detalle | dato opcional ausente | `origin` nulo, `intelligence`/`adaptability` ausentes | la fila no se dibuja: ni label, ni `—`, ni alto reservado (PR-20) | no |
 | Detalle | con scroll | el usuario desplaza la zona de información | la foto sigue fija arriba y la información se desplaza por debajo | no |
 
 El reintento no es un botón decorativo: existe sólo donde repetir la operación puede cambiar el resultado. Un `403` no mejora reintentando, y un `429` empeora.
@@ -213,7 +213,7 @@ Al cerrar M2 el alcance está completo salvo el cierre nativo, y cada requisito 
 ## 8. Riesgos de alcance
 
 - **La key viaja en el cliente.** Cualquier `--dart-define` termina dentro del binario: es extraíble por quien tenga el artefacto. Aceptable para una clave pública de evaluación; inaceptable para una clave con valor. No hay backend que la esconda y el alcance no incluye uno.
-- **`intelligence` y `adaptability` se ven como `—`.** Con la key del plan free esas claves no llegan en ninguno de los 107 registros. La UI lo muestra como ausencia; si un evaluador espera ver esos campos poblados, el motivo está en el README y no en un valor inventado.
+- **`intelligence` y `adaptability` no llegan.** Con la key del plan free esas claves no aparecen en ninguno de los 107 registros. Desde **PR-20** la UI oculta esas filas en vez de escribir `—`: el detalle simplemente no las dibuja. Si un evaluador espera ver esos campos poblados, el motivo está en el README y no en un valor inventado.
 - **41 de 107 razas no traen foto.** El diseño depende de la foto en la tarjeta y en el detalle: el placeholder es parte del alcance, no un detalle de pulido.
 - **El evaluador puede esperar `dio`, BLoC o codegen (`freezed`, `riverpod_generator`).** **El codegen ya se adoptó (PR-16)**: `freezed` para los modelos data-only y `riverpod_generator` para los providers, con `build_runner` en el ciclo, que es la opción que el perfil espera. `dio` y BLoC siguen declinados con razón escrita y disparador de cambio en `plans/stack.md` §3 y §5. `go_router` **sí** se usa: la navegación se resolvió con la opción que el perfil espera. El riesgo de las otras no se elimina argumentando en el código: se mitiga con las ADR escritas.
 - **No hay pantalla de configuración de la key.** Cambiarla exige recompilar con `--dart-define-from-file=.env`, que es el precio del corte de §4; el README lo explica y el `.env.example` queda versionado. Quien espere pegar la key dentro de la app no lo va a encontrar, y el motivo está escrito en vez de disimulado.
@@ -221,4 +221,4 @@ Al cerrar M2 el alcance está completo salvo el cierre nativo, y cada requisito 
 - **Tres hitos con un solo hito de revisión declarado.** M2 y M3 heredan las decisiones de M1; si M1 se aprueba con reservas, esas reservas no se resuelven solas en M2.
 - **El alcance depende de que la key del enunciado siga vigente.** Toda la verificación de contrato se hizo con esa key; si deja de servir, la app queda en `403` y la evidencia de los 107 registros pasa a ser histórica, no reproducible en vivo.
 - **El límite de 10 requests por minuto es del plan free.** Una sola llamada por carga lo respeta con margen; cualquier funcionalidad futura que consulte por tecla o por pantalla lo rompe sin que nada lo avise en tiempo de desarrollo.
-- **El diseño asume datos que la key pública no entrega.** `intelligence` y `adaptability` existen en el modelo para no tocar código cuando haya plan completo, pero la pantalla de detalle no puede mostrar más de lo que recibe: el diseño debe verse completo con `—` en esos campos.
+- **El diseño asume datos que la key pública no entrega.** `intelligence` y `adaptability` existen en el modelo para no tocar código cuando haya plan completo, pero la pantalla de detalle no puede mostrar más de lo que recibe: desde **PR-20** el diseño se ve completo con esas filas **ocultas**, no con `—` en su lugar.

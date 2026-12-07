@@ -26,36 +26,43 @@ void main() {
 
     expect(find.text(AppStrings.originLabel), findsOneWidget);
     expect(find.text('Egypt'), findsOneWidget);
-    expect(find.text(AppStrings.emptyValue), findsNothing);
   });
 
-  testWidgets('a null value renders the em dash instead of null', (
+  testWidgets('a null value draws nothing: no label, no filler, no space', (
     tester,
   ) async {
     await pumpSharedUi(tester, _stacked());
 
-    expect(find.text(AppStrings.originLabel), findsOneWidget);
-    expect(find.text(AppStrings.emptyValue), findsOneWidget);
-    expect(find.text('null'), findsNothing);
+    expect(find.text(AppStrings.originLabel), findsNothing);
+    expect(find.byType(Text), findsNothing);
+    expect(tester.getSize(find.byType(InfoRow)).height, 0);
   });
 
-  testWidgets('an empty value renders the em dash', (tester) async {
+  testWidgets('an empty value draws nothing', (tester) async {
     await pumpSharedUi(tester, _stacked(value: ''));
 
-    expect(find.text(AppStrings.emptyValue), findsOneWidget);
+    expect(find.text(AppStrings.originLabel), findsNothing);
+    expect(find.byType(Text), findsNothing);
+    expect(tester.getSize(find.byType(InfoRow)).height, 0);
   });
 
-  testWidgets('the stacked row keeps the data row height without a value', (
+  testWidgets('a whitespace-only value draws nothing', (tester) async {
+    await pumpSharedUi(tester, _stacked(value: '   '));
+
+    expect(find.text(AppStrings.originLabel), findsNothing);
+    expect(find.byType(Text), findsNothing);
+    expect(tester.getSize(find.byType(InfoRow)).height, 0);
+  });
+
+  testWidgets('the stacked row keeps the data row height with a value', (
     tester,
   ) async {
     await pumpSharedUi(tester, _stacked(value: 'Egypt'));
-    final withValue = tester.getSize(find.byType(InfoRow));
 
-    await pumpSharedUi(tester, _stacked());
-    final withoutValue = tester.getSize(find.byType(InfoRow));
-
-    expect(withValue.height, AppSpacing.dataRowHeight);
-    expect(withoutValue.height, withValue.height);
+    expect(
+      tester.getSize(find.byType(InfoRow)).height,
+      AppSpacing.dataRowHeight,
+    );
   });
 
   testWidgets('the inline row puts the value on the right', (tester) async {
@@ -69,16 +76,12 @@ void main() {
     expect(size.height, AppSpacing.dataRowHeight);
   });
 
-  testWidgets('the inline row keeps its height when the value is missing', (
+  testWidgets('the inline row collapses when the value is missing', (
     tester,
   ) async {
-    await pumpSharedUi(tester, _inline(value: '5'));
-    final withValue = tester.getSize(find.byType(InfoRow));
-
     await pumpSharedUi(tester, _inline());
-    final withoutValue = tester.getSize(find.byType(InfoRow));
 
-    expect(withoutValue.height, withValue.height);
-    expect(withoutValue.height, AppSpacing.dataRowHeight);
+    expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+    expect(tester.getSize(find.byType(InfoRow)).height, 0);
   });
 }

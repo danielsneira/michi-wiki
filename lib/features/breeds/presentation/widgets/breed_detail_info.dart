@@ -21,8 +21,10 @@ String _descriptionOf(Breed breed) =>
 
 /// The scrollable zone of the detail: the full description, then the data rows.
 ///
-/// Every row is always drawn. A missing value degrades the value, never the
-/// structure, and `lifeSpan` is shown exactly as the payload carries it.
+/// Nothing without a value is drawn (design system §6, PR-20): the description
+/// block disappears with its `space3xl` separator, and a row without a value
+/// does not exist, label included. `lifeSpan` is shown exactly as the payload
+/// carries it.
 class BreedDetailInfo extends StatelessWidget {
   const BreedDetailInfo({required this.breed, super.key});
 
@@ -41,47 +43,49 @@ class BreedDetailInfo extends StatelessWidget {
         Theme.of(context).extension<AppTypographyExtension>() ??
         AppTypographyExtension.standard();
 
+    final description = _descriptionOf(breed);
+    final rows = <({String label, String? value})>[
+      (label: AppStrings.nameLabel, value: breed.name),
+      (label: AppStrings.detailCountryLabel, value: breed.origin),
+      (
+        label: AppStrings.intelligenceLabel,
+        value: breed.intelligence?.toString(),
+      ),
+      (
+        label: AppStrings.adaptabilityLabel,
+        value: breed.adaptability?.toString(),
+      ),
+      (label: AppStrings.lifeSpanLabel, value: breed.lifeSpan),
+    ].where((row) => InfoRow.hasValue(row.value)).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            spacing.space16,
-            spacing.space16,
-            spacing.space16,
-            0,
+        if (description.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              spacing.space16,
+              spacing.space16,
+              spacing.space16,
+              0,
+            ),
+            child: Text(
+              description,
+              style: typography.body.copyWith(color: colors.onSurface),
+            ),
           ),
-          child: Text(
-            _descriptionOf(breed),
-            style: typography.body.copyWith(color: colors.onSurface),
+        // The separator belongs to the pair: with no description to separate
+        // from, it is not reserved either.
+        if (description.isNotEmpty && rows.isNotEmpty)
+          const SizedBox(height: AppSpacing.space32),
+        if (description.isEmpty && rows.isNotEmpty)
+          SizedBox(height: spacing.space16),
+        for (final row in rows)
+          InfoRow(
+            label: row.label,
+            value: row.value,
+            layout: InfoRowLayout.inline,
           ),
-        ),
-        const SizedBox(height: AppSpacing.space32),
-        InfoRow(
-          label: AppStrings.nameLabel,
-          value: breed.name,
-          layout: InfoRowLayout.inline,
-        ),
-        InfoRow(
-          label: AppStrings.detailCountryLabel,
-          value: breed.origin,
-          layout: InfoRowLayout.inline,
-        ),
-        InfoRow(
-          label: AppStrings.intelligenceLabel,
-          value: breed.intelligence?.toString(),
-          layout: InfoRowLayout.inline,
-        ),
-        InfoRow(
-          label: AppStrings.adaptabilityLabel,
-          value: breed.adaptability?.toString(),
-          layout: InfoRowLayout.inline,
-        ),
-        InfoRow(
-          label: AppStrings.lifeSpanLabel,
-          value: breed.lifeSpan,
-          layout: InfoRowLayout.inline,
-        ),
         SizedBox(height: spacing.space24),
       ],
     );

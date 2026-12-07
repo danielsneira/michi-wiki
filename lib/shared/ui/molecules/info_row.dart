@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
@@ -14,10 +13,13 @@ enum InfoRowLayout {
   inline,
 }
 
-/// A `label: value` pair that always draws its row.
+/// A `label: value` pair. A row without a value does not exist.
 ///
-/// A missing value degrades the **value**, never the structure: null or empty
-/// renders [AppStrings.emptyValue] and the row keeps its height.
+/// A missing value hides the whole row —label included— instead of degrading
+/// the value to a filler glyph: `Inteligencia —` said "there is no data" while
+/// occupying a row to say it. The rule is product-wide (design system §6,
+/// PR-20), so [hasValue] is the single definition of "there is something to
+/// draw", shared by the row, the card foot and the detail sheet.
 class InfoRow extends StatelessWidget {
   const InfoRow({
     required this.label,
@@ -29,14 +31,21 @@ class InfoRow extends StatelessWidget {
   /// Field label, already localized by the caller.
   final String label;
 
-  /// Raw value; null or empty becomes [AppStrings.emptyValue].
+  /// Raw value. `null`, empty or whitespace-only draws nothing at all.
   final String? value;
 
   /// Arrangement of label and value.
   final InfoRowLayout layout;
 
+  /// Whether [value] carries something worth drawing.
+  static bool hasValue(String? value) =>
+      value != null && value.trim().isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
+    final current = value;
+    if (!hasValue(current)) return const SizedBox.shrink();
+
     final colors =
         Theme.of(context).extension<AppColorsExtension>() ??
         AppColorsExtension.light;
@@ -47,8 +56,6 @@ class InfoRow extends StatelessWidget {
         Theme.of(context).extension<AppTypographyExtension>() ??
         AppTypographyExtension.standard();
 
-    final current = value ?? '';
-    final hasValue = current.isNotEmpty;
     final labelText = Text(
       label,
       style: typography.label.copyWith(color: colors.onSurfaceVariant),
@@ -56,10 +63,8 @@ class InfoRow extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
     );
     final valueText = Text(
-      hasValue ? current : AppStrings.emptyValue,
-      style: typography.bodySmall.copyWith(
-        color: hasValue ? colors.onSurface : colors.onSurfaceVariant,
-      ),
+      current!,
+      style: typography.bodySmall.copyWith(color: colors.onSurface),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );

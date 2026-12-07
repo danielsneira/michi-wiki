@@ -15,7 +15,7 @@ UI labels are in Spanish. Breed data from the API stays in English and is never 
 ## Non-negotiables
 
 1. **The app runs on both iOS and Android.** A change that only works on one platform is not done.
-2. **Never fabricate breed data.** If a field is missing, **the UI does not draw it**: no row, no label, no `—`, no placeholder value inside a field. No defaults, no derived values, no "reasonable" substitutes. `Breed.fromJson` still tolerates `null` and absent keys; hiding is a UI decision, the parser never invents.
+2. **Never fabricate breed data.** If a field is missing, **the UI does not draw it** (PR-20): no row, no label, no `—`, no placeholder value inside a field. No defaults, no derived values, no "reasonable" substitutes. `Breed.fromJson` still tolerates `null` and absent keys; hiding is a UI decision, the parser never invents.
 3. **Never invent an API field.** Use only the fields the payload actually carries. See the measured contract below; it is authoritative, and `plans/api_reference.md` is where it is re-measured (PR-15) when it changes.
 4. **The statement is the frame.** API with `x-api-key`, mockup fidelity, native components per platform, public repo.
 5. **Secrets never enter version control.** The local secret file is not versioned; `.env.example` documents its shape and is versioned. Do not read, print, or commit the local secret file — and never print the key to "verify" it: load it with `set -a; . ./.env; set +a` inside a shell command or pass it with `--dart-define-from-file=.env`.
@@ -171,7 +171,7 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 - Which language to write is decided by the language-rules table above, not by preference: Spanish for human docs and UI copy, English for code, comments, tests, commits, and messages.
 - No magic numbers. Spacing, radii, and durations come from theme tokens.
 - Models are data-only `@freezed` classes: `const`, no mutable state, `==`/`hashCode`/`copyWith` generated, `fromJson` written by hand. Generated files are committed and never hand-edited.
-- **A missing value is not drawn.** No `—`, no empty label, no `Text('')` in its place: an empty row, cell or description simply does not exist. In the grid the card keeps its fixed tile height; in the detail the block collapses.
+- **A missing value is not drawn (PR-20).** No `—`, no empty label, no `Text('')` in its place: an empty row, cell or description simply does not exist, and the separator above it is not reserved either. In the grid the card keeps the row height its neighbours have (the foot row's space is reserved, never drawn); in the detail the block collapses. `InfoRow.hasValue` is the one definition of "there is something to draw".
 - Pagination, search and detail-by-id go through the repository: no widget and no provider builds a URL, knows `page`/`limit`, or filters breeds in memory. The only place that knows how the endpoint paginates is `BreedsApi`.
 - The 1-hour cache is a decorator on the repository (`CachedBreedsRepository`) with an injected clock. Never call `DateTime.now()` inside the cache; never cache an error; never cache a search query.
 - Widgets up to ~150 lines. Past that, split into smaller widgets with a clear responsibility.
@@ -216,7 +216,7 @@ Measured against all 107 breeds. Do not re-derive this by probing the API, and d
 
 Consequences you must respect:
 
-- **A missing field is hidden, not rendered.** No `—`, no empty label, no reserved row: the field does not exist on screen. A missing photo is different from a failed photo: no `image` → design-system placeholder, download error → the splash logo.
+- **A missing field is hidden, not rendered (PR-20).** No `—`, no empty label, no reserved row in the detail: the field does not exist on screen. In the card foot the row is not drawn either; the space a full foot row takes is reserved so the grid row keeps one height. A missing photo is different from a failed photo: no `image` → design-system placeholder, download error → the splash logo.
 - `life_span` is displayed as returned. Do not convert it to a number or a range object.
 - Decode tolerantly: `as num?` for numeric fields, then narrow.
 - A page is not "everything": `hasMore` comes from `pagination-count` on `/breeds` and from `items.length < limit` on search, never from a guess of 107.

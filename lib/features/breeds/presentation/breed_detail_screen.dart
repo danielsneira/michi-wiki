@@ -11,6 +11,7 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/features/breeds/application/breed_detail_provider.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
@@ -35,14 +36,22 @@ class BreedDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final breed = ref.watch(breedDetailProvider(id));
+    final detail = ref.watch(breedDetailProvider(id));
     final imageFactory = ref.watch(networkImageFactoryProvider);
+    final seeded = _seededBreed(ref, id);
 
-    return breed.when(
+    return detail.when(
       // A retry must show the indicator again instead of the stale error.
       skipLoadingOnRefresh: false,
-      loading: () => _stateShell(const AppLoadingIndicator()),
+      loading: () => seeded == null
+          ? _stateShell(const AppLoadingIndicator())
+          // The breed the user tapped is already known: paint it in the same
+          // layout the answer will use, so nothing jumps when it lands.
+          : _loaded(context, seeded, imageFactory),
       error: (error, stackTrace) {
+        // A failed refresh keeps the record the list already had: that is the
+        // breed the user asked for, and an error screen would take it away.
+        if (seeded != null) return _loaded(context, seeded, imageFactory);
         if (_isNotFound(error)) {
           return _NotFoundView(onBack: () => _goBack(context));
         }
@@ -55,12 +64,32 @@ class BreedDetailScreen extends ConsumerWidget {
           ),
         );
       },
-      data: (breed) => _DetailLayout(
-        breed: breed,
-        imageFactory: imageFactory,
-        onBack: () => _goBack(context),
-      ),
+      data: (breed) => _loaded(context, breed, imageFactory),
     );
+  }
+
+  /// The loaded layout, wired to the back action of this screen.
+  Widget _loaded(
+    BuildContext context,
+    Breed breed,
+    NetworkImageFactory imageFactory,
+  ) => _DetailLayout(
+    breed: breed,
+    imageFactory: imageFactory,
+    onBack: () => _goBack(context),
+  );
+
+  /// The record the list already holds for [id], or `null` when it has none.
+  ///
+  /// Read here and not in the provider, which reads the seed once when it runs:
+  /// a deep link can mount before the list lands, and watching the list is what
+  /// lets that frame paint as soon as the record exists.
+  static Breed? _seededBreed(WidgetRef ref, String id) {
+    final state = ref.watch(breedsNotifierProvider).value;
+    for (final breed in state?.items ?? const <Breed>[]) {
+      if (breed.id == id) return breed;
+    }
+    return null;
   }
 
   /// Whether [error] is the unknown-id answer of the detail endpoint.

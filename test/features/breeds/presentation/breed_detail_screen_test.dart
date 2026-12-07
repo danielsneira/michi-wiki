@@ -16,6 +16,7 @@ import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart'
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
+import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
@@ -65,6 +66,16 @@ Breed _persian() {
   );
 }
 
+Breed _bare() {
+  return const Breed(
+    id: 'breed-01',
+    name: '',
+    description: '',
+    temperament: '',
+    lifeSpan: '',
+  );
+}
+
 /// Completes only when the test says so: the loading state stays observable.
 ///
 /// The list read and the detail read are separate completers on purpose: the
@@ -82,6 +93,32 @@ final class _PendingRepository extends BreedsRepositoryStub {
   Future<BreedsPage> getPage({required int page, required int limit}) {
     pageCalls++;
     return completer.future;
+  }
+
+  @override
+  Future<Breed> getById(String id) {
+    byIdCalls++;
+    return detail.future;
+  }
+}
+
+/// The list answers at once and the detail read stays in flight: the state a
+/// seeded detail has to paint through.
+final class _SeededPendingDetailRepository extends BreedsRepositoryStub {
+  _SeededPendingDetailRepository(this.breeds);
+
+  final List<Breed> breeds;
+  final Completer<Breed> detail = Completer<Breed>();
+  int pageCalls = 0;
+  int byIdCalls = 0;
+
+  @override
+  List<Breed> get servedBreeds => breeds;
+
+  @override
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
+    return pageOf(breeds, page: page, limit: limit);
   }
 
   @override
@@ -418,7 +455,7 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
-    testWidgets('null intelligence and adaptability still draw the row', (
+    testWidgets('null intelligence and adaptability draw no row and no label', (
       tester,
     ) async {
       await _pumpDetail(
@@ -429,22 +466,82 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(InfoRow), findsNWidgets(5));
-      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
-      expect(find.text(AppStrings.adaptabilityLabel), findsOneWidget);
-      expect(find.text(AppStrings.emptyValue), findsNWidgets(2));
-      expect(find.text('null'), findsNothing);
+      expect(find.byType(InfoRow), findsNWidgets(3));
+      expect(find.text(AppStrings.nameLabel), findsOneWidget);
+      expect(find.text(AppStrings.detailCountryLabel), findsOneWidget);
+      expect(find.text(AppStrings.lifeSpanLabel), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+      expect(find.text(AppStrings.adaptabilityLabel), findsNothing);
+      expect(find.textContaining('—'), findsNothing);
     });
 
-    testWidgets('a null origin shows the em dash', (tester) async {
+    testWidgets('a null origin draws no country row', (tester) async {
       await _pumpDetail(
         tester,
         repository: FakeBreedsRepository(breeds: [_siamese(origin: null)]),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.detailCountryLabel), findsOneWidget);
-      expect(find.text(AppStrings.emptyValue), findsOneWidget);
+      expect(find.byType(InfoRow), findsNWidgets(4));
+      expect(find.text(AppStrings.detailCountryLabel), findsNothing);
+      expect(find.textContaining('—'), findsNothing);
+    });
+
+    testWidgets('an all empty breed draws zero rows and no filler', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(breeds: [_bare()]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InfoRow), findsNothing);
+      expect(find.textContaining('—'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BreedDetailInfo),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+        reason: 'no description, no separator and no row survives',
+      );
+      for (final label in const [
+        AppStrings.nameLabel,
+        AppStrings.detailCountryLabel,
+        AppStrings.intelligenceLabel,
+        AppStrings.adaptabilityLabel,
+        AppStrings.lifeSpanLabel,
+      ]) {
+        expect(find.text(label), findsNothing, reason: 'no $label row');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an empty description draws no block and no separator', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [
+            const Breed(
+              id: 'breed-01',
+              name: 'Siamese',
+              description: '',
+              temperament: 'Talkative',
+              lifeSpan: '14-17',
+              origin: 'Thailand',
+              intelligence: 5,
+              adaptability: 4,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(''), findsNothing);
+      expect(find.byType(InfoRow), findsNWidgets(5));
     });
   });
 
@@ -548,6 +645,63 @@ void main() {
       );
       expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
       expect(find.text('Siamese'), findsNWidgets(2));
+    });
+  });
+
+  group('seeded detail', () {
+    testWidgets('the list record paints while the detail read is in flight', (
+      tester,
+    ) async {
+      final repository = _SeededPendingDetailRepository([_siamese()]);
+      await _pumpDetail(tester, repository: repository);
+      await tester.pump();
+
+      expect(
+        repository.byIdCalls,
+        1,
+        reason: 'the endpoint confirms the seed, it does not replace the wait',
+      );
+      expect(
+        find.byType(CircularProgressIndicator),
+        findsNothing,
+        reason: 'a seeded detail never shows a full screen spinner',
+      );
+      expect(find.text('Siamese'), findsNWidgets(2));
+      expect(find.text(_longDescription), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      repository.detail.complete(
+        const Breed(
+          id: 'breed-01',
+          name: 'Siamese',
+          description: 'Confirmed by the endpoint.',
+          temperament: 'Talkative',
+          lifeSpan: '14-17',
+          origin: 'Thailand',
+          intelligence: 5,
+          adaptability: 4,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Confirmed by the endpoint.'), findsOneWidget);
+      expect(repository.byIdCalls, 1);
+    });
+
+    testWidgets('a failed detail read keeps the seed and shows no error view', (
+      tester,
+    ) async {
+      final repository = PagedBreedsRepository([
+        _siamese(),
+      ], byIdError: const NetworkException());
+      await _pumpDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Siamese'), findsNWidgets(2));
+      expect(find.text(_longDescription), findsOneWidget);
+      expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
+      expect(find.text(AppStrings.retryActionLabel), findsNothing);
+      expect(repository.byIdCalls, 1);
     });
   });
 

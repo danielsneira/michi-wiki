@@ -12,7 +12,6 @@ void main() {
     expect(AppStrings.adaptabilityLabel, 'Adaptabilidad');
     expect(AppStrings.lifeSpanLabel, 'Tiempo de vida');
     expect(AppStrings.searchHint, 'Buscar por raza');
-    expect(AppStrings.emptyValue, '—');
     expect(AppStrings.notFoundMessage, 'Raza no encontrada');
   });
 

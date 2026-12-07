@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,6 +57,18 @@ class BreedCard extends StatelessWidget {
     final typography =
         Theme.of(context).extension<AppTypographyExtension>() ??
         AppTypographyExtension.standard();
+
+    // A cell without a value is not drawn (design system §6, PR-20): the empty
+    // column disappears and the surviving one takes the full width.
+    final footRows = <Widget>[
+      if (InfoRow.hasValue(breed.origin))
+        InfoRow(label: AppStrings.originLabel, value: breed.origin),
+      if (InfoRow.hasValue(breed.intelligence?.toString()))
+        InfoRow(
+          label: AppStrings.intelligenceLabel,
+          value: breed.intelligence?.toString(),
+        ),
+    ];
 
     return Material(
       color: colors.surfaceContainerLow,
@@ -142,23 +155,28 @@ class BreedCard extends StatelessWidget {
             SizedBox(height: spacing.space16),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: spacing.space16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: InfoRow(
-                      label: AppStrings.originLabel,
-                      value: breed.origin,
-                    ),
-                  ),
-                  SizedBox(width: spacing.space16),
-                  Expanded(
-                    child: InfoRow(
-                      label: AppStrings.intelligenceLabel,
-                      value: breed.intelligence?.toString(),
-                    ),
-                  ),
-                ],
+              // No cell means no foot row at all, but the space a full row
+              // takes is reserved: the card keeps the grid height it has next
+              // to a card that does carry data.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: _footHeight(context, typography, spacing),
+                ),
+                child: footRows.isEmpty
+                    ? const SizedBox(width: double.infinity)
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (
+                            var index = 0;
+                            index < footRows.length;
+                            index++
+                          ) ...[
+                            if (index > 0) SizedBox(width: spacing.space16),
+                            Expanded(child: footRows[index]),
+                          ],
+                        ],
+                      ),
               ),
             ),
             SizedBox(height: spacing.space16),
@@ -167,4 +185,39 @@ class BreedCard extends StatelessWidget {
       ),
     );
   }
+
+  /// Height a full foot row takes: label, `space4`, value, or
+  /// [AppSpacing.dataRowHeight] when those two lines fit inside it.
+  ///
+  /// Measured with the engine instead of multiplying `fontSize` by `height`,
+  /// because line boxes are the engine's call — the same reason the skeleton
+  /// measures its header. Reserving it is what keeps a card with no `origin`
+  /// and no `intelligence` at the same height as the cards beside it, at any
+  /// text scale.
+  static double _footHeight(
+    BuildContext context,
+    AppTypographyExtension typography,
+    AppSpacingExtension spacing,
+  ) {
+    double lineHeight(TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: _footProbeText, style: style),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final natural =
+        lineHeight(typography.label) +
+        spacing.space4 +
+        lineHeight(typography.bodySmall);
+    return math.max(natural, AppSpacing.dataRowHeight);
+  }
 }
+
+/// Text whose wrapping is irrelevant: only its line boxes are measured.
+const String _footProbeText = 'Breed';

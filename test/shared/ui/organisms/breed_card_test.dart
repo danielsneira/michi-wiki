@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/models/breed.dart';
+import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
@@ -139,9 +141,8 @@ void main() {
     expect(more, isEmpty);
   });
 
-  testWidgets(
-    'missing origin and intelligence show em dashes and keep height',
-    (tester) async {
+  group('foot row', () {
+    testWidgets('draws both cells when both values exist', (tester) async {
       await pumpSharedUi(
         tester,
         _card(
@@ -149,24 +150,111 @@ void main() {
           imageFactory: FakeNetworkImageFactory().call,
         ),
       );
-      final fullHeight = tester.getSize(find.byType(BreedCard)).height;
-      expect(find.text(AppStrings.emptyValue), findsNothing);
 
+      expect(find.text(AppStrings.originLabel), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text('Egypt'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+    });
+
+    test('draws no cell for a missing value', () async {
+      // The row without a value is not drawn at all: no label, no filler.
+      expect(InfoRow.hasValue(null), isFalse);
+      expect(InfoRow.hasValue(''), isFalse);
+      expect(InfoRow.hasValue('   '), isFalse);
+      expect(InfoRow.hasValue('Egypt'), isTrue);
+    });
+
+    testWidgets('one empty cell leaves the other at full width', (
+      tester,
+    ) async {
       await pumpSharedUi(
         tester,
         _card(
-          _breed(origin: null),
+          _breed(origin: 'Egypt'),
           imageFactory: FakeNetworkImageFactory().call,
         ),
       );
 
       expect(find.text(AppStrings.originLabel), findsOneWidget);
-      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
-      expect(find.text(AppStrings.emptyValue), findsNWidgets(2));
-      expect(find.text('null'), findsNothing);
-      expect(tester.getSize(find.byType(BreedCard)).height, fullHeight);
-    },
-  );
+      expect(find.text('Egypt'), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+
+      // The card keeps the grid height and the surviving cell owns the row.
+      final cell = tester.getSize(find.byType(InfoRow));
+      final content = tester.getSize(find.byType(BreedCard)).width;
+      expect(cell.width, content - AppSpacing.space16 * 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final textScale in const [1.0, 2.0]) {
+      testWidgets('one cell keeps the grid height at text scale $textScale', (
+        tester,
+      ) async {
+        await pumpSharedUi(
+          tester,
+          _card(
+            _breed(origin: 'Iran', intelligence: 5),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+        final fullHeight = tester.getSize(find.byType(BreedCard)).height;
+
+        await pumpSharedUi(
+          tester,
+          _card(
+            _breed(origin: 'Iran', intelligence: null),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+
+        expect(find.text(AppStrings.originLabel), findsOneWidget);
+        expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+        expect(
+          tester.getSize(find.byType(BreedCard)).height,
+          closeTo(fullHeight, 0.5),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('no cell at all removes the row and keeps the grid height at '
+          'text scale $textScale', (tester) async {
+        await pumpSharedUi(
+          tester,
+          _card(
+            // `Iran` stays on one line in the square test font even at a 2.0
+            // text scale, which is the case the reserved box models: a full
+            // row of label plus one line of value.
+            _breed(origin: 'Iran', intelligence: 5),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+        final fullHeight = tester.getSize(find.byType(BreedCard)).height;
+
+        await pumpSharedUi(
+          tester,
+          _card(
+            _breed(origin: null, intelligence: null),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+
+        expect(find.text(AppStrings.originLabel), findsNothing);
+        expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+        expect(find.byType(InfoRow), findsNothing);
+        expect(
+          tester.getSize(find.byType(BreedCard)).height,
+          closeTo(fullHeight, 0.5),
+          reason: 'the grid row must not change height because data is missing',
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 
   testWidgets('a null image url draws the placeholder without calling the '
       'factory', (tester) async {

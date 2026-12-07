@@ -297,7 +297,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a breed without intelligence shows the em dash', (
+    testWidgets('a breed without intelligence draws no intelligence cell', (
       tester,
     ) async {
       await _pumpLanding(
@@ -307,9 +307,29 @@ void main() {
         ),
       );
 
-      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
-      expect(find.text(AppStrings.emptyValue), findsOneWidget);
+      expect(find.text(AppStrings.originLabel), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
       expect(find.text('null'), findsNothing);
+    });
+
+    testWidgets('a card with no foot data keeps the height of a full card', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(
+          breeds: [
+            _breed(1, name: 'Persian', intelligence: 3),
+            _breed(2, name: 'Siamese', origin: null, intelligence: null),
+          ],
+        ),
+        size: const Size(800, 900),
+      );
+
+      final full = tester.getSize(find.byType(BreedCard).at(0)).height;
+      final empty = tester.getSize(find.byType(BreedCard).at(1)).height;
+      expect(empty, closeTo(full, 0.5));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
