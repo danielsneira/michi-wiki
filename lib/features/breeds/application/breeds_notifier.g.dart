@@ -8,7 +8,13 @@ part of 'breeds_notifier.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The single load of the breed list. Retry is `ref.invalidate(...)`.
+/// The single state machine of the catalog: the paginated list and the search
+/// are the same state, with the query as its input.
+///
+/// `build()` is the first page (page `0`) of whatever the query asks for;
+/// [loadMore] accumulates the next one without ever emptying the list, and
+/// [refresh] drops the cache and starts over. The retry of a first load is
+/// still `ref.invalidate(breedsNotifierProvider)`.
 ///
 /// `name:` keeps the provider identifier the widgets and tests already read:
 /// the generator strips a trailing `Notifier` from the class name, which would
@@ -17,14 +23,26 @@ part of 'breeds_notifier.dart';
 @ProviderFor(BreedsNotifier)
 final breedsNotifierProvider = BreedsNotifierProvider._();
 
-/// The single load of the breed list. Retry is `ref.invalidate(...)`.
+/// The single state machine of the catalog: the paginated list and the search
+/// are the same state, with the query as its input.
+///
+/// `build()` is the first page (page `0`) of whatever the query asks for;
+/// [loadMore] accumulates the next one without ever emptying the list, and
+/// [refresh] drops the cache and starts over. The retry of a first load is
+/// still `ref.invalidate(breedsNotifierProvider)`.
 ///
 /// `name:` keeps the provider identifier the widgets and tests already read:
 /// the generator strips a trailing `Notifier` from the class name, which would
 /// otherwise publish this as `breedsProvider`.
 final class BreedsNotifierProvider
-    extends $AsyncNotifierProvider<BreedsNotifier, List<Breed>> {
-  /// The single load of the breed list. Retry is `ref.invalidate(...)`.
+    extends $AsyncNotifierProvider<BreedsNotifier, BreedsState> {
+  /// The single state machine of the catalog: the paginated list and the search
+  /// are the same state, with the query as its input.
+  ///
+  /// `build()` is the first page (page `0`) of whatever the query asks for;
+  /// [loadMore] accumulates the next one without ever emptying the list, and
+  /// [refresh] drops the cache and starts over. The retry of a first load is
+  /// still `ref.invalidate(breedsNotifierProvider)`.
   ///
   /// `name:` keeps the provider identifier the widgets and tests already read:
   /// the generator strips a trailing `Notifier` from the class name, which would
@@ -48,25 +66,31 @@ final class BreedsNotifierProvider
   BreedsNotifier create() => BreedsNotifier();
 }
 
-String _$breedsNotifierHash() => r'fc22cc57c40d95f39b6a8e45b2360e8f23c7537b';
+String _$breedsNotifierHash() => r'b415443a38e7811830fe1f7f1e6bba2287cf9146';
 
-/// The single load of the breed list. Retry is `ref.invalidate(...)`.
+/// The single state machine of the catalog: the paginated list and the search
+/// are the same state, with the query as its input.
+///
+/// `build()` is the first page (page `0`) of whatever the query asks for;
+/// [loadMore] accumulates the next one without ever emptying the list, and
+/// [refresh] drops the cache and starts over. The retry of a first load is
+/// still `ref.invalidate(breedsNotifierProvider)`.
 ///
 /// `name:` keeps the provider identifier the widgets and tests already read:
 /// the generator strips a trailing `Notifier` from the class name, which would
 /// otherwise publish this as `breedsProvider`.
 
-abstract class _$BreedsNotifier extends $AsyncNotifier<List<Breed>> {
-  FutureOr<List<Breed>> build();
+abstract class _$BreedsNotifier extends $AsyncNotifier<BreedsState> {
+  FutureOr<BreedsState> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<List<Breed>>, List<Breed>>;
+    final ref = this.ref as $Ref<AsyncValue<BreedsState>, BreedsState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<List<Breed>>, List<Breed>>,
-              AsyncValue<List<Breed>>,
+              AnyNotifier<AsyncValue<BreedsState>, BreedsState>,
+              AsyncValue<BreedsState>,
               Object?,
               Object?
             >;

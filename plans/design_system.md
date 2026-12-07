@@ -172,11 +172,11 @@ Los pares de botones, el campo de búsqueda y la barra superior **no** son pieza
 
 ### Input Fields
 
-**Campo de búsqueda de la landing:** alto `control_height`, padding horizontal `space_lg`, fondo `surface_container_low`, radio `radius_md`, sin borde por defecto. Placeholder `Buscar por raza` en `type_body` / `on_surface_variant`; texto ingresado en `type_body` / `on_surface`. El placeholder **no promete búsqueda por país**: el filtro es `contains` sin distinguir mayúsculas sobre `Breed.name` y sobre ningún otro campo (`origin` y `temperament` quedan fuera).
+**Campo de búsqueda de la landing:** alto `control_height`, padding horizontal `space_lg`, fondo `surface_container_low`, radio `radius_md`, sin borde por defecto. Placeholder `Buscar por raza` en `type_body` / `on_surface_variant`; texto ingresado en `type_body` / `on_surface`. El placeholder **no promete búsqueda por país**: desde **PR-18** la coincidencia la resuelve el endpoint (`q` es substring del nombre, sin distinguir mayúsculas) y no hay filtro local; `origin` y `temperament` quedan fuera igual.
 
 - **Default:** solo el plano teñido, sin borde ni subrayado. **Pressed:** el plano pasa a `surface_container` mientras dura el toque.
 - **Focused:** Ghost Border de 1px más anillo `outline` de `focus_ring_width`; el placeholder permanece hasta el primer carácter. **Disabled:** fondo `surface_container_high` con texto y placeholder en `on_disabled`.
-- **Loading:** el indicador no aparece antes de `motion_slow`. Desde **PR-18** la búsqueda va contra el endpoint (`GET /v1/breeds/search?q=`), así que cada query estabilizada cuesta un request: el texto se estabiliza tras `search_debounce`, una ventana de **500–1000 ms** en un único token (`AppDurations.searchDebounce`) que se ajusta en dispositivo. El valor final se anota en §8 con su razón; sigue siendo un `Stream` con debounce (`StreamController` + `Timer`, sin Rx) el que expone la query estabilizada, y ningún test fija el número: leen el token.
+- **Loading:** el indicador no aparece antes de `motion_slow`. Desde **PR-18** la búsqueda va contra el endpoint (`GET /v1/breeds/search?q=`), así que cada query estabilizada cuesta un request: el texto se estabiliza tras `search_debounce`, una ventana de **500–1000 ms** en un único token (`AppDurations.searchDebounce`) que se ajusta en dispositivo. El valor **inicial es 600 ms** y queda como parámetro de ajuste abierto: se prueban los extremos en dispositivo y el número elegido se anota en §8 con su razón. Sigue siendo un `Stream` con debounce (`StreamController` + `Timer`, sin Rx) el que expone la query estabilizada; ningún test fija el número, todos leen el token.
 
 **Botón de limpiar:** visible solo con al menos un carácter; ícono de cierre de 16px en `on_surface_variant`, caja táctil de `touch_target_min` colgada del borde derecho, sin fondo ni borde. Al tocarlo borra el texto, devuelve el foco al campo, no navega y dispara háptica de selección.
 
@@ -280,6 +280,6 @@ Filas de datos del detalle (`Nombre del País`, `Inteligencia`, `Adaptabilidad` 
 | | `easing_standard` | cubic-bezier(0.2, 0, 0, 1) |
 | | `easing_decelerate` | cubic-bezier(0, 0, 0.2, 1) |
 | | `easing_accelerate` | cubic-bezier(0.4, 0, 1, 1) |
-| | `search_debounce` | ventana de 500–1000 ms (PR-18), valor final ajustado en dispositivo |
+| | `search_debounce` | **600 ms** inicial (PR-18), dentro de la ventana objetivo de 500–1000 ms; parámetro de ajuste sensible en dispositivo, valor final anotado ahí |
 
 **Cómo se implementan estos tokens.** El sistema vive en exactamente tres archivos — `lib/core/theme/app_colors.dart`, `app_typography.dart` y `app_spacing.dart` —, expuestos a los widgets como `ThemeExtension` y consumidos por un cuarto archivo, `app_theme.dart`. **Cero literales hex fuera de `app_colors.dart`**, y la regla no queda en convención: un test guardián escanea `lib/` buscando `Color(0x` y falla si encuentra uno fuera de ese archivo. Cambiar la paleta es editar un archivo; cambiar la familia tipográfica es una línea de `app_typography.dart`; ninguna pantalla ni widget de `shared/ui/` nombra un color, un radio o una familia a mano. El detalle de la implementación, el código del guard y los breakpoints viven en `plans/architecture/03-navigation-ui.md` («Tema y tokens») y no se duplican acá.

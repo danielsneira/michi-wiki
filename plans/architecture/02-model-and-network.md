@@ -163,7 +163,7 @@ abstract final class EnvKeys {
 | `env_keys.dart` | Única copia de la clave: `const String catApiKey = String.fromEnvironment('THECATAPIKEY')`, que `--dart-define-from-file=.env` completa, más `EnvKeys.ensureConfigured()`, que falla ruidoso si llega vacía. Ningún otro archivo del repo conoce el nombre de la variable de entorno. |
 | `api_headers.dart` | `Map<String, String> apiHeaders(String apiKey) => {'x-api-key': apiKey}`. **Único lugar del repo donde se nombra el header de autenticación**: cambiarlo es editar una línea. No conoce la fuente de la key ni arma URLs. |
 | `error_mapper.dart` | Traduce status HTTP y errores de transporte a `AppException`: `403` → `ServerException(403, 'auth')`; `404` y `429` → `ServerException` con su código; `5xx` → `ServerException`; `SocketException`, `http.ClientException` y `TimeoutException` → `NetworkException`; body que no decodifica o forma inesperada → `ParseException`. Único lugar de mapeo. |
-| `breeds_api.dart` | `Future<List<Breed>> fetchBreeds()`: hace el `GET` con el `http.Client` y la key que recibe por constructor, aplica `apiHeaders()`, aplica `.timeout(ApiConstants.receiveTimeout)`, valida el status con `mapStatus`, decodifica con `jsonDecode` y mapea cada elemento con `Breed.fromJson`. |
+| `breeds_api.dart` | Las **tres** lecturas del contrato: `getPage(page, limit)`, `search(q, page, limit)` y `getById(id)`. Cada una hace el `GET` con el `http.Client` y la key que recibe por constructor, aplica `apiHeaders()`, aplica `.timeout(ApiConstants.receiveTimeout)`, valida el status con `mapStatus` y decodifica con `jsonDecode`. Las dos paginadas devuelven un `BreedsPage` y son el **único** lugar que nombra los headers `pagination-*`. `getById` decodifica un objeto suelto (`/v1/breeds/{id}`), nunca un array. |
 | `http_client_provider.dart` | `Provider<http.Client>` (`keepAlive`): una sola instancia por app, cerrada en `ref.onDispose`. No conoce la key. |
 
 ```dart
@@ -199,12 +199,30 @@ class BreedsApi {
   final http.Client _client;
   final String _apiKey;
 
-  Future<List<Breed>> fetchBreeds() async {
+  Future<BreedsPage> getPage({required int page, required int limit}) => _paged(
+        path: '/breeds',
+        queryParameters: {'limit': '$limit', 'page': '$page'},
+        page: page,
+        limit: limit,
+      );
+
+  Future<BreedsPage> search({
+    required String query,
+    required int page,
+    required int limit,
+  }) => _paged(
+        path: '/breeds/search',
+        queryParameters: {'q': query, 'limit': '$limit', 'page': '$page'},
+        page: page,
+        limit: limit,
+      );
+
+  Future<Breed> getById(String id) async {
     final http.Response response;
     try {
       response = await _client
           .get(
-            Uri.parse('$catApiBaseUrl/breeds'),
+            Uri.parse('$catApiBaseUrl/breeds/$id'),
             headers: apiHeaders(_apiKey),
           )
           .timeout(ApiConstants.receiveTimeout);
@@ -305,23 +323,51 @@ El fake existe **sólo en tests**, como doble determinista del repositorio, y es
 class FakeBreedsRepository implements IBreedsRepository {
   FakeBreedsRepository({this.breeds = const [], this.error});
 
-  final List<Breed> breeds;
-  final AppException? error;
-  int fetchCalls = 0;
+  List<Breed> breeds;          // mutable: una caché cambia la respuesta
+  AppException? error;         // mutable: se limpia para probar el reintento
+  int pageCalls = 0;
+  int searchCalls = 0;
+  int byIdCalls = 0;
+  int clearCalls = 0;
+  String? lastSearchQuery;     // lo último que salió como `q`
 
   @override
-  Future<List<Breed>> fetchBreeds() async {
-    fetchCalls++;
-    if (error != null) throw error!;
-    return breeds;
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
+    return pageOf(await _answer(), page: page, limit: limit);
   }
+
+  @override
+  Future<BreedsPage> search({
+    required String query,
+    required int page,
+    required int limit,
+  }) async {
+    searchCalls++;
+    lastSearchQuery = query;
+    // El fake imita el contrato medido: `q` es substring del nombre, sin
+    // distinguir mayúsculas, y también pagina.
+    return pageOf(
+      [for (final breed in await _answer()) if (breed.name.toLowerCase().contains(query.toLowerCase())) breed],
+      page: page,
+      limit: limit,
+    );
+  }
+
+  @override
+  Future<Breed> getById(String id) async { /* cuenta, o lanza ServerException(404) */ }
+
+  @override
+  void clearCache() => clearCalls++;
 }
 ```
+
+`PagedBreedsRepository` es el segundo doble: pagina de verdad (`page` cero-based, página pasada del final `[]`, `pagination-count` con el total), registra cada request (`pageRequests`, `searchRequests`) y permite que el servidor reporte un `pagination-limit` distinto del pedido (`reportedLimit`) — la regla que `hasMore` no puede leer del header.
 Reglas del fake:
 
 - Se inyecta por override del provider: `breedsRepositoryProvider.overrideWithValue(FakeBreedsRepository(...))` dentro de `ProviderScope` en el test. Cero red en tests.
 - Es determinista: misma lista en cada corrida, sin `DateTime.now()`, sin `Random`, sin `sleep`.
-- `fetchCalls` se reemplaza desde PR-17 por contadores por método (`pageCalls`, `searchCalls`, `byIdCalls`), para poder afirmar tres reglas distintas: la búsqueda no pide páginas, volver de la búsqueda no gasta requests (caché), y el detalle pide su `id` una vez por tarjeta abierta.
+- Los contadores son por método (`pageCalls`, `searchCalls`, `byIdCalls`, `clearCalls`) desde PR-17, para poder afirmar tres reglas distintas: la búsqueda no pide páginas, volver de la búsqueda no gasta requests (caché), y el detalle pide su `id` una vez por tarjeta abierta. `PagedBreedsRepository` (PR-18) agrega la lista de requests, que es lo que permite fijar `(page: 0, limit: 25)` en la primera carga y el doble `loadMore`.
 
 ## Estado (Riverpod)
 
@@ -333,7 +379,8 @@ El grafo se declara con **`@riverpod`** desde PR-16: el generador escribe el tip
 | `breedsApiProvider` / `breedsRepositoryProvider` | `Provider<BreedsApi>` / `Provider<IBreedsRepository>` | `features/breeds/data/breeds_repository_provider.dart` | Cliente del endpoint (recibe la key de `EnvKeys`) e interfaz de datos (`keepAlive`), ver arriba |
 | `breedsNotifierProvider` | `AsyncNotifierProvider<BreedsNotifier, BreedsState>` | `features/breeds/application/breeds_notifier.dart` | Estado paginado: ítems, página, `hasMore`, `isLoadingMore`, query (PR-18) |
 | `breedsSearchQueryProvider` | `NotifierProvider<BreedsSearchQuery, String>` | `features/breeds/application/breeds_search_provider.dart` | Texto crudo de búsqueda |
-| `breedsSearchDebouncedProvider` | `StreamProvider<String>` | `features/breeds/application/breeds_search_provider.dart` | Query con debounce de 500–1000 ms (`AppDurations.searchDebounce`, PR-18) |
+| `breedsSearchDebouncedProvider` | `StreamProvider<String>` | `features/breeds/application/breeds_search_provider.dart` | Query con debounce (`AppDurations.searchDebounce`, 600 ms inicial dentro de la ventana de 500–1000 ms, PR-18) |
+| `breedsAppliedQueryProvider` | `NotifierProvider<BreedsAppliedQuery, String>` | `features/breeds/application/breeds_search_provider.dart` | Query **estabilizada** y normalizada (`trim`, máximo 30 caracteres): la entrada de la máquina de estados (PR-18) |
 | `breedDetailProvider` | familia `FutureProvider<Breed>` (`@riverpod`) | `features/breeds/application/breed_detail_provider.dart` | Detalle por `id`, sembrado con lo que ya está en la lista (PR-18) |
 | `clockProvider` | `Provider<Clock>` | `core/time/clock.dart` | Reloj inyectable de la caché TTL (PR-17) |
 | `rateLimitCooldownProvider` | `NotifierProvider<RateLimitCooldown, int>` | `features/breeds/application/rate_limit_cooldown.dart` | Segundos restantes del cooldown de 60 s tras un `429` (PR-11) |
@@ -341,21 +388,27 @@ El grafo se declara con **`@riverpod`** desde PR-16: el generador escribe el tip
 | `networkImageFactoryProvider` | `Provider<NetworkImageFactory>` | `shared/ui/network_image_factory.dart` | Punto de inyección del `ImageProvider`; los tests lo overridean con `MemoryImage` (`03-navigation-ui.md`) |
 | `appRouterProvider` | `Provider<GoRouter>` | `core/navigation/app_router_provider.dart` | Router de la app (`03-navigation-ui.md`) |
 
-### Carga: `BreedsNotifier`
+### Carga: `BreedsNotifier` (una sola máquina de estados)
 
 ```dart
-// features/breeds/application/breeds_notifier.dart
-class BreedsNotifier extends AsyncNotifier<List<Breed>> {
-  @override
-  Future<List<Breed>> build() =>
-      ref.watch(breedsRepositoryProvider).fetchBreeds();
-}
+// features/breeds/application/breeds_state.dart  (freezed)
+BreedsState(items, page, hasMore, isLoadingMore, query)
 
-final breedsNotifierProvider =
-    AsyncNotifierProvider<BreedsNotifier, List<Breed>>(BreedsNotifier.new);
+// features/breeds/application/breeds_notifier.dart
+@Riverpod(keepAlive: true, retry: _noRetry, name: 'breedsNotifierProvider')
+class BreedsNotifier extends _$BreedsNotifier {
+  @override
+  Future<BreedsState> build() {
+    ref.watch(breedsRepositoryProvider);          // un override tiene que reconstruir
+    return _firstPage(ref.watch(breedsAppliedQueryProvider));  // la query es la entrada
+  }
+
+  Future<void> loadMore() async { /* guardas: en vuelo, hasMore, query cambiada */ }
+  Future<void> refresh() async { /* clearCache() + página 0, sin segundo request en vuelo */ }
+}
 ```
 
-`build()` es la única carga inicial. Desde PR-18 el notifier expone `loadMore()` y `refresh()`: `loadMore()` no hace nada con una carga en vuelo o con `hasMore` falso, y `refresh()` limpia la caché y vuelve a la página 0 (es lo que dispara el pull-to-refresh). El reintento de la primera página sigue siendo `ref.invalidate(breedsNotifierProvider)`, que vuelve a correr `build()` y deja `AsyncValue` en `loading` → `data`/`error` sin código extra.
+`build()` es la primera carga: página `0` de `/breeds` cuando la query estabilizada está vacía, y la primera página de `search(...)` cuando no lo está — **la misma ruta de datos para lista y búsqueda**. `isLoadingMore` es explícito y no derivado de `AsyncLoading`, porque una página siguiente no puede borrar la lista: `AsyncValue` describe la primera carga y sus errores, `BreedsState` describe la acumulación. Un error de página siguiente deja los ítems y publica el `AsyncError`; un `429` abre el cooldown desde `application/`, igual que la búsqueda y el detalle. `hasMore` sale de `items.length < totalCount` (`pagination-count`) en `/breeds` y de «página llena» en la búsqueda, que no manda el header, **nunca** de `BreedsPage.limit`. El reintento de la primera página sigue siendo `ref.invalidate(breedsNotifierProvider)`.
 
 ### Búsqueda: query + debounce, contra el endpoint
 
@@ -373,8 +426,9 @@ class BreedsSearchQuery extends Notifier<String> {
 final breedsSearchQueryProvider =
     NotifierProvider<BreedsSearchQuery, String>(BreedsSearchQuery.new);
 
-/// Debounce de `AppDurations.searchDebounce` (500–1000 ms, ajustado en dispositivo)
-/// sin Rx: cada tecla rearma el stream y el timer anterior se cancela en `onDispose`.
+/// Debounce de `AppDurations.searchDebounce` (600 ms inicial, ventana objetivo
+/// 500–1000 ms, ajustada en dispositivo) sin Rx: cada tecla rearma el stream y
+/// el timer anterior se cancela en `onDispose`.
 final breedsSearchDebouncedProvider = StreamProvider<String>((ref) {
   final query = ref.watch(breedsSearchQueryProvider);
   final controller = StreamController<String>();
@@ -386,16 +440,28 @@ final breedsSearchDebouncedProvider = StreamProvider<String>((ref) {
   return controller.stream;
 });
 
-final filteredBreedsProvider = Provider<AsyncValue<List<Breed>>>((ref) {
-  final query =
-      ref.watch(breedsSearchDebouncedProvider).valueOrNull?.trim().toLowerCase() ?? '';
-  return ref.watch(breedsNotifierProvider).whenData((breeds) {
-    if (query.isEmpty) return breeds;
-    return breeds
-        .where((b) => b.name.toLowerCase().contains(query))
-        .toList(growable: false);
-  });
-});
+/// La query que la máquina de estados construye: sólo una estabilizada.
+@Riverpod(keepAlive: true)
+class BreedsAppliedQuery extends _$BreedsAppliedQuery {
+  @override
+  String build() {
+    ref.listen(breedsSearchDebouncedProvider, (previous, next) {
+      final stabilized = next.value;
+      if (stabilized == null) return;
+      state = normalizeBreedsQuery(stabilized);   // trim + máximo 30
+    });
+    return '';                                    // la app abre en la lista
+  }
+}
+
+// Las dos guardas viven en `application/`, no en el campo de texto: sin `q` el
+// endpoint responde 10 razas arbitrarias, y 31 caracteres son un `400`.
+String normalizeBreedsQuery(String raw) {
+  final trimmed = raw.trim();
+  return trimmed.length <= breedsSearchQueryMaxLength
+      ? trimmed
+      : trimmed.substring(0, breedsSearchQueryMaxLength);  // se corta, no se rechaza
+}
 ```
 
-El filtrado local **se borró en PR-18**: la búsqueda va contra `GET /v1/breeds/search?q=` con un `Stream` con debounce de 500–1000 ms (`AppDurations.searchDebounce`, valor ajustado en dispositivo) y **pagina con la misma máquina de estados que la lista**. `BreedsSearchQuery.set` sigue siendo la única forma de cambiar el texto y `origin`/`temperament` siguen sin ser buscables, porque `q` matchea el nombre. La pantalla escucha el estado paginado; los estados derivados se detallan en `03-navigation-ui.md`. Detalle completo en `plans/plan/04-pr-15-21.md` § PR-18.
+El filtrado local **se borró en PR-18**: la búsqueda va contra `GET /v1/breeds/search?q=` con un `Stream` con debounce (`AppDurations.searchDebounce`) y **pagina con la misma máquina de estados que la lista**. `BreedsSearchQuery.set` sigue siendo la única forma de cambiar el texto y `origin`/`temperament` siguen sin ser buscables, porque `q` matchea el nombre. Una query vacía después de `trim` **no llama** a `search`: vuelve a la lista paginada desde la caché de 1 h, sin request; una de más de 30 caracteres se **corta** a 30 antes de salir. La pantalla escucha el estado paginado; los estados derivados se detallan en `03-navigation-ui.md`. Detalle completo en `plans/plan/04-pr-15-21.md` § PR-18.

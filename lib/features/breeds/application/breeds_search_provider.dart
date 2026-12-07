@@ -1,11 +1,28 @@
 import 'dart:async';
 
-import 'package:michi_wiki/core/models/breed.dart';
-import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breeds_search_provider.g.dart';
+
+/// The longest `q` `/v1/breeds/search` accepts; 31 characters is a `400`
+/// (measured, `plans/api_reference.md` §6 quater).
+const int breedsSearchQueryMaxLength = 30;
+
+/// The text the search is really sent with.
+///
+/// The guard lives here, in `application/`, and not in the field: an empty box
+/// would otherwise become a search without `q` — which the endpoint answers
+/// with ten arbitrary breeds — and 31+ characters would become a `400`. A query
+/// that is empty after trimming is the paginated list, and a longer one is
+/// **cut** to the first [breedsSearchQueryMaxLength] characters instead of
+/// rejected, because the field has no length limit of its own and a rejected
+/// keystroke would look like a broken search.
+String normalizeBreedsQuery(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.length <= breedsSearchQueryMaxLength) return trimmed;
+  return trimmed.substring(0, breedsSearchQueryMaxLength);
+}
 
 /// Raw text typed into the search field.
 @Riverpod(keepAlive: true)
@@ -20,6 +37,9 @@ class BreedsSearchQuery extends _$BreedsSearchQuery {
 
 /// Hand-made debounce: each new raw query rebuilds the stream, and the
 /// previous timer is cancelled on dispose, so only the last value is emitted.
+///
+/// The window is [AppDurations.searchDebounce], a single token: every emission
+/// costs a request, so typing is free and searching is not.
 @Riverpod(keepAlive: true)
 Stream<String> breedsSearchDebounced(Ref ref) {
   final query = ref.watch(breedsSearchQueryProvider);
@@ -32,16 +52,22 @@ Stream<String> breedsSearchDebounced(Ref ref) {
   return controller.stream;
 }
 
-/// Local filter by breed name only; `origin` and `temperament` are ignored.
+/// The query the catalog state is built for: the input of the single state
+/// machine that serves the list and the search alike.
+///
+/// Only a **stabilized** text is applied; until the window closes the state
+/// keeps the page it already shows, so the app opens with `''` and typing does
+/// not flicker the list. Applying the same value twice is a no-op — `''` when
+/// the window closes on an untouched field is not a second request.
 @Riverpod(keepAlive: true)
-AsyncValue<List<Breed>> filteredBreeds(Ref ref) {
-  final query =
-      ref.watch(breedsSearchDebouncedProvider).value?.trim().toLowerCase() ??
-      '';
-  return ref.watch(breedsNotifierProvider).whenData((breeds) {
-    if (query.isEmpty) return breeds;
-    return breeds
-        .where((b) => b.name.toLowerCase().contains(query))
-        .toList(growable: false);
-  });
+class BreedsAppliedQuery extends _$BreedsAppliedQuery {
+  @override
+  String build() {
+    ref.listen(breedsSearchDebouncedProvider, (previous, next) {
+      final stabilized = next.value;
+      if (stabilized == null) return;
+      state = normalizeBreedsQuery(stabilized);
+    });
+    return '';
+  }
 }

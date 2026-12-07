@@ -117,7 +117,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-15 | hecho (4285537) |
 | PR-16 | hecho (7766f08) — verificado de forma independiente |
 | PR-17 | hecho (87e870b) — verificado de forma independiente |
-| PR-18 | pendiente |
+| PR-18 | hecho (sin commit) — debounce en 600 ms como valor inicial, ajuste fino en dispositivo pendiente, ver Bloqueos |
 | PR-19 | pendiente |
 | PR-20 | pendiente |
 | PR-21 | pendiente |
@@ -150,6 +150,14 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Observado: el resto de los criterios sí se verificó: `fvm flutter pub get` OK, `fvm flutter analyze` → `No issues found!`, sin imports de `flutter/material.dart` ni `flutter/cupertino.dart` en `lib/`, sin `web/linux/macos/windows`, permiso `INTERNET` y labels `Catbreeds` presentes en los archivos. El criterio de `Key('splash-logo')` pertenece al splash (PR-06).
 - Necesita una persona: correr en la Mac el build release y los dos arranques. Además, decidir si los criterios de dispositivo se difieren para no frenar PR-02 a PR-05, que dependen de PR-01.
 
+
+### PR-18 — el valor del debounce se ajusta en dispositivo
+
+- Criterio citado: «La búsqueda se dispara una vez por query estabilizada (`AppDurations.searchDebounce`, ventana de 500–1000 ms) … El valor exacto se ajusta en dispositivo y queda como **parámetro de ajuste abierto** del PR, con su número final anotado en el PR y en `plans/design_system.md`».
+- Comando: ninguno ejecutado; probar los extremos de la ventana requiere dispositivo o emulador (§3).
+- Observado: el token vive en un solo lugar (`AppDurations.searchDebounce`, **600 ms**), ningún test fija el número —todos leen el token— y `plans/design_system.md` §8 registra el valor inicial, la ventana objetivo y que es parámetro de ajuste. Lo que falta es la sensación real de tecleo en iOS y Android para elegir el número final.
+- Necesita una persona: en la Mac, probar 500 ms y 1000 ms en las dos plataformas, elegir el valor y anotarlo en `plans/design_system.md` §8 y en la tabla de estado.
+- Interino aceptado hasta PR-19: la landing muestra la primera página (25 razas) porque `loadMore()` todavía no está conectado al scroll.
 
 ### PR-10 — paso 5 requiere simulador y emulador
 

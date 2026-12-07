@@ -66,27 +66,43 @@ Breed _persian() {
 }
 
 /// Completes only when the test says so: the loading state stays observable.
+///
+/// The list read and the detail read are separate completers on purpose: the
+/// detail seeds itself from the list and still asks for the breed by id.
 final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
   final List<Breed> breeds;
   final Completer<BreedsPage> completer = Completer<BreedsPage>();
+  final Completer<Breed> detail = Completer<Breed>();
   int pageCalls = 0;
+  int byIdCalls = 0;
 
   @override
   Future<BreedsPage> getPage({required int page, required int limit}) {
     pageCalls++;
     return completer.future;
   }
+
+  @override
+  Future<Breed> getById(String id) {
+    byIdCalls++;
+    return detail.future;
+  }
 }
 
-/// Fails until [failure] is cleared, which is exactly what a retry needs.
+/// Fails every read until [failure] is cleared, which is what a retry needs:
+/// the detail screen retries its own read, not the list behind it.
 final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
   final List<Breed> breeds;
   AppException? failure = const NetworkException();
   int pageCalls = 0;
+  int byIdCalls = 0;
+
+  @override
+  List<Breed> get servedBreeds => breeds;
 
   @override
   Future<BreedsPage> getPage({required int page, required int limit}) async {
@@ -94,6 +110,17 @@ final class _RetryRepository extends BreedsRepositoryStub {
     final error = failure;
     if (error != null) throw error;
     return pageOf(breeds, page: page, limit: limit);
+  }
+
+  @override
+  Future<Breed> getById(String id) async {
+    byIdCalls++;
+    final error = failure;
+    if (error != null) throw error;
+    for (final breed in breeds) {
+      if (breed.id == id) return breed;
+    }
+    throw const ServerException(404);
   }
 }
 
@@ -460,13 +487,15 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(repository.pageCalls, 1);
+      expect(repository.pageCalls, 1, reason: 'the detail seeds from the list');
+      expect(repository.byIdCalls, 1, reason: 'and confirms with the endpoint');
 
       repository.completer.complete(pageOf(repository.breeds));
+      repository.detail.complete(_siamese());
       await tester.pumpAndSettle();
 
       expect(find.text('Siamese'), findsNWidgets(2));
-      expect(repository.pageCalls, 1);
+      expect(repository.pageCalls, 1, reason: 'no second list read');
     });
 
     testWidgets('an unknown id shows the not-found state without fetching', (
@@ -491,8 +520,8 @@ void main() {
       expect(repository.pageCalls, 1);
     });
 
-    testWidgets('a failed load shows the error view, offers a way back and '
-        'retries the list', (tester) async {
+    testWidgets('a failed detail shows the error view, offers a way back and '
+        'retries that read', (tester) async {
       final repository = _RetryRepository([_siamese()]);
       await _pumpDetail(tester, repository: repository);
       await tester.pumpAndSettle();
@@ -501,12 +530,22 @@ void main() {
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
       expect(find.text(AppStrings.backActionLabel), findsOneWidget);
       expect(repository.pageCalls, 1);
+      expect(repository.byIdCalls, 1);
 
       repository.failure = null;
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
-      expect(repository.pageCalls, 2);
+      expect(
+        repository.byIdCalls,
+        2,
+        reason: 'the retry re-runs the detail read, once',
+      );
+      expect(
+        repository.pageCalls,
+        1,
+        reason: 'the list behind the detail is not re-read',
+      );
       expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
       expect(find.text('Siamese'), findsNWidgets(2));
     });

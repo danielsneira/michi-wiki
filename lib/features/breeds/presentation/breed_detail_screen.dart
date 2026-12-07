@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
+import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
-import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
+import 'package:michi_wiki/features/breeds/application/breed_detail_provider.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_detail_info.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
@@ -18,9 +19,10 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The breed detail: a fixed photo on top, only the data scrolls.
 ///
-/// The breed is resolved from [breedsNotifierProvider] by id, so a loaded list
-/// answers without a request of its own and a deep link resolves through the
-/// same notifier build: either way `fetchBreeds` runs once. The bar and its back
+/// The breed comes from [breedDetailProvider], which seeds itself with the
+/// record the list already loaded and refreshes it with `GET /breeds/{id}`: the
+/// screen paints what the user tapped and confirms it, and a failed read keeps
+/// the seeded record instead of replacing it with an error. The bar and its back
 /// control come from [adaptive.dart]; no screen draws a back control by hand.
 class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
@@ -28,31 +30,42 @@ class BreedDetailScreen extends ConsumerWidget {
   /// Breed id from the `/breeds/:id` path parameter.
   final String id;
 
+  /// The contract answers an unknown breed with `404 Breed not found`.
+  static const int notFoundStatus = 404;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final breeds = ref.watch(breedsNotifierProvider);
+    final breed = ref.watch(breedDetailProvider(id));
     final imageFactory = ref.watch(networkImageFactoryProvider);
 
-    return breeds.when(
+    return breed.when(
       // A retry must show the indicator again instead of the stale error.
       skipLoadingOnRefresh: false,
       loading: () => _stateShell(const AppLoadingIndicator()),
-      error: (error, stackTrace) => _stateShell(
-        BreedsErrorState(error: error, onBack: () => _goBack(context)),
-      ),
-      data: (breeds) {
-        final breed = _findById(breeds);
-        if (breed == null) {
+      error: (error, stackTrace) {
+        if (_isNotFound(error)) {
           return _NotFoundView(onBack: () => _goBack(context));
         }
-        return _DetailLayout(
-          breed: breed,
-          imageFactory: imageFactory,
-          onBack: () => _goBack(context),
+        return _stateShell(
+          BreedsErrorState(
+            error: error,
+            onBack: () => _goBack(context),
+            // The retry re-runs this read, not the list behind it.
+            onRetry: () => ref.invalidate(breedDetailProvider(id)),
+          ),
         );
       },
+      data: (breed) => _DetailLayout(
+        breed: breed,
+        imageFactory: imageFactory,
+        onBack: () => _goBack(context),
+      ),
     );
   }
+
+  /// Whether [error] is the unknown-id answer of the detail endpoint.
+  static bool _isNotFound(Object error) =>
+      error is ServerException && error.statusCode == notFoundStatus;
 
   /// `min(fraction, cap)` — 50 % / 360 upright, 40 % / 280 landscape — clipped
   /// so the info zone always keeps [AppSpacing.detailInfoMin]: the photo gives
@@ -76,13 +89,6 @@ class BreedDetailScreen extends ConsumerWidget {
       0,
       math.min<double>(wanted, math.max<double>(0, budget)),
     );
-  }
-
-  Breed? _findById(List<Breed> breeds) {
-    for (final breed in breeds) {
-      if (breed.id == id) return breed;
-    }
-    return null;
   }
 
   void _goBack(BuildContext context) {

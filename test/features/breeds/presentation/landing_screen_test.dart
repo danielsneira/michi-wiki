@@ -21,13 +21,16 @@ import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_f
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
+import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// The landing filters 250 ms after the last keystroke.
-const Duration _debounce = Duration(milliseconds: 250);
-const Duration _afterDebounce = Duration(milliseconds: 251);
+/// The landing asks the endpoint once the window in `AppDurations` closes. The
+/// window comes from the token, so tuning it never breaks this file.
+const Duration _debounce = AppDurations.searchDebounce;
+final Duration _afterDebounce =
+    AppDurations.searchDebounce + const Duration(milliseconds: 1);
 
 Breed _breed(
   int index, {
@@ -318,7 +321,7 @@ void main() {
       expect(find.byKey(LandingSearchField.clearButtonKey), findsNothing);
     });
 
-    testWidgets('typing siam filters by name after the debounce', (
+    testWidgets('typing siam asks the search endpoint after the debounce', (
       tester,
     ) async {
       final repository = FakeBreedsRepository(breeds: _threeBreeds);
@@ -327,29 +330,29 @@ void main() {
       await _search(tester, 'siam');
 
       expect(_renderedNames(tester), ['Siamese']);
+      // The filter is server-side now: the query left, the page did not.
+      expect(repository.lastSearchQuery, 'siam');
       expect(repository.pageCalls, 1);
     });
 
-    testWidgets('the filter does not care about case', (tester) async {
-      await _pumpLanding(
-        tester,
-        repository: FakeBreedsRepository(breeds: _threeBreeds),
-      );
+    testWidgets('the search does not care about case', (tester) async {
+      final repository = FakeBreedsRepository(breeds: _threeBreeds);
+      await _pumpLanding(tester, repository: repository);
 
       await _search(tester, 'SIAM');
 
       expect(_renderedNames(tester), ['Siamese']);
+      expect(repository.lastSearchQuery, 'SIAM');
     });
 
-    testWidgets('the filter waits for the debounce window', (tester) async {
-      await _pumpLanding(
-        tester,
-        repository: FakeBreedsRepository(breeds: _threeBreeds),
-      );
+    testWidgets('the search waits for the debounce window', (tester) async {
+      final repository = FakeBreedsRepository(breeds: _threeBreeds);
+      await _pumpLanding(tester, repository: repository);
 
       await tester.enterText(find.byKey(LandingSearchField.fieldKey), 'siam');
       await tester.pump(_debounce - const Duration(milliseconds: 100));
       expect(find.byType(BreedCard), findsNWidgets(3));
+      expect(repository.searchCalls, 0);
 
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
@@ -403,7 +406,9 @@ void main() {
       expect(find.byKey(LandingSearchField.clearButtonKey), findsNothing);
     });
 
-    testWidgets('typing never triggers a request', (tester) async {
+    testWidgets('typing spends one search per stabilized query, never a page', (
+      tester,
+    ) async {
       final repository = FakeBreedsRepository(breeds: _threeBreeds);
       await _pumpLanding(tester, repository: repository);
 
@@ -411,7 +416,12 @@ void main() {
       await _search(tester, 'sph');
       await _search(tester, 'zzz');
 
-      expect(repository.pageCalls, 1);
+      expect(repository.searchCalls, 3);
+      expect(
+        repository.pageCalls,
+        1,
+        reason: 'the list is read once; typing only searches',
+      );
     });
   });
 

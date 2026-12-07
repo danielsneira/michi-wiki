@@ -21,12 +21,15 @@ import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart'
 import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_field.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
+import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// The landing filters 250 ms after the last keystroke.
-const Duration _afterDebounce = Duration(milliseconds: 251);
+/// The landing asks the endpoint once the debounce window closes; the window
+/// comes from the token, so tuning it never breaks this file.
+final Duration _afterDebounce =
+    AppDurations.searchDebounce + const Duration(milliseconds: 1);
 
 /// Three columns wide: every breed of the fixture list fits on one row, so a
 /// card count is not a viewport artefact.
@@ -455,7 +458,7 @@ void main() {
       ]);
     });
 
-    testWidgets('typing filters the list on both platforms without fetching', (
+    testWidgets('typing searches on both platforms without re-reading a page', (
       tester,
     ) async {
       for (final platform in const [
@@ -471,7 +474,19 @@ void main() {
 
         expect(find.byType(BreedCard), findsOneWidget, reason: '$platform');
         expect(find.text('Siamese'), findsOneWidget, reason: '$platform');
+        expect(
+          repository.lastSearchQuery,
+          'siam',
+          reason: 'the query leaves for the endpoint on $platform',
+        );
         expect(repository.pageCalls, 1, reason: '$platform');
+
+        // The scope outlives the pump between the two platforms, so the search
+        // text is cleared here: the next iteration must start from the list,
+        // not from the previous platform's query.
+        await tester.tap(find.byKey(LandingSearchField.clearButtonKey));
+        await tester.pump(_afterDebounce);
+        await tester.pump();
       }
     });
   });

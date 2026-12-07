@@ -150,7 +150,7 @@ lib/
 
 Rules per layer:
 
-- `core/` — no feature imports. Configuration, logging, HTTP client, navigation table, theme tokens, the `MethodChannel` wrapper, failure types. The one declared exception is `core/navigation/app_router.dart`, which imports the screens because it builds them.
+- `core/` — no feature imports. Configuration, logging, HTTP client, navigation table, theme tokens, the `MethodChannel` wrapper, failure types. There are two declared exceptions: `core/navigation/app_router.dart` imports the screens because it builds them, and `core/network/breeds_api.dart` imports `features/breeds/data/breeds_page.dart` because `BreedsPage` is the shape every paged read returns and the headers are parsed in exactly one place. Both are named here on purpose; a third needs the same explicit decision, not a quiet import.
 - `data/` — talks to the API and returns models. Never imports `presentation` or Flutter widgets.
 - `application/` — providers and state. Orchestrates `data`, exposes state to `presentation`. No widgets.
 - `presentation/` — screens and feature widgets. No direct HTTP calls.

@@ -26,7 +26,14 @@ abstract final class AppDurations {
   static const Cubic decelerate = Cubic(0, 0, 0.2, 1);
 
   /// Quiet window before a search keystroke becomes a query.
-  static const Duration searchDebounce = Duration(milliseconds: 250);
+  ///
+  /// Every stabilized query costs one request, so the window lives inside the
+  /// 500–1000 ms target and is a **tuning parameter** measured on device, not a
+  /// constant: shorter feels instant but spends the free plan's ten requests
+  /// per minute, longer is cheaper and starts to feel like a frozen field.
+  /// 600 ms is the starting point; tuning it means editing this line only,
+  /// because the tests read this token instead of a literal.
+  static const Duration searchDebounce = Duration(milliseconds: 600);
 
   /// Penalty after a `429`: the free plan allows 10 requests per minute, so the
   /// retry stays disabled for the whole window instead of hammering the API.

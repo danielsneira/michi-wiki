@@ -7,19 +7,30 @@ import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 /// Failure state of the list: the message of the [AppException] plus the
-/// `Reintentar` action, which re-runs the single load.
+/// `Reintentar` action, which re-runs the single read that failed.
 ///
 /// This is also where a `429` opens the shared cooldown: the widget below stays
 /// value-only, and the counter is started once per failure — on mount and on a
-/// new error — never on every rebuild of the countdown it triggers.
+/// new error — never on every rebuild of the countdown it triggers. The read
+/// itself opens the same cooldown from `application/`, so a detail failure that
+/// keeps a seeded breed — and therefore never mounts this widget — still pays
+/// the penalty.
 class BreedsErrorState extends ConsumerStatefulWidget {
-  const BreedsErrorState({required this.error, this.onBack, super.key});
+  const BreedsErrorState({
+    required this.error,
+    this.onBack,
+    this.onRetry,
+    super.key,
+  });
 
   /// The error the list resolved with.
   final Object error;
 
   /// Optional way out of the failure, offered by the detail.
   final VoidCallback? onBack;
+
+  /// What `Reintentar` re-runs. Defaults to the list's first load.
+  final VoidCallback? onRetry;
 
   /// The notifier only rethrows [AppException]; anything else is reported as a
   /// server failure instead of being swallowed.
@@ -90,7 +101,7 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
         // Only the rate limit answer carries a penalty; the seconds of any
         // other failure are not the user's problem.
         retryCooldownSeconds: _secondsFor(exception, cooldown),
-        onRetry: () => ref.invalidate(breedsNotifierProvider),
+        onRetry: widget.onRetry ?? () => ref.invalidate(breedsNotifierProvider),
         onBack: widget.onBack,
       ),
     );

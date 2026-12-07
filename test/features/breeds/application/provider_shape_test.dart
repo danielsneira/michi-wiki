@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_router_provider.dart';
 import 'package:michi_wiki/core/network/http_client_provider.dart';
 import 'package:michi_wiki/core/platform/power_save_service.dart';
 import 'package:michi_wiki/core/time/clock.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_search_provider.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_state.dart';
 import 'package:michi_wiki/features/breeds/application/rate_limit_cooldown.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
@@ -32,7 +32,7 @@ final List<(String, ProviderBase<Object?>, bool)> _providers = [
   ('breedsNotifierProvider', breedsNotifierProvider, false),
   ('breedsSearchQueryProvider', breedsSearchQueryProvider, false),
   ('breedsSearchDebouncedProvider', breedsSearchDebouncedProvider, false),
-  ('filteredBreedsProvider', filteredBreedsProvider, false),
+  ('breedsAppliedQueryProvider', breedsAppliedQueryProvider, false),
   ('rateLimitCooldownProvider', rateLimitCooldownProvider, false),
   ('networkImageFactoryProvider', networkImageFactoryProvider, false),
 ];
@@ -86,7 +86,7 @@ void main() {
     );
     expect(
       container.read(breedsNotifierProvider),
-      isA<AsyncError<List<Breed>>>(),
+      isA<AsyncError<BreedsState>>(),
       reason: 'the failure stays as state for the UI to render',
     );
   });

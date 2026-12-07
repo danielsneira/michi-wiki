@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
+import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
@@ -18,13 +19,21 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// Always answers `429`, the free plan's rate limit response.
+/// Always answers `429`, the free plan's rate limit response — the list read
+/// and the detail read alike, because both spend a request.
 final class _RateLimitedRepository extends BreedsRepositoryStub {
   int pageCalls = 0;
+  int byIdCalls = 0;
 
   @override
   Future<BreedsPage> getPage({required int page, required int limit}) async {
     pageCalls++;
+    throw const ServerException(429);
+  }
+
+  @override
+  Future<Breed> getById(String id) async {
+    byIdCalls++;
     throw const ServerException(429);
   }
 }
@@ -136,10 +145,12 @@ void main() {
       expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
       expect(find.text(AppStrings.backActionLabel), findsOneWidget);
       expect(repository.pageCalls, 1);
+      expect(repository.byIdCalls, 1);
 
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pump();
       expect(repository.pageCalls, 1);
+      expect(repository.byIdCalls, 1);
 
       await _tick(tester);
       expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
@@ -154,6 +165,7 @@ void main() {
       expect(find.byType(BreedDetailScreen), findsNothing);
       // The back action navigates; it never refetches on its own.
       expect(repository.pageCalls, 1);
+      expect(repository.byIdCalls, 1);
     },
   );
 

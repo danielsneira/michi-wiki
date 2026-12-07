@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
-import 'package:michi_wiki/features/breeds/application/breeds_search_provider.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_state.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_empty_state.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
@@ -16,18 +16,21 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The landing: a fixed search header and the scrollable breed grid below it.
 ///
-/// It watches [filteredBreedsProvider], so the search never issues a request:
-/// every keystroke only refilters the list that is already in memory. The
-/// search field, the busy indicator and the pull to refresh affordance come
-/// from `adaptive.dart`; both platform branches read the same providers.
+/// It renders the single state of [breedsNotifierProvider]: the list and the
+/// search are one state machine, so nothing here filters in memory and nothing
+/// here knows a `page` or a `limit`. Typing writes the raw query; the request
+/// leaves once [AppDurations.searchDebounce] stabilizes it. The search field,
+/// the busy indicator and the pull to refresh affordance come from
+/// `adaptive.dart`; both platform branches read the same providers.
+///
+/// Pagination is manual in this PR: PR-19 wires `loadMore()` to the scroll.
 class LandingScreen extends ConsumerWidget {
   const LandingScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final breeds = ref.watch(filteredBreedsProvider);
+    final breeds = ref.watch(breedsNotifierProvider);
     final imageFactory = ref.watch(networkImageFactoryProvider);
-    final query = _effectiveQuery(ref);
 
     return Scaffold(
       body: SafeArea(
@@ -42,16 +45,18 @@ class LandingScreen extends ConsumerWidget {
                 // error or list.
                 skipLoadingOnRefresh: false,
                 loading: () => const Center(child: AppLoadingIndicator()),
-                error: (error, stackTrace) => BreedsErrorState(error: error),
-                data: (breeds) => breeds.isEmpty
-                    ? BreedsEmptyState(query: query)
-                    : BreedGrid(
-                        breeds: breeds,
-                        imageFactory: imageFactory,
-                        onRefresh: () => _refresh(ref),
-                        onOpen: (breed) => _openDetail(context, breed),
-                        onMore: (breed) => _openDetail(context, breed),
-                      ),
+                error: (error, stackTrace) {
+                  // A failed next page keeps the items it already had: only a
+                  // failure with nothing to show takes the screen over.
+                  final state = breeds.value;
+                  if (state != null && state.items.isNotEmpty) {
+                    return _grid(context, ref, state, imageFactory);
+                  }
+                  return BreedsErrorState(error: error);
+                },
+                data: (state) => state.items.isEmpty
+                    ? BreedsEmptyState(query: state.query)
+                    : _grid(context, ref, state, imageFactory),
               ),
             ),
           ],
@@ -60,27 +65,26 @@ class LandingScreen extends ConsumerWidget {
     );
   }
 
-  /// The pull gesture: the same action on both platform branches. The gesture
-  /// waits for the reload, and a failure is rendered by the error state instead
-  /// of escaping from the refresh callback.
+  /// The grid, wired to the two actions the state machine owns.
   ///
-  /// A pull that lands while a request is already in flight is ignored: the
-  /// free plan answers `429` after 10 requests per minute, so the gesture must
-  /// never spend a second one.
-  Future<void> _refresh(WidgetRef ref) async {
-    if (ref.read(breedsNotifierProvider).isLoading) return;
-    ref.invalidate(breedsNotifierProvider);
-    await ref
-        .read(breedsNotifierProvider.future)
-        .catchError((Object error) => const <Breed>[]);
-  }
-
-  /// The text the empty state quotes: the debounced query is the one
-  /// [filteredBreedsProvider] actually filtered with.
-  static String _effectiveQuery(WidgetRef ref) {
-    final debounced = ref.watch(breedsSearchDebouncedProvider).value;
-    final raw = ref.watch(breedsSearchQueryProvider);
-    return (debounced ?? raw).trim();
+  /// The pull gesture waits for the reload, which clears the cache and reads
+  /// page `0` again; a gesture that lands while a request is in flight is
+  /// ignored inside `refresh()`, because the free plan answers `429` after ten
+  /// requests per minute.
+  Widget _grid(
+    BuildContext context,
+    WidgetRef ref,
+    BreedsState state,
+    NetworkImageFactory imageFactory,
+  ) {
+    // PR-19: the scroll trigger that calls `loadMore()` lands in this grid.
+    return BreedGrid(
+      breeds: state.items,
+      imageFactory: imageFactory,
+      onRefresh: () => ref.read(breedsNotifierProvider.notifier).refresh(),
+      onOpen: (breed) => _openDetail(context, breed),
+      onMore: (breed) => _openDetail(context, breed),
+    );
   }
 
   static void _openDetail(BuildContext context, Breed breed) {
