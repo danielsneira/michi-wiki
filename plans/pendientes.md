@@ -159,6 +159,7 @@ Una entrada por PR bloqueado, con el formato de §6.
 - Comando: ninguno ejecutado; probar los extremos de la ventana requiere dispositivo o emulador (§3).
 - Observado: el token vive en un solo lugar (`AppDurations.searchDebounce`, **600 ms**), ningún test fija el número —todos leen el token— y `plans/design_system.md` §8 registra el valor inicial, la ventana objetivo y que es parámetro de ajuste. Lo que falta es la sensación real de tecleo en iOS y Android para elegir el número final.
 - Necesita una persona: en la Mac, probar 500 ms y 1000 ms en las dos plataformas, elegir el valor y anotarlo en `plans/design_system.md` §8 y en la tabla de estado.
+- **Cerrado en dispositivo (2026-12-07):** el usuario probó la búsqueda en las dos plataformas y **600 ms se sintió correcto**, así que ese es el número final y no se corren los extremos 500 ms/1000 ms. El valor vive en el token `AppDurations.searchDebounce` y `plans/design_system.md` §8 ya lo registraba como inicial; la verificación queda anotada en el punto 9 de §11.
 - Interino aceptado hasta PR-19: la landing muestra la primera página (25 razas) porque `loadMore()` todavía no está conectado al scroll.
 
 ### PR-10 — paso 5 requiere simulador y emulador
@@ -238,16 +239,20 @@ Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.m
 
 Verificación visual y de dispositivo, en un solo lugar. Todo lo demás está verificado por el agente con `fvm flutter analyze`, la suite y los dos gates de cobertura (§10, PR-11).
 
-1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Michi Wiki` bajo el ícono.
+**Verificado en dispositivo el 2026-12-07:** las 2 columnas en un teléfono apaisado (punto 7), la nitidez de la ilustración del gato en el splash a 2x/3x (punto 10), el debounce de 600 ms «como está» (punto 9, que además cierra su entrada de §10) y una pasada larga de scroll con el catálogo real (punto 7).
+
+**Sin verificar todavía:** los esqueletos y la carga perezosa de las tarjetas —carga inicial, footer y recarga de búsqueda—, el nombre nuevo `Michi Wiki` bajo el ícono en Android e iOS, y los puntos 2 a 6, 8 y 11, que siguen como estaban.
+
+1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Michi Wiki` bajo el ícono (**este último sigue sin verificar: no se confirmó que el nombre nuevo aparezca bajo el ícono en Android ni en iOS**).
 2. **PR-10** — barra, búsqueda, indicador, refresco y diálogo en las dos plataformas, incluido el gesto nativo de volver en iOS.
 3. **PR-11** — recorrido manual con red apagada y encendida, y un lector de pantalla real (VoiceOver / TalkBack).
 4. **PR-12** — clon limpio con y sin `.env`, y arranque en las dos plataformas.
 5. **PR-13** — compilar y correr con el modo ahorro de energía activo, y confirmar que `isPowerSaveMode` devuelve `true`.
 6. **PR-14** — ícono en simulador y emulador (incluido el adaptativo de Android) y animación del splash.
-7. **PR-19** — scroll infinito con el catálogo real (doble disparo en el borde, salto de alto al llegar los esqueletos) y las 2 columnas de landscape en un teléfono apaisado.
+7. **PR-19** — scroll infinito con el catálogo real (doble disparo en el borde, salto de alto al llegar los esqueletos) y las 2 columnas de landscape en un teléfono apaisado. Las **2 columnas apaisadas quedaron verificadas el 2026-12-07**, y un scroll largo con el catálogo real no se rompió; **siguen sin verificar los esqueletos y la carga perezosa**: la carga inicial, el footer y la recarga al buscar.
 8. **PR-22** — paleta ginger tabby sobre crema en dispositivo: fondo, acento y estados de la tarjeta contra el mockup aprobado.
-9. **Debounce (PR-18)** — probar los extremos de la ventana (500 ms y 1000 ms) en las dos plataformas, elegir el número final y anotarlo en `plans/design_system.md` §8.
-10. **Nitidez de la ilustración del gato** — el splash y el placeholder de foto usan el mismo asset; revisar que no se vea borroso en pantallas 2x/3x y, si hace falta, subir la resolución del asset.
+9. **Debounce (PR-18)** — **verificado el 2026-12-07**: 600 ms se siente correcto «como está» en las dos plataformas y queda como número final; los extremos 500 ms/1000 ms no se prueban porque no hacen falta. Cierra la entrada de §10 sobre este ajuste; `plans/design_system.md` §8 ya registra 600 ms como valor del token.
+10. **Nitidez de la ilustración del gato** — el splash y el placeholder de foto usan el mismo asset; revisar que no se vea borroso en pantallas 2x/3x y, si hace falta, subir la resolución del asset. **El splash quedó verificado el 2026-12-07: se ve nítido a 2x/3x** y no hace falta subir la resolución del asset; falta ver el placeholder de foto de una tarjeta sin `image`.
 11. **Confirmar que el repositorio público sea `https://github.com/danielsneira/michi-wiki`** y que su visibilidad sea pública antes de enviar la URL.
 
 Las cinco decisiones de diseño de arriba siguen esperando la app corriendo para resolverse.
