@@ -116,7 +116,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-14 | hecho (7c6606f) — íconos y animación sin ver en dispositivo, ver Bloqueos |
 | PR-15 | hecho (4285537) |
 | PR-16 | hecho (7766f08) — verificado de forma independiente |
-| PR-17 | hecho (sin commit) |
+| PR-17 | hecho (87e870b) — verificado de forma independiente |
 | PR-18 | pendiente |
 | PR-19 | pendiente |
 | PR-20 | pendiente |
