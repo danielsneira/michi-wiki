@@ -8,6 +8,7 @@ import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
@@ -16,6 +17,7 @@ import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
+import '../../fakes/fake_breeds_repository.dart';
 import '../../helpers/ui_test_helpers.dart';
 
 /// One failure per [AppException] variant, with the copy the UI must render.
@@ -64,15 +66,15 @@ bool _isAuthFailure(AppException exception) =>
     exception is ServerException && exception.statusCode == 403;
 
 /// Always fails with [failure], and counts the requests it spent.
-final class _FailingRepository implements IBreedsRepository {
+final class _FailingRepository extends BreedsRepositoryStub {
   _FailingRepository(this.failure);
 
   final AppException failure;
-  int fetchCalls = 0;
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() async {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
     throw failure;
   }
 }
@@ -296,7 +298,7 @@ void main() {
       expect(find.text(AppStrings.errorAuthMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsNothing);
       // Nothing on the screen can spend a second request of the ten per minute.
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('a network failure keeps the retry and spends one request per '
@@ -306,13 +308,13 @@ void main() {
 
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
     });
   });
 

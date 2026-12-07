@@ -11,6 +11,7 @@ import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
@@ -65,34 +66,34 @@ Breed _persian() {
 }
 
 /// Completes only when the test says so: the loading state stays observable.
-final class _PendingRepository implements IBreedsRepository {
+final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
   final List<Breed> breeds;
-  final Completer<List<Breed>> completer = Completer<List<Breed>>();
-  int fetchCalls = 0;
+  final Completer<BreedsPage> completer = Completer<BreedsPage>();
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) {
+    pageCalls++;
     return completer.future;
   }
 }
 
 /// Fails until [failure] is cleared, which is exactly what a retry needs.
-final class _RetryRepository implements IBreedsRepository {
+final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
   final List<Breed> breeds;
   AppException? failure = const NetworkException();
-  int fetchCalls = 0;
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() async {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
     final error = failure;
     if (error != null) throw error;
-    return breeds;
+    return pageOf(breeds, page: page, limit: limit);
   }
 }
 
@@ -431,12 +432,12 @@ void main() {
         location: AppRoutes.breeds,
       );
       await tester.pumpAndSettle();
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await tester.tap(find.text('Siamese'));
       await tester.pumpAndSettle();
       expect(find.text('Siamese'), findsNWidgets(2));
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -445,7 +446,7 @@ void main() {
       await tester.tap(find.text('Persian'));
       await tester.pumpAndSettle();
       expect(find.text('Persian'), findsNWidgets(2));
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('a deep link before the list loads resolves the breed', (
@@ -459,13 +460,13 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
-      repository.completer.complete(repository.breeds);
+      repository.completer.complete(pageOf(repository.breeds));
       await tester.pumpAndSettle();
 
       expect(find.text('Siamese'), findsNWidgets(2));
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('an unknown id shows the not-found state without fetching', (
@@ -481,13 +482,13 @@ void main() {
 
       expect(find.text(AppStrings.notFoundMessage), findsOneWidget);
       expect(find.text(AppStrings.backActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await tester.tap(find.text(AppStrings.backActionLabel));
       await tester.pumpAndSettle();
 
       expect(find.byType(LandingScreen), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('a failed load shows the error view, offers a way back and '
@@ -499,13 +500,13 @@ void main() {
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
       expect(find.text(AppStrings.backActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       repository.failure = null;
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
       expect(find.text(AppStrings.errorNetworkMessage), findsNothing);
       expect(find.text('Siamese'), findsNWidgets(2));
     });

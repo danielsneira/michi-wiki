@@ -48,7 +48,7 @@ final class BreedsNotifierProvider
   BreedsNotifier create() => BreedsNotifier();
 }
 
-String _$breedsNotifierHash() => r'84ee33071566ab2469411ce9fa689e47cc3abb70';
+String _$breedsNotifierHash() => r'fc22cc57c40d95f39b6a8e45b2360e8f23c7537b';
 
 /// The single load of the breed list. Retry is `ref.invalidate(...)`.
 ///

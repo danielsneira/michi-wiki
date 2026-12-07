@@ -106,14 +106,14 @@ void main() {
     await pumpMichiWikiApp(tester, breedsRepository: repository);
 
     expect(
-      repository.fetchCalls,
+      repository.pageCalls,
       0,
       reason: 'the very first frame, while the entrance starts, is offline too',
     );
 
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(repository.fetchCalls, 0);
+    expect(repository.pageCalls, 0);
 
     // Drain the navigation timer so no timer outlives the test.
     await tester.pump(AppDurations.splash);

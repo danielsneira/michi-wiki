@@ -1,3 +1,4 @@
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -16,6 +17,11 @@ Duration? _noRetry(int retryCount, Object error) => null;
 @Riverpod(keepAlive: true, retry: _noRetry, name: 'breedsNotifierProvider')
 class BreedsNotifier extends _$BreedsNotifier {
   @override
-  Future<List<Breed>> build() =>
-      ref.watch(breedsRepositoryProvider).fetchBreeds();
+  Future<List<Breed>> build() async {
+    // PR-18 replaces this whole-list read with real pagination.
+    final page = await ref
+        .watch(breedsRepositoryProvider)
+        .getPage(page: 0, limit: ApiConstants.maxBreedsLimit);
+    return page.items;
+  }
 }

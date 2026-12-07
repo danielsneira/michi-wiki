@@ -75,10 +75,10 @@ void main() {
       final fake = FakeBreedsRepository(breeds: testBreeds);
       final c = makeContainer(fake);
       await c.read(breedsNotifierProvider.future);
-      expect(fake.fetchCalls, 1);
+      expect(fake.pageCalls, 1);
       c.invalidate(breedsNotifierProvider);
       await c.read(breedsNotifierProvider.future);
-      expect(fake.fetchCalls, 2);
+      expect(fake.pageCalls, 2);
     });
   });
 
@@ -166,7 +166,7 @@ void main() {
       expect(values, [
         ['Siamese'],
       ]);
-      expect(fake.fetchCalls, 1);
+      expect(fake.pageCalls, 1);
     });
   });
 }

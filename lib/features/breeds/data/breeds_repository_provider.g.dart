@@ -57,12 +57,20 @@ final class BreedsApiProvider
 
 String _$breedsApiHash() => r'9d1363184264190657826546d77c650c3ca0392b';
 
-/// Not autoDispose: the repository and its connection pool outlive rebuilds.
+/// The repository the UI reads: the remote one behind the 1 h cache.
+///
+/// Not autoDispose: the cache and the connection pool outlive rebuilds, and a
+/// rebuilt cache would spend requests the free plan does not have. The clock
+/// comes from [clockProvider], so the decorator stays free of `DateTime.now()`.
 
 @ProviderFor(breedsRepository)
 final breedsRepositoryProvider = BreedsRepositoryProvider._();
 
-/// Not autoDispose: the repository and its connection pool outlive rebuilds.
+/// The repository the UI reads: the remote one behind the 1 h cache.
+///
+/// Not autoDispose: the cache and the connection pool outlive rebuilds, and a
+/// rebuilt cache would spend requests the free plan does not have. The clock
+/// comes from [clockProvider], so the decorator stays free of `DateTime.now()`.
 
 final class BreedsRepositoryProvider
     extends
@@ -72,7 +80,11 @@ final class BreedsRepositoryProvider
           IBreedsRepository
         >
     with $Provider<IBreedsRepository> {
-  /// Not autoDispose: the repository and its connection pool outlive rebuilds.
+  /// The repository the UI reads: the remote one behind the 1 h cache.
+  ///
+  /// Not autoDispose: the cache and the connection pool outlive rebuilds, and a
+  /// rebuilt cache would spend requests the free plan does not have. The clock
+  /// comes from [clockProvider], so the decorator stays free of `DateTime.now()`.
   BreedsRepositoryProvider._()
     : super(
         from: null,
@@ -107,4 +119,4 @@ final class BreedsRepositoryProvider
   }
 }
 
-String _$breedsRepositoryHash() => r'c37af84ee8308105614263723e344e1b99022b61';
+String _$breedsRepositoryHash() => r'93628296581f7ea27bef028154e8aefafcf6e5bf';

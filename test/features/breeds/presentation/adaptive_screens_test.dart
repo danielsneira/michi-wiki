@@ -12,6 +12,7 @@ import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_router.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
@@ -63,34 +64,34 @@ final List<Breed> _threeBreeds = [
 final List<Breed> _manyBreeds = [for (var i = 1; i <= 20; i++) _breed(i)];
 
 /// Completes only when the test says so: the loading state stays observable.
-final class _PendingRepository implements IBreedsRepository {
+final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
   final List<Breed> breeds;
-  final Completer<List<Breed>> completer = Completer<List<Breed>>();
-  int fetchCalls = 0;
+  final Completer<BreedsPage> completer = Completer<BreedsPage>();
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) {
+    pageCalls++;
     return completer.future;
   }
 }
 
 /// Fails until [failure] is cleared, which is exactly what a retry needs.
-final class _RetryRepository implements IBreedsRepository {
+final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
   final List<Breed> breeds;
   AppException? failure = const NetworkException();
-  int fetchCalls = 0;
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() async {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
     final error = failure;
     if (error != null) throw error;
-    return breeds;
+    return pageOf(breeds, page: page, limit: limit);
   }
 }
 
@@ -189,7 +190,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(AppBar), findsNothing);
 
-      repository.completer.complete(repository.breeds);
+      repository.completer.complete(pageOf(repository.breeds));
       await tester.pumpAndSettle();
 
       // The refresh control is a zero-extent sliver until the pull, so the
@@ -200,7 +201,7 @@ void main() {
       expect(scroll.slivers.first, isA<CupertinoSliverRefreshControl>());
       expect(find.byType(RefreshIndicator), findsNothing);
       expect(find.byType(BreedCard), findsNWidgets(3));
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('every page uses the Cupertino page transition', (
@@ -245,7 +246,7 @@ void main() {
 
       expect(find.byType(LandingScreen), findsOneWidget);
       expect(find.byType(BreedDetailScreen), findsNothing);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('a failed load shows the Cupertino alert and retries', (
@@ -263,14 +264,14 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       repository.failure = null;
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
       expect(find.byType(BreedCard), findsNWidgets(3));
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
     });
 
     testWidgets('pull to refresh reloads the list through the same provider', (
@@ -283,11 +284,11 @@ void main() {
         platform: TargetPlatform.iOS,
         size: const Size(400, 800),
       );
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await _pullDown(tester);
 
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
     });
   });
 
@@ -310,7 +311,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(CupertinoActivityIndicator), findsNothing);
 
-      repository.completer.complete(repository.breeds);
+      repository.completer.complete(pageOf(repository.breeds));
       await tester.pumpAndSettle();
 
       expect(find.byType(RefreshIndicator), findsOneWidget);
@@ -322,7 +323,7 @@ void main() {
         isEmpty,
       );
       expect(find.byType(BreedCard), findsNWidgets(3));
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('every page uses the Material page transition', (tester) async {
@@ -360,7 +361,7 @@ void main() {
 
       expect(find.byType(LandingScreen), findsOneWidget);
       expect(find.byType(BreedDetailScreen), findsNothing);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     });
 
     testWidgets('a failed load shows the Material alert and retries', (
@@ -378,14 +379,14 @@ void main() {
       expect(find.byType(CupertinoAlertDialog), findsNothing);
       expect(find.text(AppStrings.errorNetworkMessage), findsOneWidget);
       expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       repository.failure = null;
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pumpAndSettle();
 
       expect(find.byType(BreedCard), findsNWidgets(3));
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
     });
 
     testWidgets('pull to refresh reloads the list through the same provider', (
@@ -398,11 +399,11 @@ void main() {
         platform: TargetPlatform.android,
         size: const Size(400, 800),
       );
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await _pullDown(tester);
 
-      expect(repository.fetchCalls, 2);
+      expect(repository.pageCalls, 2);
     });
   });
 
@@ -424,7 +425,7 @@ void main() {
         );
 
         expect(find.byType(BreedCard), findsNWidgets(3));
-        expect(repository.fetchCalls, 1);
+        expect(repository.pageCalls, 1);
         perPlatform[platform] = _cardTexts(tester);
       }
 
@@ -470,7 +471,7 @@ void main() {
 
         expect(find.byType(BreedCard), findsOneWidget, reason: '$platform');
         expect(find.text('Siamese'), findsOneWidget, reason: '$platform');
-        expect(repository.fetchCalls, 1, reason: '$platform');
+        expect(repository.pageCalls, 1, reason: '$platform');
       }
     });
   });

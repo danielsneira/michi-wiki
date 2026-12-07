@@ -5,9 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
-import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
+import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart';
@@ -15,15 +15,16 @@ import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breeds_error_state.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
+import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
 /// Always answers `429`, the free plan's rate limit response.
-final class _RateLimitedRepository implements IBreedsRepository {
-  int fetchCalls = 0;
+final class _RateLimitedRepository extends BreedsRepositoryStub {
+  int pageCalls = 0;
 
   @override
-  Future<List<Breed>> fetchBreeds() async {
-    fetchCalls++;
+  Future<BreedsPage> getPage({required int page, required int limit}) async {
+    pageCalls++;
     throw const ServerException(429);
   }
 }
@@ -89,27 +90,27 @@ void main() {
 
     expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
     expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
-    expect(repository.fetchCalls, 1);
+    expect(repository.pageCalls, 1);
 
     // No automatic retry: the counter runs and nothing is fetched.
     await _tick(tester);
     expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
-    expect(repository.fetchCalls, 1);
+    expect(repository.pageCalls, 1);
 
     // Tapping while the counter is above zero is a no-op.
     await tester.tap(find.text(AppStrings.retryActionLabel));
     await tester.pump();
-    expect(repository.fetchCalls, 1);
+    expect(repository.pageCalls, 1);
 
     // The number falls to zero, one second at a time.
     await _tick(tester, 58);
     expect(find.text(AppStrings.rateLimitMessage(1)), findsOneWidget);
-    expect(repository.fetchCalls, 1);
+    expect(repository.pageCalls, 1);
 
     await _tick(tester);
     expect(find.text(AppStrings.rateLimitMessage(0)), findsOneWidget);
     // Reaching zero enables the action; it does not fire it.
-    expect(repository.fetchCalls, 1);
+    expect(repository.pageCalls, 1);
 
     await tester.tap(find.text(AppStrings.retryActionLabel));
     // Loading, then the new failure, then the frame that shows its counter.
@@ -118,7 +119,7 @@ void main() {
     await tester.pump();
 
     // One request per user action, and a fresh cooldown for the new failure.
-    expect(repository.fetchCalls, 2);
+    expect(repository.pageCalls, 2);
     expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
   });
 
@@ -134,11 +135,11 @@ void main() {
 
       expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
       expect(find.text(AppStrings.backActionLabel), findsOneWidget);
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pump();
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
 
       await _tick(tester);
       expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
@@ -152,7 +153,7 @@ void main() {
       expect(find.byType(LandingScreen), findsOneWidget);
       expect(find.byType(BreedDetailScreen), findsNothing);
       // The back action navigates; it never refetches on its own.
-      expect(repository.fetchCalls, 1);
+      expect(repository.pageCalls, 1);
     },
   );
 
