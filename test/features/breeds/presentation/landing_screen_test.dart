@@ -6,11 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/core/navigation/app_router.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
+import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_repository_provider.dart';
@@ -19,6 +21,7 @@ import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_field.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/atoms/breed_card_skeleton.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
@@ -109,6 +112,32 @@ final class _SlowSecondFetchRepository extends BreedsRepositoryStub {
       );
     }
     return pending.future;
+  }
+}
+
+/// Paginates like the endpoint and keeps every page after the first in flight:
+/// the footer skeleton and the double-trigger guard are both observable, and no
+/// second read can sneak in while the first one is unanswered.
+final class _PendingNextPageRepository extends BreedsRepositoryStub {
+  _PendingNextPageRepository(this.breeds);
+
+  final List<Breed> breeds;
+  final Completer<BreedsPage> pending = Completer<BreedsPage>();
+  final List<int> requestedPages = <int>[];
+
+  @override
+  Future<BreedsPage> getPage({required int page, required int limit}) {
+    requestedPages.add(page);
+    if (page > 0) return pending.future;
+    final start = page * limit;
+    return Future<BreedsPage>.syncValue(
+      BreedsPage(
+        items: breeds.sublist(start, math.min(start + limit, breeds.length)),
+        page: page,
+        limit: limit,
+        totalCount: breeds.length,
+      ),
+    );
   }
 }
 
@@ -508,6 +537,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a compact phone in landscape raises the grid to two columns', (
+      tester,
+    ) async {
+      // 568 logical pixels is `compact`, so the width alone would say one
+      // column; on its side the same phone shows two.
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(568, 320),
+      );
+
+      _expectColumns(tester, 2);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a medium phone in landscape keeps its two columns', (
+      tester,
+    ) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(852, 393),
+      );
+
+      _expectColumns(tester, 2);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a portrait phone keeps the single column', (tester) async {
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(390, 844),
+      );
+
+      _expectColumns(tester, 1);
+      _expectPhotoAspect(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a landscape tablet keeps the columns its width gives it', (
+      tester,
+    ) async {
+      // The floor is a minimum, not a cap: 1200 logical pixels stays at three.
+      await _pumpLanding(
+        tester,
+        repository: FakeBreedsRepository(breeds: _threeBreeds),
+        size: const Size(1200, 900),
+      );
+
+      _expectColumns(tester, 3);
+    });
+
     testWidgets('the order survives every breakpoint', (tester) async {
       for (final size in const [
         Size(400, 900),
@@ -546,22 +630,206 @@ void main() {
     test('599.9 logical pixels stays compact', () {
       expect(BreedGrid.columnsFor(599.9), 1);
     });
+
+    test('landscape raises a compact width to two columns', () {
+      expect(
+        AppSpacing.listColumns(
+          logicalWidth: 568,
+          orientation: Orientation.landscape,
+        ),
+        2,
+      );
+      expect(
+        AppSpacing.listColumns(
+          logicalWidth: 568,
+          orientation: Orientation.portrait,
+        ),
+        1,
+      );
+    });
+
+    test('the landscape floor never reduces a wider grid', () {
+      expect(
+        AppSpacing.listColumns(
+          logicalWidth: 1200,
+          orientation: Orientation.landscape,
+        ),
+        3,
+      );
+    });
+  });
+
+  group('pagination', () {
+    testWidgets('reaching the end asks the next page and shows its cards', (
+      tester,
+    ) async {
+      final repository = PagedBreedsRepository([
+        for (var index = 1; index <= 30; index++) _breed(index),
+      ]);
+      await _pumpLanding(
+        tester,
+        repository: repository,
+        size: const Size(400, 800),
+      );
+      expect(repository.pageRequests.map((request) => request.page), [0]);
+
+      await tester.dragUntilVisible(
+        find.text('Breed 25'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.pageRequests.map((request) => request.page), [0, 1]);
+
+      await tester.dragUntilVisible(
+        find.text('Breed 30'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        repository.pageRequests.map((request) => request.page),
+        [0, 1],
+        reason: 'hasMore is false at 30 of 30: the list ends there',
+      );
+    });
+
+    testWidgets('a list with no more pages spends no request at the end', (
+      tester,
+    ) async {
+      final repository = PagedBreedsRepository([
+        for (var index = 1; index <= 25; index++) _breed(index),
+      ]);
+      await _pumpLanding(
+        tester,
+        repository: repository,
+        size: const Size(400, 800),
+      );
+      expect(repository.pageRequests, hasLength(1));
+
+      await tester.dragUntilVisible(
+        find.text('Breed 25'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        repository.pageRequests,
+        hasLength(1),
+        reason: '25 items of the 25 the server counted',
+      );
+    });
+
+    testWidgets('the page in flight paints skeletons and cannot fire twice', (
+      tester,
+    ) async {
+      final repository = _PendingNextPageRepository([
+        for (var index = 1; index <= 30; index++) _breed(index),
+      ]);
+      await _pumpLanding(
+        tester,
+        repository: repository,
+        size: const Size(400, 800),
+      );
+
+      await tester.dragUntilVisible(
+        find.text('Breed 25'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pump();
+
+      expect(repository.requestedPages, [0, 1]);
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      // The list keeps scrolling while the page is in flight: the state's
+      // `isLoadingMore` is what stops a second request.
+      await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -800));
+      await tester.pump();
+
+      expect(
+        repository.requestedPages,
+        [0, 1],
+        reason: 'one page in flight at a time, whatever the scroll does',
+      );
+
+      repository.pending.complete(
+        BreedsPage(
+          items: [for (var index = 26; index <= 30; index++) _breed(index)],
+          page: 1,
+          limit: ApiConstants.breedsPageSize,
+          totalCount: 30,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BreedCardSkeleton), findsNothing);
+      await tester.dragUntilVisible(
+        find.text('Breed 30'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      expect(find.text('Breed 30'), findsOneWidget);
+    });
+
+    testWidgets('a failed page is not retried by scrolling', (tester) async {
+      final repository = PagedBreedsRepository([
+        for (var index = 1; index <= 30; index++) _breed(index),
+      ]);
+      await _pumpLanding(
+        tester,
+        repository: repository,
+        size: const Size(400, 800),
+      );
+      expect(repository.pageRequests, hasLength(1));
+
+      repository.error = const NetworkException();
+      await tester.dragUntilVisible(
+        find.text('Breed 25'),
+        find.byKey(BreedGrid.scrollKey),
+        const Offset(0, -400),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        repository.pageRequests,
+        hasLength(2),
+        reason: 'the end of the list attempts the page exactly once',
+      );
+      expect(
+        find.text('Breed 25'),
+        findsOneWidget,
+        reason: 'a failed page never empties the list',
+      );
+
+      // Sitting at the end of a failed list must not hammer the endpoint: an
+      // error is not a page in flight, so the proximity trigger does not fire.
+      await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -600));
+      await tester.pump();
+      await tester.pump();
+
+      expect(repository.pageRequests, hasLength(2));
+    });
   });
 
   group('states', () {
-    testWidgets('the loading indicator shows before the list resolves', (
-      tester,
-    ) async {
+    testWidgets('the skeleton shows before the list resolves', (tester) async {
       final repository = _PendingRepository(_threeBreeds);
       await _pumpLanding(tester, repository: repository, settle: false);
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(BreedCard), findsNothing);
 
       repository.completer.complete(pageOf(_threeBreeds));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(BreedCardSkeleton), findsNothing);
       expect(find.byType(BreedCard), findsNWidgets(3));
     });
 
@@ -580,7 +848,7 @@ void main() {
       await tester.tap(find.text(AppStrings.retryActionLabel));
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
 
       await tester.pumpAndSettle();
 
@@ -607,7 +875,7 @@ void main() {
       await tester.pump();
 
       expect(repository.pageCalls, 2);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
 
       // The free plan allows 10 requests per minute: a second pull while the
       // first one is still running must not spend another one.

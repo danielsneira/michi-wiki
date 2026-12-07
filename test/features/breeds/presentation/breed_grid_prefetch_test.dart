@@ -82,6 +82,9 @@ Future<void> _pumpGrid(
         home: Scaffold(
           body: BreedGrid(
             breeds: breeds,
+            hasMore: false,
+            isLoadingMore: false,
+            onLoadMore: () async {},
             imageFactory: factory.call,
             onOpen: (_) {},
             onMore: (_) {},

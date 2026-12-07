@@ -97,7 +97,10 @@ class BreedCard extends StatelessWidget {
                         style: typography.title.copyWith(
                           color: colors.onSurface,
                         ),
-                        maxLines: 2,
+                        // The skeleton measures its header against this same
+                        // count, so the stand-in and the card stay the same
+                        // height.
+                        maxLines: AppSpacing.cardNameMaxLines,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

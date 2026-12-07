@@ -19,6 +19,7 @@ import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/breed_grid.dart';
 import 'package:michi_wiki/features/breeds/presentation/widgets/landing_search_field.dart';
+import 'package:michi_wiki/shared/ui/atoms/breed_card_skeleton.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
@@ -174,7 +175,7 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
   group('iOS', () {
-    testWidgets('the landing uses the Cupertino search, spinner and refresh', (
+    testWidgets('the landing uses the Cupertino search, skeleton and refresh', (
       tester,
     ) async {
       final repository = _PendingRepository(_threeBreeds);
@@ -189,7 +190,10 @@ void main() {
       expect(find.byType(CupertinoSearchTextField), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text(AppStrings.searchHint), findsOneWidget);
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      // The load paints the list structure, not a platform spinner: the
+      // skeleton is the same on both branches.
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(AppBar), findsNothing);
 
@@ -296,7 +300,7 @@ void main() {
   });
 
   group('Android', () {
-    testWidgets('the landing uses the Material search, spinner and refresh', (
+    testWidgets('the landing uses the Material search, skeleton and refresh', (
       tester,
     ) async {
       final repository = _PendingRepository(_threeBreeds);
@@ -311,7 +315,8 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
       expect(find.byType(CupertinoSearchTextField), findsNothing);
       expect(find.text(AppStrings.searchHint), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(CupertinoActivityIndicator), findsNothing);
 
       repository.completer.complete(pageOf(repository.breeds));

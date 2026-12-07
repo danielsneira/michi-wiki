@@ -23,8 +23,8 @@ Cuatro vistas de mockup sobre tres pantallas. El mockup trae cuatro: splash, lan
 
 ### Landing (listado con búsqueda)
 
-- **Loading.** Placeholder de la lista mientras la primera llamada está en vuelo. No hay spinner de pantalla completa: la estructura de la lista ya se ve.
-- **Data.** Lista de razas con la tarjeta del design system: foto, nombre y los datos de la tarjeta. Scroll continuo sobre las 107 razas.
+- **Loading.** Placeholder de la lista mientras la primera llamada está en vuelo. No hay spinner de pantalla completa: la estructura de la lista ya se ve. Desde **PR-19** ese placeholder son **esqueletos de tarjeta** (`breed_card_skeleton`) con la altura de una tarjeta real —barra de encabezado, bloque de foto en `card_photo_aspect` y barra de pie, todo en `surface_container_high`—, **sin shimmer** (§5 del design system), tres por tanda. El mismo esqueleto hace de footer cuando se está cargando la página siguiente, y la búsqueda recargada también los muestra en lugar del spinner.
+- **Data.** Lista de razas con la tarjeta del design system: foto, nombre y los datos de la tarjeta. Scroll continuo sobre las 107 razas: **scroll infinito desde PR-19**, un request por página cuando faltan tres ítems para el final visible, guardado por `hasMore` e `isLoadingMore` del estado (nunca por un `bool` local) y sin vaciar la lista mientras carga. La rejilla usa 1/2/3 columnas según el ancho y **landscape sube el piso a 2 (PR-19)**: un teléfono apaisado de 568 lógicos pasa de 1 a 2 columnas y una tablet no cambia.
 - **Empty by search.** La consulta no matchea ninguna raza. Es un estado propio, distinto del error y distinto de la carga: muestra el término buscado y una acción para limpiar la búsqueda.
 - **Error.** Key ausente o inválida (`403`), límite de requests (`429`), error de red, error de parseo. Cada uno con su mensaje, y el reintento disponible sólo donde tiene sentido.
 - **De qué depende.** Del repositorio de razas a través del provider de estado, del input de búsqueda (**debounce de 500–1000 ms**, valor ajustado en dispositivo, PR-18) y del cliente HTTP con la key inyectada en build. Cada query estabilizada es un `GET /v1/breeds/search?q=` contra el endpoint, no un filtro local (PR-17/PR-18).
@@ -44,6 +44,7 @@ Los estados no se descubren implementando: se listan acá para que la suite de t
 |---|---|---|---|---|
 | Splash | animación | arranque de la app | icono y wordmark animados | no |
 | Landing | cargando | primera llamada en vuelo | estructura de lista con placeholders | no |
+| Landing | cargando la página siguiente | el scroll llega a tres ítems del final | las tarjetas ya cargadas y tres esqueletos de footer (PR-19) | no |
 | Landing | datos | respuesta `200` decodificada | 107 tarjetas, scroll continuo | no |
 | Landing | vacío por búsqueda | query sin coincidencias | término buscado y acción para limpiar | no |
 | Landing | error `403` | key ausente o inválida | mensaje de configuración, sin botón de reintento | no |

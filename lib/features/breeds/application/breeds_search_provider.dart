@@ -18,10 +18,15 @@ const int breedsSearchQueryMaxLength = 30;
 /// **cut** to the first [breedsSearchQueryMaxLength] characters instead of
 /// rejected, because the field has no length limit of its own and a rejected
 /// keystroke would look like a broken search.
+///
+/// The cut counts **code points**, not UTF-16 code units: cutting a surrogate
+/// pair in half would leave a lone surrogate, which is not a character and
+/// cannot match anything the endpoint holds.
 String normalizeBreedsQuery(String raw) {
   final trimmed = raw.trim();
-  if (trimmed.length <= breedsSearchQueryMaxLength) return trimmed;
-  return trimmed.substring(0, breedsSearchQueryMaxLength);
+  final runes = trimmed.runes;
+  if (runes.length <= breedsSearchQueryMaxLength) return trimmed;
+  return String.fromCharCodes(runes.take(breedsSearchQueryMaxLength));
 }
 
 /// Raw text typed into the search field.

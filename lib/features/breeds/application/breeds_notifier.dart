@@ -162,10 +162,7 @@ class BreedsNotifier extends _$BreedsNotifier {
   /// action, so nothing here retries on its own.
   void _openCooldownOnRateLimit(AppException error) {
     if (error is! ServerException) return;
-    if (error.statusCode != _rateLimitStatus) return;
+    if (error.statusCode != rateLimitStatusCode) return;
     ref.read(rateLimitCooldownProvider.notifier).start();
   }
 }
-
-/// The status of the free plan's rate limit (`plans/api_reference.md` §6 sexies).
-const int _rateLimitStatus = 429;

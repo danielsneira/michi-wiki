@@ -39,6 +39,7 @@ Future<void> pumpSharedUi(
   Size surfaceSize = const Size(400, 800),
   double devicePixelRatio = 1,
   bool center = true,
+  bool disableAnimations = false,
 }) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   tester.view.devicePixelRatio = devicePixelRatio;
@@ -47,7 +48,14 @@ Future<void> pumpSharedUi(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light.copyWith(platform: platform),
-      home: Scaffold(body: center ? Center(child: child) : child),
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: disableAnimations),
+          child: Scaffold(body: center ? Center(child: child) : child),
+        ),
+      ),
     ),
   );
 }

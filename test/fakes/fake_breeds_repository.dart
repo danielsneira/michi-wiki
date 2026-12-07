@@ -135,6 +135,8 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
     this.reportedLimit,
     this.totalCount,
     this.filterSearchResults = true,
+    this.byIdAnswers = const {},
+    this.byIdError,
   }) : searchResults = searchResults ?? breeds;
 
   /// The catalog `/breeds` serves.
@@ -160,6 +162,16 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
 
   final List<({int page, int limit})> pageRequests = [];
   final List<({String query, int page, int limit})> searchRequests = [];
+
+  /// What `getById` answers for an id, ahead of the catalog record: a test can
+  /// prove the endpoint refresh wins over the seed the list already showed.
+  final Map<String, Breed> byIdAnswers;
+
+  /// Fails every `getById` while set, with the catalog still intact: the read a
+  /// detail screen refreshes with can fail on its own.
+  AppException? byIdError;
+
+  int byIdCalls = 0;
 
   @override
   List<Breed> get servedBreeds => breeds;
@@ -194,7 +206,12 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
 
   @override
   Future<Breed> getById(String id) async {
+    byIdCalls++;
     _throwIfAny();
+    final failure = byIdError;
+    if (failure != null) throw failure;
+    final answer = byIdAnswers[id];
+    if (answer != null) return answer;
     for (final breed in breeds) {
       if (breed.id == id) return breed;
     }

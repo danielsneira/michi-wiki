@@ -216,6 +216,32 @@ void main() {
     },
   );
 
+  group('query normalization', () {
+    test('a query of exactly the maximum length is left alone', () {
+      final query = 'a' * breedsSearchQueryMaxLength;
+
+      expect(normalizeBreedsQuery(query), query);
+    });
+
+    test('cutting at the limit never leaves half a surrogate pair', () {
+      // 29 ASCII characters plus one astral character, then one more: 31 code
+      // points and 32 UTF-16 code units. Cutting by code units would keep the
+      // high surrogate of the emoji alone, and a lone surrogate is not a
+      // character the endpoint can match.
+      final query = '${'a' * 29}😀b';
+
+      final normalized = normalizeBreedsQuery(query);
+
+      expect(normalized, '${'a' * 29}😀');
+      expect(normalized.runes, hasLength(breedsSearchQueryMaxLength));
+      expect(
+        normalized.codeUnits.last,
+        isNot(inInclusiveRange(0xD800, 0xDBFF)),
+        reason: 'a high surrogate with no low surrogate after it is invalid',
+      );
+    });
+  });
+
   testWidgets('the query is trimmed before it leaves', (tester) async {
     final repository = PagedBreedsRepository(_catalog);
     final container = _container(repository);

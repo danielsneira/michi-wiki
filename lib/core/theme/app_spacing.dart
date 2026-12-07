@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Spacing, radii, layout sizes and breakpoints (design system section 2).
@@ -19,6 +21,21 @@ abstract final class AppSpacing {
   static const double dataRowHeight = 48;
   static const double cardPhotoAspect = 3 / 2;
 
+  /// Lines the card title keeps before it ellipsizes (design system §6).
+  ///
+  /// The skeleton measures its header against this many lines because that is
+  /// the tallest a real card gets; sharing the number is what keeps the two in
+  /// step when the type scale moves.
+  static const int cardNameMaxLines = 2;
+
+  /// Columns of the breed list, lowest first (PR-19).
+  ///
+  /// The width decides the grid and landscape raises the floor to
+  /// [landscapeColumnsFloor], so a compact phone on its side gets two columns
+  /// instead of one while tablets keep the count their width already gave them.
+  static const int portraitColumnsFloor = 1;
+  static const int landscapeColumnsFloor = 2;
+
   static const double detailImageFraction = 0.5;
   static const double detailImageFractionLandscape = 0.4;
   static const double detailImageMax = 360;
@@ -35,6 +52,30 @@ abstract final class AppSpacing {
 
   /// Close glyph of the search field's clear control (design system 6).
   static const double clearIconSize = 16;
+
+  /// Columns of the list for a viewport of [logicalWidth] in [orientation].
+  ///
+  /// The rule is `max(width, orientation floor)`: a landscape phone of 568
+  /// logical pixels is still `compact`, so without the floor it would fall back
+  /// to a single very wide card.
+  static int listColumns({
+    required double logicalWidth,
+    required Orientation orientation,
+  }) {
+    final floor = orientation == Orientation.landscape
+        ? landscapeColumnsFloor
+        : portraitColumnsFloor;
+    return math.max(columnsForWidth(logicalWidth), floor);
+  }
+
+  /// `compact` (<600) → 1 column, `medium` (600–1024 inclusive) → 2,
+  /// `expanded` (>1024) → 3. Both edges of the medium range are inclusive, so
+  /// 600 and 1024 logical pixels still lay out two columns.
+  static int columnsForWidth(double logicalWidth) {
+    if (logicalWidth < breakpointCompactMax) return 1;
+    if (logicalWidth <= breakpointMediumMax) return 2;
+    return 3;
+  }
 }
 
 /// Publishes the spacing tokens so widgets can respect theme overrides.

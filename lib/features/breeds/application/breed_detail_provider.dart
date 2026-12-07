@@ -8,9 +8,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breed_detail_provider.g.dart';
 
-/// The status of the free plan's rate limit (`plans/api_reference.md` §6 sexies).
-const int _rateLimitStatus = 429;
-
 /// Automatic retries are off: a failure reaches the screen, and the user is the
 /// one who tries again — through the `Reintentar` action, never automatically.
 Duration? _noRetry(int retryCount, Object error) => null;
@@ -39,7 +36,7 @@ Future<Breed> breedDetail(Ref ref, String id) async {
   try {
     return await repository.getById(id);
   } on AppException catch (error) {
-    if (error is ServerException && error.statusCode == _rateLimitStatus) {
+    if (error is ServerException && error.statusCode == rateLimitStatusCode) {
       ref.read(rateLimitCooldownProvider.notifier).start();
     }
     if (seeded != null) return seeded;

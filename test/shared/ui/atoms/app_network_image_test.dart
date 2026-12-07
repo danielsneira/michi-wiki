@@ -1,11 +1,58 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
 
 const String _url = 'https://example.test/cat.jpg';
 const String _nextUrl = 'https://example.test/next-cat.jpg';
+
+/// Hand-written provider that always fails, so the fallback of a photo the
+/// user asked for but could not download is observable without a socket.
+final class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
+  const _FailingImageProvider();
+
+  @override
+  Future<_FailingImageProvider> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_FailingImageProvider>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _FailingImageProvider key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(
+    Future<ImageInfo>.error(Exception('the download failed')),
+  );
+}
+
+/// Hand-written provider that never delivers a frame: the download stays in
+/// flight, which is the only deterministic way to observe the placeholder. The
+/// shared fake decodes its 1x1 PNG from the image cache, so its frame is ready
+/// before the first expectation runs.
+final class _PendingImageProvider extends ImageProvider<_PendingImageProvider> {
+  final Completer<ImageInfo> _never = Completer<ImageInfo>();
+
+  @override
+  Future<_PendingImageProvider> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_PendingImageProvider>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _PendingImageProvider key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(_never.future);
+}
+
+ImageProvider _failingFactory(String url, {int? memCacheWidth}) =>
+    const _FailingImageProvider();
+
+ImageProvider _pendingFactory(String url, {int? memCacheWidth}) =>
+    _PendingImageProvider();
 
 Widget _sized({required double width, required Widget child}) => SizedBox(
   width: width,
@@ -131,6 +178,119 @@ void main() {
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.image, isA<MemoryImage>());
     expect(factory.callCount, 1);
+  });
+
+  group('states of the photo', () {
+    testWidgets('a failed download shows the splash logo in the reserved box', (
+      tester,
+    ) async {
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: const AppNetworkImage(
+            imageUrl: _url,
+            imageFactory: _failingFactory,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppNetworkImage.failedImageKey), findsOneWidget);
+      expect(
+        find.byKey(AppNetworkImage.placeholderKey),
+        findsNothing,
+        reason: 'a photo that failed is not a breed without a photo',
+      );
+      // The reserved proportion survives the failure: no hole, no jump.
+      final size = tester.getSize(find.byKey(AppNetworkImage.failedImageKey));
+      expect(size.width, 320);
+      expect(size.width / size.height, closeTo(1.5, 0.01));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a breed without a photo keeps the design system placeholder', (
+      tester,
+    ) async {
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: const AppNetworkImage(
+            imageUrl: null,
+            imageFactory: _failingFactory,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
+      expect(
+        find.byKey(AppNetworkImage.failedImageKey),
+        findsNothing,
+        reason: 'no url never reaches the download, so it cannot have failed',
+      );
+    });
+
+    testWidgets('the download shows a static skeleton, never a spinner', (
+      tester,
+    ) async {
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: const AppNetworkImage(
+            imageUrl: _url,
+            imageFactory: _pendingFactory,
+          ),
+        ),
+      );
+
+      expect(find.byKey(AppNetworkImage.loadingKey), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      final plane = tester.widget<ColoredBox>(
+        find.byKey(AppNetworkImage.loadingKey),
+      );
+      expect(plane.color, AppColors.surfaceContainerHigh);
+      // The box keeps the reserved proportion while the photo is missing.
+      final size = tester.getSize(find.byType(AppNetworkImage));
+      expect(size.width, 320);
+      expect(size.width / size.height, closeTo(1.5, 0.01));
+    });
+
+    testWidgets('the photo fades in over the motion token', (tester) async {
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: const AppNetworkImage(
+            imageUrl: _url,
+            imageFactory: _pendingFactory,
+          ),
+        ),
+      );
+
+      final fade = tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity));
+      expect(fade.duration, AppDurations.motionFast);
+      expect(fade.opacity, 0);
+    });
+
+    testWidgets('reduced motion paints the photo with no fade', (tester) async {
+      await pumpSharedUi(
+        tester,
+        _sized(
+          width: 320,
+          child: const AppNetworkImage(
+            imageUrl: _url,
+            imageFactory: _pendingFactory,
+          ),
+        ),
+        disableAnimations: true,
+      );
+
+      expect(find.byType(AnimatedOpacity), findsNothing);
+      expect(find.byKey(AppNetworkImage.loadingKey), findsOneWidget);
+    });
   });
 
   group('prefetch', () {
