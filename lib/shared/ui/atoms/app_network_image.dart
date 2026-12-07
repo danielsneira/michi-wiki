@@ -49,6 +49,13 @@ class AppNetworkImage extends StatefulWidget {
   /// Key of the placeholder drawn when there is no url or the load fails.
   static const Key placeholderKey = Key('app-network-image-placeholder');
 
+  /// Illustration of the placeholder: the same asset the splash draws.
+  ///
+  /// 41 of the 107 breeds carry no `image` and no `reference_image_id`, so no
+  /// url can be built for them. The product's own artwork sits in that box
+  /// instead of a flat plane, which read as a broken photo.
+  static const String placeholderIllustration = 'assets/images/gato-splash.png';
+
   @override
   State<AppNetworkImage> createState() => _AppNetworkImageState();
 }
@@ -115,18 +122,36 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   }
 }
 
-/// Static placeholder of the design system: a tinted plane, no shimmer.
+/// Static placeholder of the design system: a tinted plane carrying the
+/// product illustration, no shimmer.
+///
+/// The illustration is painted as the box decoration, not as an [Image]
+/// widget: the plane stays one box that fills whatever space the caller
+/// reserves, and a photo that failed to load leaves no second image behind.
 class _NetworkImagePlaceholder extends StatelessWidget {
   const _NetworkImagePlaceholder();
+
+  /// Low emphasis: the illustration marks an empty photo, it never competes
+  /// with a real one next to it.
+  static const double _illustrationOpacity = 0.35;
 
   @override
   Widget build(BuildContext context) {
     final colors =
         Theme.of(context).extension<AppColorsExtension>() ??
         AppColorsExtension.light;
-    return ColoredBox(
+    return DecoratedBox(
       key: AppNetworkImage.placeholderKey,
-      color: colors.surfaceContainerHigh,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        image: const DecorationImage(
+          image: AssetImage(AppNetworkImage.placeholderIllustration),
+          // Centred at its natural size, never upscaled: the artwork is small
+          // on purpose and the plane keeps the box the layout reserved.
+          fit: BoxFit.scaleDown,
+          opacity: _illustrationOpacity,
+        ),
+      ),
     );
   }
 }

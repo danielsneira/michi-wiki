@@ -110,6 +110,7 @@ Future<GoRouter> _pumpLanding(
   required IBreedsRepository repository,
   Size size = const Size(1200, 900),
   bool settle = true,
+  TargetPlatform platform = TargetPlatform.android,
 }) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   tester.view.devicePixelRatio = 1;
@@ -127,7 +128,10 @@ Future<GoRouter> _pumpLanding(
           FakeNetworkImageFactory().call,
         ),
       ],
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      child: MaterialApp.router(
+        theme: AppTheme.light.copyWith(platform: platform),
+        routerConfig: router,
+      ),
     ),
   );
   router.go(AppRoutes.breeds);
@@ -140,6 +144,16 @@ Future<GoRouter> _pumpLanding(
   }
   return router;
 }
+
+/// Focus owner behind the search input, whatever platform draws it.
+FocusNode _searchFocus(WidgetTester tester) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byKey(LandingSearchField.fieldKey),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode;
 
 /// Types [query] in the search field and waits out the debounce.
 Future<void> _search(WidgetTester tester, String query) async {
@@ -394,6 +408,36 @@ void main() {
 
       expect(repository.fetchCalls, 1);
     });
+  });
+
+  group('keyboard', () {
+    for (final platform in const [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets('dragging the grid dismisses the keyboard on $platform', (
+        tester,
+      ) async {
+        await _pumpLanding(
+          tester,
+          repository: FakeBreedsRepository(
+            breeds: List<Breed>.generate(30, (index) => _breed(index + 1)),
+          ),
+          size: const Size(400, 800),
+          platform: platform,
+        );
+
+        await tester.tap(find.byKey(LandingSearchField.fieldKey));
+        await tester.pump();
+        expect(_searchFocus(tester).hasFocus, isTrue);
+
+        await tester.drag(
+          find.byKey(BreedGrid.scrollKey),
+          const Offset(0, -300),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_searchFocus(tester).hasFocus, isFalse);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('layout', () {

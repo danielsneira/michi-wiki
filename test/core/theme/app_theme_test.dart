@@ -71,4 +71,20 @@ void main() {
     expect(AppTypography.body.fontSize, 16);
     expect(AppTypography.bodySmall.height, 1.6);
   });
+
+  test('every extension copies one token and keeps the rest', () {
+    final colors = AppColorsExtension.light.copyWith(primary: AppColors.error);
+    expect(colors.primary, AppColors.error);
+    expect(colors.surface, AppColors.surface);
+
+    final spacing = AppSpacingExtension.standard.copyWith(space16: 24);
+    expect(spacing.space16, 24);
+    expect(spacing.space8, AppSpacing.space8);
+
+    final typography = AppTypographyExtension.standard().copyWith(
+      body: AppTypography.title,
+    );
+    expect(typography.body, AppTypography.title);
+    expect(typography.headline, AppTypography.headline);
+  });
 }

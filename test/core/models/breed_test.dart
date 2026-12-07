@@ -122,4 +122,15 @@ void main() {
     );
     expect(Breed.fromJson(b.toJson()), b);
   });
+
+  test('equal records share hashCode and render the same label', () {
+    final b = Breed.fromJson(base());
+    final same = Breed.fromJson(base());
+    final other = Breed.fromJson(base({'name': 'Persian'}));
+
+    expect(b, same);
+    expect(b.hashCode, same.hashCode);
+    expect(b, isNot(other));
+    expect(b.toString(), 'Breed(abys, Abyssinian)');
+  });
 }

@@ -92,6 +92,42 @@ class _SearchHarnessState extends State<_SearchHarness> {
   }
 }
 
+/// Hosts the field over a page-sized tap target: an outside tap lands below
+/// the field, which is what dismisses the keyboard.
+class _TapOutsideHarness extends StatefulWidget {
+  const _TapOutsideHarness({required this.focusNode});
+
+  final FocusNode focusNode;
+
+  @override
+  State<_TapOutsideHarness> createState() => _TapOutsideHarnessState();
+}
+
+class _TapOutsideHarnessState extends State<_TapOutsideHarness> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      AppSearchField(
+        fieldKey: _fieldKey,
+        controller: _controller,
+        focusNode: widget.focusNode,
+        onChanged: (_) {},
+        onClear: () {},
+        showClearButton: false,
+      ),
+      const Expanded(child: SizedBox.expand()),
+    ],
+  );
+}
+
 /// A pull down slow enough that both refresh branches arm their threshold: a
 /// single synthetic move is not always enough for the scroll view to accept the
 /// drag.
@@ -301,6 +337,42 @@ void main() {
         expect(cleared, [
           1,
         ], reason: 'the action still fires once on $platform');
+      }
+    });
+
+    testWidgets('tapping outside the field drops the focus on both platforms', (
+      tester,
+    ) async {
+      for (final platform in const [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        final focusNode = FocusNode();
+        addTearDown(focusNode.dispose);
+        await pumpSharedUi(
+          tester,
+          _TapOutsideHarness(focusNode: focusNode),
+          platform: platform,
+          center: false,
+        );
+
+        await tester.tap(find.byKey(_fieldKey));
+        await tester.pump();
+        expect(
+          focusNode.hasFocus,
+          isTrue,
+          reason: 'focus after tapping the input on $platform',
+        );
+
+        // Inside the page and outside the input: the keyboard goes away.
+        await tester.tapAt(const Offset(200, 700));
+        await tester.pump();
+
+        expect(
+          focusNode.hasFocus,
+          isFalse,
+          reason: 'focus after tapping outside the input on $platform',
+        );
       }
     });
 

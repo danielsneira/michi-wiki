@@ -82,6 +82,17 @@ void main() {
     );
 
     expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
+    // The plane carries the illustration of the splash instead of being flat,
+    // and it never asks the factory for a provider.
+    final plane = tester.widget<DecoratedBox>(
+      find.byKey(AppNetworkImage.placeholderKey),
+    );
+    final decoration = plane.decoration as BoxDecoration;
+    expect(
+      (decoration.image!.image as AssetImage).assetName,
+      AppNetworkImage.placeholderIllustration,
+    );
+    expect(decoration.color, isNotNull);
     expect(find.byType(Image), findsNothing);
     expect(factory.callCount, 0);
     expect(tester.takeException(), isNull);

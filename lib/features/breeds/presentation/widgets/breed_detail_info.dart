@@ -6,6 +6,19 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 
+/// Tail the API appends to six real rows: comma-separated numeric ranges, the
+/// columns that follow `description` in the payload shifted into it.
+final RegExp _corruptedDescriptionTail = RegExp(
+  r'(,\d+(\.\d+)?-\d+(\.\d+)?)+$',
+);
+
+/// The description as the reader should see it: without the corrupted tail.
+///
+/// Only this field is repaired. Every other field is either right or missing,
+/// never shifted, so the rest of the payload stays exactly as it arrives.
+String _descriptionOf(Breed breed) =>
+    breed.description.replaceFirst(_corruptedDescriptionTail, '').trimRight();
+
 /// The scrollable zone of the detail: the full description, then the data rows.
 ///
 /// Every row is always drawn. A missing value degrades the value, never the
@@ -39,7 +52,7 @@ class BreedDetailInfo extends StatelessWidget {
             0,
           ),
           child: Text(
-            breed.description,
+            _descriptionOf(breed),
             style: typography.body.copyWith(color: colors.onSurface),
           ),
         ),

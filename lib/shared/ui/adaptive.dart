@@ -112,6 +112,11 @@ class AppTopBar extends StatelessWidget {
 ///
 /// Both branches take the same controller, the same placeholder and the same
 /// callbacks, so typing, clearing and the clear button behave identically.
+///
+/// Both branches also drop the focus when the reader taps outside the field:
+/// on iOS the keyboard has no return key to hide it, so an outside tap is the
+/// way out of the input. The action is wired here, next to the field it
+/// belongs to, instead of being repeated by every screen that shows one.
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
     required this.controller,
@@ -152,33 +157,36 @@ class AppSearchField extends StatelessWidget {
     final typography = _typographyOf(context);
 
     if (isCupertino(context)) {
-      return CupertinoSearchTextField(
-        key: fieldKey,
-        controller: controller,
-        focusNode: focusNode,
-        onChanged: onChanged,
-        onSuffixTap: () => _clearWithFeedback(onClear),
-        placeholder: AppStrings.searchHint,
-        style: typography.body.copyWith(color: colors.onSurface),
-        placeholderStyle: typography.body.copyWith(
-          color: colors.onSurfaceVariant,
-        ),
-        itemColor: colors.onSurfaceVariant,
-        suffixMode: showClearButton
-            ? OverlayVisibilityMode.always
-            : OverlayVisibilityMode.never,
-        suffixIcon: Icon(
-          CupertinoIcons.xmark_circle_fill,
-          key: clearButtonKey,
-          size: AppSpacing.clearIconSize,
-        ),
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: spacing.space16,
-          vertical: spacing.space8,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(spacing.radiusMedium),
+      return TapRegion(
+        onTapOutside: (_) => focusNode.unfocus(),
+        child: CupertinoSearchTextField(
+          key: fieldKey,
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: onChanged,
+          onSuffixTap: () => _clearWithFeedback(onClear),
+          placeholder: AppStrings.searchHint,
+          style: typography.body.copyWith(color: colors.onSurface),
+          placeholderStyle: typography.body.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+          itemColor: colors.onSurfaceVariant,
+          suffixMode: showClearButton
+              ? OverlayVisibilityMode.always
+              : OverlayVisibilityMode.never,
+          suffixIcon: Icon(
+            CupertinoIcons.xmark_circle_fill,
+            key: clearButtonKey,
+            size: AppSpacing.clearIconSize,
+          ),
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: spacing.space16,
+            vertical: spacing.space8,
+          ),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(spacing.radiusMedium),
+          ),
         ),
       );
     }
@@ -189,6 +197,7 @@ class AppSearchField extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,
+      onTapOutside: (_) => focusNode.unfocus(),
       textInputAction: TextInputAction.search,
       style: typography.body.copyWith(color: colors.onSurface),
       decoration: InputDecoration(
@@ -251,6 +260,10 @@ class AppLoadingIndicator extends StatelessWidget {
 /// [RefreshIndicator] around the scroll view on Android. Both call the same
 /// [onRefresh], which the screen wires to `ref.invalidate`: no branch talks to
 /// the API on its own.
+///
+/// A drag on the content dismisses the keyboard on both branches: the grid
+/// sits under a search field, and on iOS the keyboard otherwise stays open
+/// over the list with no way to close it.
 class AppRefreshControl extends StatelessWidget {
   const AppRefreshControl({
     required this.onRefresh,
@@ -273,6 +286,7 @@ class AppRefreshControl extends StatelessWidget {
     if (isCupertino(context)) {
       return CustomScrollView(
         key: scrollKey,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           CupertinoSliverRefreshControl(onRefresh: onRefresh),
           ...slivers,
@@ -282,7 +296,11 @@ class AppRefreshControl extends StatelessWidget {
 
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: CustomScrollView(key: scrollKey, slivers: slivers),
+      child: CustomScrollView(
+        key: scrollKey,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: slivers,
+      ),
     );
   }
 }

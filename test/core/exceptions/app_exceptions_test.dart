@@ -19,4 +19,13 @@ void main() {
     expect(e.statusCode, 403);
     expect(e.message, 'auth');
   });
+
+  test('every failure renders its own message', () {
+    expect(const NetworkException('down').toString(), 'NetworkException(down)');
+    expect(
+      const ServerException(403, 'auth').toString(),
+      'ServerException(403, auth)',
+    );
+    expect(const ParseException('bad').toString(), 'ParseException(bad)');
+  });
 }
