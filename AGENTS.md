@@ -131,7 +131,7 @@ Feature-first with layers inside each feature; cross-cutting concerns live in `l
 ```text
 lib/
 ├── app.dart               # MaterialApp.router: routerConfig and theme
-├── core/                  # config, logger, http client, navigation, theme, native channel, errors
+├── core/                  # config, http client, navigation, theme, native channel, errors, clock
 │   ├── navigation/        # app_routes.dart, app_router.dart, app_router_provider.dart
 │   └── theme/             # app_colors.dart, app_typography.dart, app_spacing.dart, app_theme.dart
 ├── shared/ui/
@@ -150,7 +150,7 @@ lib/
 
 Rules per layer:
 
-- `core/` — no feature imports. Configuration, logging, HTTP client, navigation table, theme tokens, the `MethodChannel` wrapper, failure types. There are two declared exceptions: `core/navigation/app_router.dart` imports the screens because it builds them, and `core/network/breeds_api.dart` imports `features/breeds/data/breeds_page.dart` because `BreedsPage` is the shape every paged read returns and the headers are parsed in exactly one place. Both are named here on purpose; a third needs the same explicit decision, not a quiet import.
+- `core/` — no feature imports. Configuration, HTTP client, navigation table, theme tokens, the `MethodChannel` wrapper, failure types, the injected clock. There are two declared exceptions: `core/navigation/app_router.dart` imports the screens because it builds them, and `core/network/breeds_api.dart` imports `features/breeds/data/breeds_page.dart` because `BreedsPage` is the shape every paged read returns and the headers are parsed in exactly one place. Both are named here on purpose; a third needs the same explicit decision, not a quiet import.
 - `data/` — talks to the API and returns models. Never imports `presentation` or Flutter widgets.
 - `application/` — providers and state. Orchestrates `data`, exposes state to `presentation`. No widgets.
 - `presentation/` — screens and feature widgets. No direct HTTP calls.
@@ -166,7 +166,7 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 - **Never import `package:flutter/material.dart` or `package:flutter/cupertino.dart`.** Since Flutter 3.47 the Material and Cupertino widgets ship as standalone packages and both old paths are deprecated. Import `package:material_ui/material_ui.dart` for Material and `package:cupertino_ui/cupertino_ui.dart` for Cupertino; both are declared in `pubspec.yaml`, because importing a transitive dependency breaks `depend_on_referenced_packages`. Everything else in the framework is unchanged: `package:flutter/foundation.dart`, `package:flutter/widgets.dart`, `dart:io`, `dart:ui` and `package:flutter_test/flutter_test.dart`.
 - `analysis_options.yaml` is curated: the linter owns quality, `dart format` owns layout. Style rules that the formatter or the reviewer settles (line length, trailing commas, import order, quotes) are off; quality rules are explicit so the intent survives a `very_good_analysis` upgrade. The full file and its rationale live in `plans/architecture/01-bootstrap.md`; do not re-open the rule set per PR.
 - **Theme tokens: three files, zero hex outside `app_colors.dart`.** `lib/core/theme/{app_colors,app_typography,app_spacing}.dart` are the only source of colour, type scale and spacing/radii, and they are exposed to widgets as `ThemeExtension`s. A guard test (`test/theme/app_colors_guard_test.dart`) scans `lib/` for `Color(0x` and fails on any hit outside `app_colors.dart`. A palette change edits one file; a font-family change is one line in `app_typography.dart`. Never write a colour, radius, spacing, or duration literal in a screen or in `shared/ui/`.
-- No `print`. Use the app logger from `core/`.
+- No `print`, no logging package: a failure is a value. Every failure leaves the data layer as an `AppException` and the UI renders its message; the app never logs a payload, a url or the key. Adding a logger is a new decision (`plans/plan/04-pr-15-21.md`, «Sugerencias adicionales»), not a silent import.
 - Every user-visible string is a named constant, not a literal inside a widget.
 - Which language to write is decided by the language-rules table above, not by preference: Spanish for human docs and UI copy, English for code, comments, tests, commits, and messages.
 - No magic numbers. Spacing, radii, and durations come from theme tokens.
@@ -176,7 +176,7 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 - The 1-hour cache is a decorator on the repository (`CachedBreedsRepository`) with an injected clock. Never call `DateTime.now()` inside the cache; never cache an error; never cache a search query.
 - Widgets up to ~150 lines. Past that, split into smaller widgets with a clear responsibility.
 - No `dynamic` except at the JSON boundary, and narrow it immediately (`as num?`, `as String?`, `as Map<String, dynamic>`). Never let `dynamic` travel through a function signature.
-- Optional numeric JSON fields decode as `(json['x'] as num?)?.toInt()`. A single `5.0` decoded with `as int?` throws and drops all 107 records.
+- Optional numeric JSON fields decode through the file-local `_toInt` helper (`Breed.fromJson`): it accepts `num` and numeric `String`, and returns `null` for anything else. A single `5.0` decoded with `as int?` throws and drops all 107 records.
 - Handle every `AsyncValue` state in the UI: loading, error, and data. No unhandled `when`/`switch` branch.
 - Errors are values you render, not exceptions you swallow. The failure type carries the message the UI shows.
 

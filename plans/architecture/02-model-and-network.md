@@ -40,11 +40,11 @@ abstract class Breed with _$Breed {
       temperament: json['temperament']?.toString() ?? '',
       origin: json['origin']?.toString(),                    // null en 7/107
       lifeSpan: json['life_span']?.toString() ?? '',         // "14-17", "1": texto crudo
-      intelligence: (json['intelligence'] as num?)?.toInt(),  // int, double, String numérico o null
-      adaptability: (json['adaptability'] as num?)?.toInt(),
+      intelligence: _toInt(json['intelligence']),           // int, double, String numérico o null
+      adaptability: _toInt(json['adaptability']),
       imageUrl: image?['url']?.toString(),
-      imageWidth: (image?['width'] as num?)?.toInt(),
-      imageHeight: (image?['height'] as num?)?.toInt(),
+      imageWidth: _toInt(image?['width']),
+      imageHeight: _toInt(image?['height']),
     );
   }
 
@@ -56,7 +56,7 @@ abstract class Breed with _$Breed {
 }
 ```
 
-> **Regla:** `fromJson` tolera `null`, claves ausentes **y tipos numéricos distintos**: `(json['x'] as num?)?.toInt()` en los cuatro numéricos y `json['x']?.toString()` en los textos. Un `as int?` sobre un `5.0` lanza, y como la lista se decodifica entera, **un solo registro que lance mata los 107**: el parser tiene que sobrevivir a `int`, `double`, `String` numérico y `null` en cada campo opcional. La API es despareja entre razas (`origin` null en 7/107, `image` **ausente** en 41/107), así que un cast duro convierte un dato faltante en un crash de toda la lista. Los campos de texto requeridos caen a cadena vacía; `origin`, los numéricos y los tres de imagen son nullable. La UI decide cómo mostrar un vacío —`—` de `AppStrings.emptyValue` para un dato, o el placeholder de foto cuando `imageUrl` es `null`—, el parser no. El invariante completo está en `plans/api_reference.md` §4: **`Breed.fromJson` no puede lanzar con ninguno de los 107 registros reales**, y el test lo prueba con el payload completo (`test/fixtures/breeds.json`).
+> **Regla:** `fromJson` tolera `null`, claves ausentes **y tipos numéricos distintos**: cada campo numérico opcional pasa por el helper `_toInt`, que acepta `int`, `double`, `String` numérico y devuelve `null` en cualquier otro caso; los textos se leen con `json['x']?.toString()`. Un `as int?` sobre un `5.0` lanza, y como la lista se decodifica entera, **un solo registro que lance mata los 107**. La API es despareja entre razas (`origin` null en 7/107, `image` **ausente** en 41/107), así que un cast duro convierte un dato faltante en un crash de toda la lista. Los campos de texto requeridos caen a cadena vacía; `origin`, los numéricos y los tres de imagen son nullable. La UI **no dibuja** un campo sin valor (PR-20): ni fila, ni label, ni relleno sustituyendo al dato, y el placeholder de foto cuando `imageUrl` es `null`. El parser nunca inventa un valor. El invariante completo está en `plans/api_reference.md` §4: **`Breed.fromJson` no puede lanzar con ninguno de los 107 registros reales**, y el test lo prueba con el payload completo (`test/fixtures/breeds.json`).
 
 ~~Sin `copyWith`, sin `==`/`hashCode` custom y sin `Equatable`~~ **Superado en PR-16:** `copyWith`, `==`, `hashCode` y `toString` son generados por `freezed`, y son los que usa `BreedsState` para acumular páginas y cambiar de query (PR-18). `Breed` sigue sin lógica: el único código propio es `fromJson`/`toJson`.
 ## Excepciones de dominio (`lib/core/exceptions/app_exceptions.dart`)
@@ -112,7 +112,7 @@ El set queda en **tres subtipos**: **no se agrega `RateLimitException`**. `429` 
 | Sin key | **`403`** `"Authentication required. Please provide a valid API key."` — no `401`. En la app ese caso no debería ocurrir: sin `THECATAPIKEY` el arranque falla con `EnvConfigException`, y un `403` real significa key presente pero inválida |
 | `GET /v1/breeds/{id}` | Devuelve un **objeto suelto**, no un array. **Se usa desde PR-17** (`fetchById`): el detalle pinta primero lo de la lista y se refresca con esta llamada (FR-12) |
 
-Una sola llamada en toda la app: el detalle no hace request propio, resuelve la raza desde la lista ya cargada (`03-navigation-ui.md`). El contrato completo, con las mediciones y los códigos de estado, está en `plans/api_reference.md` §2 y §6.
+Una sola forma de leer datos: las tres lecturas pasan por el repositorio y el detalle pinta lo que la lista ya trae mientras confirma con `GET /breeds/{id}` (PR-18), sin un segundo camino para el mismo dato. El contrato completo, con las mediciones y los códigos de estado, está en `plans/api_reference.md` §2 y §6.
 
 `attach_image` **no es un parámetro documentado** de breeds: no se envía, y las fotos se resuelven por `image.url` del propio payload. El rate limit del plan free es de **10 requests por minuto**, razón adicional para no paginar ni re-pedir por tecla.
 
@@ -237,14 +237,12 @@ class BreedsApi {
     } on FormatException catch (error) {
       throw mapTransportError(error); // body no parseable
     }
-    if (decoded is! List) {
+    // El detalle devuelve un objeto suelto; la lista es la que llega como array.
+    if (decoded is! Map<String, dynamic>) {
       throw const ParseException('breeds: forma inesperada');
     }
     try {
-      return decoded
-          .cast<Map<String, dynamic>>()
-          .map(Breed.fromJson)
-          .toList(growable: false);
+      return Breed.fromJson(decoded);
     } on Object {
       throw const ParseException('breeds: forma inesperada');
     }
@@ -276,7 +274,7 @@ class RemoteBreedsRepository implements IBreedsRepository {
 
   @override
   Future<BreedsPage> getPage({required int page, required int limit}) =>
-      _api.fetchPage(page: page, limit: limit);
+      _api.getPage(page: page, limit: limit);
 
   @override
   Future<BreedsPage> search({required String query, required int page, required int limit}) =>
@@ -304,15 +302,12 @@ IBreedsRepository breedsRepository(Ref ref) => CachedBreedsRepository(
       ttl: breedsCacheTtl,
     );
 ```
-  (ref) => RemoteBreedsRepository(ref.watch(breedsApiProvider)),
-);
-```
 
 `breedsRepositoryProvider` es `keepAlive: true`. El repositorio expuesto desde PR-17 es el **decorador de caché** (`CachedBreedsRepository`) sobre el remoto: el resto del grafo no sabe que existe una caché. Si el provider se pasara a `autoDispose`, se cerraría el `http.Client` y su pool de conexiones en cada navegación.
 
 ## Repositorios y fakes
 
-Un repositorio (`IBreedsRepository` → `RemoteBreedsRepository`, en `features/breeds/data/`) y un método contra un endpoint (`GET /v1/breeds`). No hay repositorio de detalle, ni de imágenes, ni de favoritos: cualquiera de esos sería `IBreedsRepository` con otro método, no una interfaz nueva por pantalla.
+Un repositorio (`IBreedsRepository` → `RemoteBreedsRepository`, en `features/breeds/data/`) y tres lecturas contra el mismo endpoint: `getPage`, `search` y `getById`. No hay repositorio de detalle, ni de imágenes, ni de favoritos: cualquiera de esos sería `IBreedsRepository` con otro método, no una interfaz nueva por pantalla. La caché es un decorador sobre la misma interfaz (`CachedBreedsRepository`), no un cuarto método.
 
 **No hay seed ni datos demo.** La app no siembra una base local ni arranca con razas hardcodeadas: si no hay red, hay `NetworkException` y `error_view.dart` con reintento. Eso es comportamiento esperado, no un caso a tapar con datos falsos en producción.
 
@@ -371,7 +366,7 @@ Reglas del fake:
 
 ## Estado (Riverpod)
 
-El grafo se declara con **`@riverpod`** desde PR-16: el generador escribe el tipo del provider y el `Ref`, y los nombres públicos (`breedsNotifierProvider`, `breedsRepositoryProvider`, `rateLimitCooldownProvider`, …) se conservan. Los providers nuevos de la segunda cola: `clockProvider` (PR-17), `breedsStateProvider`/`breedsNotifierProvider` paginado y `breedDetailProvider(id)` como familia (PR-18). La tabla de abajo sigue siendo el mapa del grafo; `filteredBreedsProvider` **ya no existe** (PR-18).
+El grafo se declara con **`@riverpod`** desde PR-16: el generador escribe el tipo del provider y el `Ref`, y los nombres públicos (`breedsNotifierProvider`, `breedsRepositoryProvider`, `rateLimitCooldownProvider`, …) se conservan. Los providers nuevos de la segunda cola: `clockProvider` (PR-17), el `breedsNotifierProvider` paginado sobre `BreedsState` y `breedDetailProvider(id)` como familia (PR-18). La tabla de abajo sigue siendo el mapa del grafo; `filteredBreedsProvider` **ya no existe** (PR-18).
 
 | Provider | Tipo | Archivo | Rol |
 |---|---|---|---|

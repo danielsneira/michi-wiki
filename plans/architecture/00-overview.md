@@ -97,7 +97,7 @@ La estructura global es **feature-first**; el vocabulario atómico describe el s
 Regla dura: **un feature puede importar de otro feature sólo su `application/` o su `data/` (interfaz y providers). Nunca su `presentation/`.** `core/` y `shared/` los puede importar cualquiera; `core/` y `shared/` no importan `features/`.
 
 ```text
-feature/breeds   → owns IBreedsRepository, BreedsNotifier, filteredBreedsProvider
+feature/breeds   → owns IBreedsRepository, BreedsNotifier, BreedsState y BreedDetail
                  → imports: core/models, core/network, core/exceptions,
                             core/constants, core/theme, core/navigation, shared/ui
 feature/splash   → presentation only, no data, no application
@@ -107,5 +107,5 @@ core/*           → no importa features/* ni shared/*
 shared/*         → no importa features/*
 ```
 
-- **Una sola excepción, declarada:** `core/navigation/app_router.dart` importa las tres pantallas porque es el archivo que las construye. Ningún otro archivo de `core/` importa `features/`.
+- **Dos excepciones, declaradas:** `core/navigation/app_router.dart` importa las tres pantallas porque es el archivo que las construye, y `core/network/breeds_api.dart` importa `features/breeds/data/breeds_page.dart` porque `BreedsPage` es la forma que devuelve toda lectura paginada y los headers se parsean en un solo lugar. Ningún otro archivo de `core/` importa `features/`; una tercera excepción necesita la misma decisión explícita.
 - Los widgets de `shared/ui/{atoms,molecules,organisms}` no leen providers: reciben datos y callbacks. Sólo los `*_screen.dart` y el nivel `organisms/` conocerían Riverpod, y en este proyecto ningún organismo lo hace. Eso mantiene `shared/ui/` reutilizable y testeable sin `ProviderScope`.

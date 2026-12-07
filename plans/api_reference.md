@@ -346,12 +346,12 @@ El enunciado pide cosas que el endpoint, con estas cuentas, no entrega. Los tres
 
 **Tener una API key no implica el schema completo.** Lo que habilita `intelligence`, `adaptability` y el resto del full breed schema es el **plan de la cuenta**, no el hecho de estar autenticado. Con una key de plan free, autenticarse correctamente devuelve **200** y las 107 razas, pero **sin** esas claves: la credencial es válida y el schema igual no viene.
 
-La evidencia es de dos cuentas, no de dos pruebas de la misma cuenta: **dos keys independientes, de dos cuentas distintas**, devuelven **0/107** en `intelligence` y **0/107** en `adaptability`, con el **mismo conjunto de 18 claves** de nivel superior en las 107 razas (§3). Dos credenciales distintas, el mismo resultado: lo que las iguala no es la key, es el **plan**. Por eso el `—` es el camino esperado de una cuenta free, no un caso raro ni un borde del endpoint para una credencial puntual.
+La evidencia es de dos cuentas, no de dos pruebas de la misma cuenta: **dos keys independientes, de dos cuentas distintas**, devuelven **0/107** en `intelligence` y **0/107** en `adaptability`, con el **mismo conjunto de 18 claves** de nivel superior en las 107 razas (§3). Dos credenciales distintas, el mismo resultado: lo que las iguala no es la key, es el **plan**. Por eso la fila ausente es el camino esperado de una cuenta free, no un caso raro ni un borde del endpoint para una credencial puntual.
 
 - La evidencia: `grep -o '"intelligence"' breeds.json` → **0** ocurrencias; lo mismo para `adaptability`. No están ausentes en algunas razas: **no existe la clave** en las 107. La segunda ronda, con la key de la otra cuenta, repitió el **0/107** en los dos campos y las mismas 18 claves.
 - El motivo: según la documentación (`https://docs.thecatapi.com/docs/examples/breeds`), los puntajes 1–5 y los rasgos booleanos pertenecen al **"full breed schema"**, que se habilita por **plan** (Startup/Enterprise). Ninguna de las dos cuentas medidas es de ese plan, así que el payload no los trae: **una key válida de plan free no los va a traer nunca**, por más que esté bien configurada.
-- La decisión: el modelo las declara `int?` porque el contrato del endpoint las admite aunque esta cuenta no las reciba. Si el payload las trae, la fila muestra el valor; si no, la fila muestra `—`, que es el caso normal de una cuenta free. **No se inventan, no se derivan de `temperament`, no se hardcodean por raza.** Y como el corte es el plan, no la credencial, cambiar de plan no requiere ni recompilar: §9.
-- Cobertura: **FR-3** (tarjeta del landing, `Inteligencia`) y **FR-5** (detalle, `Inteligencia` y `Adaptabilidad`); **PR-07** (`info_row`), **PR-08** y **PR-09** (criterios de aceptación del `—`).
+- La decisión: el modelo las declara `int?` porque el contrato del endpoint las admite aunque esta cuenta no las reciba. Si el payload las trae, la fila muestra el valor; si no, **la fila no se dibuja** —ni label, ni relleno—, que es el caso normal de una cuenta free (PR-20). **No se inventan, no se derivan de `temperament`, no se hardcodean por raza.** Y como el corte es el plan, no la credencial, cambiar de plan no requiere ni recompilar: §9.
+- Cobertura: **FR-3** (tarjeta del landing, `Inteligencia`) y **FR-5** (detalle, `Inteligencia` y `Adaptabilidad`); **PR-07** (`info_row`), **PR-08** y **PR-09** (la celda sin valor), **PR-20** (vacío oculto) y `test/features/breeds/presentation/` para la regla en las dos pantallas.
 
 ### (b) 41 de 107 razas no traen foto
 
@@ -506,12 +506,12 @@ Las **18 claves de nivel superior** que hoy medimos (§3) **no desaparecen**: el
 
 **Nada. Cero cambios de código y cero migración.**
 
-- `Breed` ya declara `intelligence` y `adaptability` como `int?` (§4). El día que lleguen, `(json['x'] as num?)?.toInt()` los decodifica y los 107 registros se decodifican igual: no hay un campo nuevo que agregar al modelo.
-- La UI ya decide **por registro**, no por cuenta: `intelligence == null` → `—` de `AppStrings.emptyValue`; `intelligence == 5` → `5`. La fila se dibuja siempre, en la tarjeta (FR-3) y en el detalle (FR-5).
+- `Breed` ya declara `intelligence` y `adaptability` como `int?` (§4). El día que lleguen, `Breed.fromJson` los decodifica sin tocar el modelo: el helper `_toInt` acepta `num` y `String` numérico, y los 107 registros se decodifican igual. No hay un campo nuevo que agregar.
+- La UI ya decide **por registro**, no por cuenta: sin valor, **la fila no se dibuja** (ni label, ni relleno) —PR-20—; con `intelligence: 5`, la fila muestra `5`. La regla vale en la tarjeta (FR-3) y en el detalle (FR-5).
 - Los **otros once puntajes 1–5 y los booleanos no están en el modelo** (§3, columna "¿Lo modelamos?"): llegan al `Map`, se decodifica lo que el modelo declara y el resto se descarta sin lanzar. Mostrarlos es una decisión nueva de producto, no una consecuencia de subir de plan.
 - `toJson` sigue emitiendo las mismas claves que lee `fromJson`: el round-trip de test no cambia.
 
-Es decir: **el mismo binario, sin recompilar**, muestra el valor cuando la cuenta lo entrega y `—` cuando no. Ésa es la única razón por la que el modelo declara nullable un dato que hoy nunca llega: no es un campo muerto, es el campo que se activa solo el día que el plan cambia.
+Es decir: **el mismo binario, sin recompilar**, muestra el valor cuando la cuenta lo entrega y **no dibuja la fila** cuando no. Ésa es la única razón por la que el modelo declara nullable un dato que hoy nunca llega: no es un campo muerto, es el campo que se activa solo el día que el plan cambia.
 
 ### Cómo detectarlo (2 requests)
 
@@ -548,7 +548,7 @@ Consecuencias de diseño:
 
 ### Por qué la app no consulta el plan en runtime
 
-El **plan es una propiedad de la cuenta**, no un dato del endpoint: no hay header, ni campo del payload, ni endpoint que lo exponga. Inferirlo de la presencia de `intelligence` en una raza sería frágil —el día que una raza traiga el puntaje `null` y otra no, la app concluiría que cambió de plan— y **no cambiaría ninguna decisión de UI**, porque la UI ya se adapta **por registro**: valor si viene, `—` si no.
+El **plan es una propiedad de la cuenta**, no un dato del endpoint: no hay header, ni campo del payload, ni endpoint que lo exponga. Inferirlo de la presencia de `intelligence` en una raza sería frágil —el día que una raza traiga el puntaje `null` y otra no, la app concluiría que cambió de plan— y **no cambiaría ninguna decisión de UI**, porque la UI ya se adapta **por registro**: valor si viene, fila ausente si no.
 
 Gatear por plan agregaría un estado de "¿tengo plan pago?" que no habilita ninguna rama nueva: el mismo `InfoRow` resuelve los dos casos. Lo único que agregaría es un **modo de falla** —un provider nuevo que puede estar mal, una pantalla que puede contradecir al payload— sin un solo píxel distinto cuando funciona.
 

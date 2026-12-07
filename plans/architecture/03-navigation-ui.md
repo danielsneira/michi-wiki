@@ -285,7 +285,7 @@ La documentación se escribe en español; el código se escribe en inglés. Es u
 
 - **Español, sólo dos cosas.** La prosa de los `.md` de `plans/` y del README de entrega, y el **copy de UI** que fija el mockup (`Nombre Raza`, `Inteligencia`, `Demasiadas solicitudes. Probá de nuevo en {n} s.`).
 - **Inglés, todo el resto.** Identificadores, nombres de archivo y de carpeta, comentarios y doc comments, nombres y descripciones de tests (`test('...')`, `group('...')`, `reason:`), mensajes de commit. Una tabla de casos escrita en español no se traduce al pasar a código: el nombre del test va en inglés.
-- **El copy de UI vive en un solo archivo**, `lib/core/constants/app_strings.dart`, como constantes nombradas (`intelligenceLabel`, `emptyValue`, `rateLimitMessage(int seconds)`). **Nunca un literal visible dentro de un widget**: un `Text('Inteligencia')` escrito en la pantalla está mal aunque funcione. Por eso el español es el del copy que escribimos, y los datos de raza —`name`, `description`, `temperament`— llegan en inglés y se muestran verbatim, en las dos plataformas y en todos los estados.
+- **El copy de UI vive en un solo archivo**, `lib/core/constants/app_strings.dart`, como constantes nombradas (`intelligenceLabel`, `emptySearchMessage(String query)`, `rateLimitMessage(int seconds)`). Un dato ausente no tiene constante de relleno: no se dibuja (PR-20). **Nunca un literal visible dentro de un widget**: un `Text('Inteligencia')` escrito en la pantalla está mal aunque funcione. Por eso el español es el del copy que escribimos, y los datos de raza —`name`, `description`, `temperament`— llegan en inglés y se muestran verbatim, en las dos plataformas y en todos los estados.
 
 | Artefacto | Idioma |
 |---|---|

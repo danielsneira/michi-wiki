@@ -25,7 +25,7 @@ La implementación de PR-01 a PR-14 se hizo en un server de 2 cores, sin simulad
 - La key vive en `.env`, en la raíz, como `THECATAPIKEY`: **nunca la imprimas, nunca la commitees y nunca la pegues en una sesión de agente**; se crea copiando `.env.example` y se pasa sólo con `--dart-define-from-file=.env` cuando un comando la pida. `.env` está en `.gitignore`.
 - Las dependencias se fijaron en PR-01 con `fvm flutter pub add`, como manda su documento; ningún PR posterior toca `pubspec.yaml` salvo lo que ese PR enumere.
 - Las entradas de `## Bloqueos` (§10) que sólo pedían dispositivo o build **ya no son bloqueos de host**: son la lista de trabajo de la Mac. Lo que sigue sin cerrar por falta de Mac es verificación, no permiso.
-- **La persona corre la app en el dispositivo local.** El agente verifica con `fvm flutter analyze`, la suite y los dos gates; el recorrido visual en simulador iOS y emulador Android —y en un teléfono real cuando haga falta— lo hace la persona, que es quien tiene los dispositivos. Ningún PR se marca `hecho` apoyado en una verificación visual que el agente no puede observar: se reporta como pendiente de la Mac, igual que en la primera cola.
+- **La persona corre la app en el dispositivo local.** El agente verifica con `fvm flutter analyze`, la suite y los dos gates; el recorrido visual en simulador iOS y emulador Android —y en un teléfono real cuando haga falta— lo hace la persona, que es quien tiene los dispositivos. Ningún PR se marca `hecho` apoyado en una verificación visual que el agente no puede observar: se reporta como pendiente de la Mac, igual que en la primera cola. **La lista única de esas verificaciones vive en §11** («Lista única para la Mac») y no se reparte por el documento.
 
 ## 4. La cola
 
@@ -120,7 +120,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-18 | hecho (b75e1bc) — verificado de forma independiente |
 | PR-19 | hecho (4c5b84d) — verificado de forma independiente; falta verificación visual en dispositivo |
 | PR-20 | hecho (ee983c8) |
-| PR-21 | en curso — primera mitad hecha (tests, comentarios, SOLID); falta test_coverage, barrido de docs y README |
+| PR-21 | hecho (88e554b, db0600d y el commit de docs) — primera mitad verificada de forma independiente |
 | PR-22 | hecho (ver commit) — falta verificación visual en dispositivo |
 
 ## 8. Lo que el humano hace antes de empezar
@@ -180,7 +180,16 @@ Una entrada por PR bloqueado, con el formato de §6.
   | `lib/core/` | 260 | 192 | **73.85 %** | 90 % | **falla** |
   | `lib/features/breeds/{data,application}/` | 45 | 41 | 91.11 % | 90 % | pasa |
 
-  El script sale con código 1 mientras `lib/core/` siga por debajo. Los archivos que hunden ese ámbito, de menor a mayor cobertura: `http_client_provider.dart` 0/3, `env_keys.dart` 1/7, `app_exceptions.dart` 4/10, `app_spacing.dart` 12/22, `app_colors.dart` 23/40, `breed.dart` 42/57 y `app_typography.dart` 33/42. **No se tocó `lib/` en esta pasada**: cerrar ese 90 % es trabajo pendiente (tests sobre los tokens de tema, `app_exceptions` y los caminos de error de `env_keys`/`http_client_provider`), no un cambio de umbral.
+  El script sale con código 1 mientras `lib/core/` siga por debajo. Los archivos que hundan ese ámbito, de menor a mayor cobertura: `http_client_provider.dart` 0/3, `env_keys.dart` 1/7, `app_exceptions.dart` 4/10, `app_spacing.dart` 12/22, `app_colors.dart` 23/40, `breed.dart` 42/57 y `app_typography.dart` 33/42. **No se tocó `lib/` en esta pasada**: cerrar ese 90 % es trabajo pendiente (tests sobre los tokens de tema, `app_exceptions` y los caminos de error de `env_keys`/`http_client_provider`), no un cambio de umbral.
+- **Cobertura: cerrada en PR-21.** Con los tests que faltaban (tokens de tema, `app_exceptions`, los caminos de error de `env_keys` y `http_client_provider`, y el canal nativo) y **sin bajar ningún umbral**, la última medición del árbol final es:
+
+  | Ámbito | Líneas | Cubiertas | Cobertura | Mínimo | Resultado |
+  | --- | --- | --- | --- | --- | --- |
+  | global (`lib/`) | 1156 | 1135 | 98.18 % | 80 % | pasa |
+  | `lib/core/` | 264 | 259 | **98.11 %** | 90 % | pasa |
+  | `lib/features/breeds/{data,application}/` | 132 | 129 | 97.73 % | 90 % | pasa |
+
+  `fvm dart run tool/coverage_scope_check.dart` sale en 0 y `fvm flutter test` cierra en `+339: All tests passed!`. El desglose por archivo y la política de tests están en `plans/test_coverage.md`.
 - Necesita una persona: en la Mac, recorrer la app en iOS y Android con red apagada y encendida, y probar un lector de pantalla real (VoiceOver / TalkBack).
 - Nota: al llegar el contador a 0 el mensaje dice «…en 0 s.» con el botón ya habilitado; si se prefiere otro texto es una rama de `ErrorView.messageFor` y su test.
 
@@ -188,9 +197,9 @@ Una entrada por PR bloqueado, con el formato de §6.
 
 - Criterios citados: «Verificar el README desde cero en un clon limpio: … `fvm flutter run --dart-define-from-file=.env -d <id>` en iOS y Android», «La app corre en un simulador iOS **y** en un emulador Android con los mismos datos y las dos ramas adaptativas visibles (FR-7)» y «Splash (`Catbreeds` + logo, ~1,2 s), landing con búsqueda por nombre, y detalle con foto fija recorridos en las dos plataformas».
 - Comando: ninguno ejecutado; `fvm flutter run`, simulador y emulador están prohibidos en este host (§3).
-- Observado: el README se reescribió con los pasos `pub get → analyze → test → run`, cita ambas URLs, no contiene el valor de la key ni menciona `build_runner`, `freezed`, `json_serializable` ni web/desktop; `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+189: All tests passed!`.
-- Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y completar la URL del repositorio público en la sección «Repositorio» del README, que **sigue con el placeholder**. El remoto ya existe — `https://github.com/danielsneira/michi-wiki` —, así que el paso es pegar esa URL y verificar que sea el repo público.
-- Cobertura: ya no es un pendiente sin medir. `fvm flutter test --coverage` generó `coverage/lcov.info` y el gate global dio 91.12 %; el detalle por ámbito está en la entrada de PR-11, incluido `lib/core/` en 73.85 % (por debajo de su 90 %). Falta sólo re-correr el gate global `fvm dart run cover check --min-coverage 80 --exclude-generated` en la Mac si se quiere el número reproducido ahí.
+- Observado: el README de esa pasada se reescribió con los pasos `pub get → analyze → test → run` y citaba ambas URLs; **en PR-21 se reescribió otra vez** con el código ya terminado (paginación, búsqueda en el servidor, detalle por `id`, caché, `build_runner` en el ciclo de desarrollo, gates de cobertura y la URL del repositorio). `fvm flutter analyze` → `No issues found!`; `fvm flutter test` → `+339: All tests passed!` en la última corrida.
+- Necesita una persona: en la Mac, probar el clon limpio con y sin `.env`, correr en iOS y Android, y **confirmar que `https://github.com/danielsneira/michi-wiki` sea el repositorio público** que se entrega. La URL ya figura en la sección «Repositorio y publicación» del README; lo que falta es la verificación de visibilidad, no pegarla.
+- Cobertura: ya no es un pendiente sin medir. Los dos gates se corren con `fvm flutter test --coverage` + `cover check --min-coverage 80 --exclude-generated` + `tool/coverage_scope_check.dart`; la última medición está en la entrada de PR-11 (global 98.18 %, `lib/core/` 98.11 %, `breeds/{data,application}` 97.73 %, los tres por encima de su mínimo).
 
 ### PR-13 — handlers nativos sin compilar ni ejecutar
 
@@ -225,4 +234,18 @@ Son contradicciones entre documentos (plan, mockup, `design_system.md`, `scope.m
 
 ### Lista única para la Mac
 
-Verificación visual y de dispositivo de PR-01, PR-10, PR-11, PR-12, PR-13 y PR-14 (ver las entradas de arriba), las cinco decisiones de diseño anteriores, subir `lib/core/` de 73.85 % a 90 % para que `fvm dart run tool/coverage_scope_check.dart` salga en 0, y pegar la URL del repositorio público (`https://github.com/danielsneira/michi-wiki`) en el README.
+Verificación visual y de dispositivo, en un solo lugar. Todo lo demás está verificado por el agente con `fvm flutter analyze`, la suite y los dos gates de cobertura (§10, PR-11).
+
+1. **PR-01** — build de release (`fvm flutter build apk --dart-define-from-file=.env`), arranque en simulador iOS y emulador Android, y nombre `Catbreeds` bajo el ícono.
+2. **PR-10** — barra, búsqueda, indicador, refresco y diálogo en las dos plataformas, incluido el gesto nativo de volver en iOS.
+3. **PR-11** — recorrido manual con red apagada y encendida, y un lector de pantalla real (VoiceOver / TalkBack).
+4. **PR-12** — clon limpio con y sin `.env`, y arranque en las dos plataformas.
+5. **PR-13** — compilar y correr con el modo ahorro de energía activo, y confirmar que `isPowerSaveMode` devuelve `true`.
+6. **PR-14** — ícono en simulador y emulador (incluido el adaptativo de Android) y animación del splash.
+7. **PR-19** — scroll infinito con el catálogo real (doble disparo en el borde, salto de alto al llegar los esqueletos) y las 2 columnas de landscape en un teléfono apaisado.
+8. **PR-22** — paleta ginger tabby sobre crema en dispositivo: fondo, acento y estados de la tarjeta contra el mockup aprobado.
+9. **Debounce (PR-18)** — probar los extremos de la ventana (500 ms y 1000 ms) en las dos plataformas, elegir el número final y anotarlo en `plans/design_system.md` §8.
+10. **Nitidez de la ilustración del gato** — el splash y el placeholder de foto usan el mismo asset; revisar que no se vea borroso en pantallas 2x/3x y, si hace falta, subir la resolución del asset.
+11. **Confirmar que el repositorio público sea `https://github.com/danielsneira/michi-wiki`** y que su visibilidad sea pública antes de enviar la URL.
+
+Las cinco decisiones de diseño de arriba siguen esperando la app corriendo para resolverse.

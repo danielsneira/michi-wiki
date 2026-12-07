@@ -60,7 +60,7 @@ PR-03, PR-04 y PR-05 no tienen UI: se verifican con `fvm flutter test` y dejan l
 | FR-1 | Splash: fondo blanco, texto `Catbreeds` centrado y logo de gato debajo; sin red; navega al landing tras ~1,2 s | PR-06 (pantalla + timer + `context.go(AppRoutes.breeds)`), PR-07 (`app_network_image` no interviene: el logo es asset local), PR-11 (semántica del logo), PR-14 (animación de entrada con `AnimationController`, respetando `MediaQuery.disableAnimations`) |
 | FR-2 | `GET https://api.thecatapi.com/v1/breeds` con header `x-api-key`, parseo tolerante, timeout, errores de `http` → `AppException` en un solo lugar | PR-03 (constantes, `env_keys`, `http.Client`, `api_headers`, `error_mapper`, `BreedsApi`), PR-04 (repositorio que lo expone) |
 | FR-3 | Landing: grilla scrolleable (1, 2 o 3 columnas según ancho, FR-9) de tarjetas con nombre + `Más...`, foto, `País de origen` + `Inteligencia`. La fila de pie de la tarjeta usa **`País de origen`**; el detalle usa `Nombre del País` (FR-5): son dos labels distintos para el mismo campo. **Fallback explícito:** sin foto (`image` ausente en 41/107) → placeholder del design system; sin `Inteligencia` (`intelligence` ausente en 107/107) → **la celda no se dibuja** y la otra ocupa el ancho completo; con las dos celdas vacías no se dibuja la fila de pie y la tarjeta conserva su alto de rejilla (PR-20) | PR-07 (`breed_card`, `info_row`, `app_network_image`), PR-08 (grilla), PR-11 (estados), PR-19 (scroll, esqueletos), PR-20 (vacíos ocultos) |
-| FR-4 | Búsqueda **sólo por nombre de raza**: `contains` sobre `Breed.name`, sin distinguir mayúsculas, coincidencia parcial; debounce de **250 ms** sobre un `Stream` (`StreamController` + `Timer`, sin Rx) expuesto como `StreamProvider`, y filtrado en memoria (cero requests). Placeholder `Buscar por raza`; sin resultados → `No se encontraron razas para "{consulta}"` | PR-05 (`breedsSearchQueryProvider` + `breedsSearchDebouncedProvider` + `filteredBreedsProvider`), PR-08 (campo de texto + estado vacío) |
+| FR-4 | ~~Búsqueda por nombre en memoria con debounce de 250 ms~~ **Superado por FR-11 (PR-17/PR-18):** la búsqueda va contra `GET /v1/breeds/search?q=`, coincidencia parcial sobre el nombre, con debounce de 500–1000 ms en un token y **cero filtrado en memoria**. Placeholder `Buscar por raza`; sin resultados → `No se encontraron razas para "{consulta}"` | PR-05 (histórico: `breedsSearchQueryProvider`), PR-17 (`search`), PR-18 (`breedsAppliedQueryProvider` + la máquina de estados), PR-19 (campo y estado vacío) |
 | FR-5 | Detalle: barra con volver + nombre; foto fija de alto `min(50 % de la altura disponible, 360 lógicos)` — en landscape `min(40 %, 280 lógicos)` — y zona scrollable con descripción y filas etiquetadas **`Nombre del País`**, `Inteligencia`, `Adaptabilidad`, `Tiempo de vida`, que conserva al menos 200 lógicos de alto. **Fallback explícito:** sin foto → placeholder en la zona fija; `Inteligencia`/`Adaptabilidad`/`origin` ausentes → **la fila no se dibuja** (ni label, ni `—`, ni alto reservado), y una descripción vacía no dibuja su bloque ni su separación (PR-20); `life_span` se muestra crudo, sin parsear. El `id` llega como path parameter de `/breeds/:id`; desde PR-18 la pantalla pinta la semilla de la lista y refresca con el endpoint (FR-12), no una lectura pura de la lista | PR-09 (pantalla, zonas), PR-10 (barra adaptativa), PR-18 (semilla y provider), PR-20 (vacíos ocultos) |
 | FR-6 | Loading, error con reintento (`ref.invalidate`) y vacío por búsqueda; detalle cubre raza no encontrada | PR-07 (`error_view`, `empty_view`), PR-08 y PR-09 (`AsyncValue.when`), PR-11 (auditoría de los tres estados) |
 | FR-7 | Componentes nativos: Cupertino en iOS, Material en Android, una sola capa adaptativa en `shared/ui/adaptive.dart` | PR-07 (helper), PR-10 (ramas por plataforma en barra, volver, búsqueda, transición, refresco y diálogo) |
@@ -111,33 +111,35 @@ App arranca (main.dart → ProviderScope → app.dart → MaterialApp.router + r
        └─ Timer(AppDurations.splash = 1,2 s)
             └─ if (!mounted) return;  context.go(AppRoutes.breeds)
 
-LandingScreen monta y escucha filteredBreedsProvider          [FR-3][FR-6]
-  └─ filteredBreedsProvider observa breedsNotifierProvider
-       └─ BreedsNotifier.build()
-            └─ breedsRepositoryProvider.fetchBreeds()
-                 └─ RemoteBreedsRepository → BreedsApi → http.Client
-                      ├─ apiHeaders(): agrega x-api-key (key inyectada) [FR-2]
-                      └─ error_mapper: http.ClientException / SocketException /
-                                       TimeoutException / status → AppException
+LandingScreen monta y escucha breedsNotifierProvider          [FR-3][FR-6][FR-10]
+  └─ BreedsNotifier.build() → página 0 de la query aplicada
+       └─ breedsRepositoryProvider (CachedBreedsRepository)
+            └─ RemoteBreedsRepository → BreedsApi → http.Client
+                 ├─ apiHeaders(): agrega x-api-key (key inyectada) [FR-2]
+                 └─ error_mapper: http.ClientException / SocketException /
+                                  TimeoutException / status → AppException
 
-  ├─ AsyncLoading  → indicador de carga adaptativo             [FR-6]
-  ├─ AsyncError    → error_view: mensaje por tipo + "Reintentar"
+  ├─ AsyncLoading  → esqueletos de tarjeta (sin spinner)           [FR-6][FR-10]
+  ├─ AsyncError    → mensaje por tipo + "Reintentar"
   │                    └─ tap → ref.invalidate(breedsNotifierProvider)
   │                         └─ vuelve a AsyncLoading → refetch
-  └─ AsyncData(breeds) → CustomScrollView
-       ├─ encabezado con campo de búsqueda (adaptativo)         [FR-4][FR-7]
-       │    └─ onChanged → query crudo (sin filtrar todavía)
-       │         └─ Stream con debounce 500–1000 ms (StreamController + Timer)  [PR-18]
-       │              └─ BreedsSearchQuery.set(texto ya estabilizado)
-       │                   └─ GET /v1/breeds/search?q=…&page=0   [FR-11, PR-18]
-       │                        └─ NO hay filtro en memoria: filteredBreedsProvider ya no existe
-       └─ LayoutBuilder → GridView (1/2/3 columnas; 2 en landscape)  [FR-9, PR-19]
-            └─ una BreedCard por raza
-            ├─ fila superior:  "Nombre Raza" (Breed.name) ...... "Más..."  [FR-3]
-            ├─ medio:          foto (app_network_image + placeholder)
-            └─ fila inferior:  "País de origen" (origin) .. "Inteligencia" (intelligence)
+  └─ AsyncData(BreedsState) → BreedGrid sobre CustomScrollView
+       ├─ encabezado con campo de búsqueda (adaptativo)         [FR-11][FR-7]
+       │    └─ onChanged → breedsSearchQueryProvider.set(texto crudo)
+       │         └─ breedsSearchDebouncedProvider: StreamController + Timer
+       │              └─ breedsAppliedQueryProvider (trim, máx. 30): la entrada
+       │                   └─ GET /v1/breeds/search?q=…&page=0&limit=25   [FR-11]
+       │                        └─ NO hay filtro en memoria: la búsqueda es el
+       │                           mismo estado, con la query como input
+       └─ BreedGrid: 1/2/3 columnas según ancho, piso de 2 en landscape  [FR-9]
+            ├─ una BreedCard por raza
+            │    ├─ fila superior:  "Nombre Raza" (Breed.name) ...... "Más..."  [FR-3]
+            │    ├─ medio:          foto (app_network_image + placeholder)
+            │    └─ fila inferior:  "País de origen" .. "Inteligencia" (sólo con valor)
+            └─ al acercarse al final → loadMore() → página siguiente  [FR-10]
+                 └─ mientras llega: tres esqueletos en el footer
 
-  └─ query sin coincidencias → AsyncData([]) → empty_view      [FR-4][FR-6]
+  └─ query sin coincidencias → AsyncData(items vacío) → empty_view      [FR-11][FR-6]
        └─ mensaje `No se encontraron razas para "{consulta}"` (nunca lista en blanco)
 ```
 
@@ -147,19 +149,19 @@ LandingScreen monta y escucha filteredBreedsProvider          [FR-3][FR-6]
 Desde BreedCard el usuario toca "Más..." en la tarjeta de una raza
   └─ context.push(AppRoutes.breedDetail(breed.id))   →  /breeds/:id
        └─ BreedDetailScreen(id del path parameter)            [FR-5]
-            ├─ NO hay request nuevo:
-            │    ref.watch(breedsNotifierProvider).valueOrNull
-            │      └─ .where((b) => b.id == breedId).firstOrNull
-            │    → la lista ya está cargada: cero tráfico (fetchCalls sigue en 1)
-            │
-            ├─ lista cargada pero id ausente
-            │    └─ error_view: "Raza no encontrada" + acción de volver   [FR-6]
-            │
-            └─ lista aún no cargada (detalle abierto antes de la carga)
-                 └─ el watch dispara build() del notifier (fallback fetch)
-                      ├─ loading: indicador adaptativo                    [FR-6]
-                      └─ error:   error_view + "Reintentar"
-                                    └─ ref.invalidate(breedsNotifierProvider)
+            └─ ref.watch(breedDetailProvider(id))               [FR-12]
+                 ├─ loading con la raza en la lista (semilla):
+                 │    pinta el registro que el usuario tocó, en el layout final
+                 ├─ loading sin semilla (deep link):
+                 │    indicador adaptativo
+                 ├─ data: el registro del endpoint confirma el de la lista
+                 ├─ error con semilla:
+                 │    se conserva la raza de la lista, sin pantalla de error
+                 ├─ error sin semilla:
+                 │    ├─ 404      → "Raza no encontrada" + acción de volver   [FR-6]
+                 │    └─ otro     → mensaje por tipo + "Reintentar"
+                 │                   └─ ref.invalidate(breedDetailProvider(id))
+                 └─ cualquier error: si es 429, abre el cooldown compartido
 
 Layout del detalle (el invariante central)
   ┌────────────────────────────────┐
@@ -250,7 +252,7 @@ fvm flutter build apk --dart-define-from-file=.env
 | `Theme.of(context).platform` en widgets, `Platform.isIOS` sólo fuera del árbol | El primero respeta overrides de tema en tests; el segundo es seguro únicamente porque no hay build web |
 | Sin almacenamiento local | No hay favoritos, historial ni offline en el alcance: la lista vive en memoria mientras la app corre. Agregar persistencia sería otra implementación de `IBreedsRepository` |
 | Sin internacionalización formal | La UI está en español y los datos llegan en inglés tal como los entrega la API; no hay `flutter_localizations` ni ARB porque no hay segundo idioma de UI. La búsqueda trabaja sobre el nombre en inglés |
-| Detalle resuelto por `id` desde la lista ya cargada | Una sola llamada de red en toda la app: el detalle no tiene endpoint propio ni repositorio propio. `ref.invalidate` cubre el reintento |
+| Detalle sembrado + `GET /breeds/{id}` | La pantalla pinta lo que la lista ya trae y lo confirma con el endpoint: cero parpadeo al abrir una tarjeta, y si el request falla el usuario se queda con el registro que tocó. El detalle tiene su propio provider (`breedDetailProvider(id)`), pero comparte repositorio, caché y cooldown con la lista |
 | `AppException` `sealed` | El `switch` de la UI es exhaustivo: agregar un subtipo nuevo rompe la compilación en el lugar exacto donde hay que decidir el mensaje. Por eso `429` llega como `ServerException(429)` y no como un cuarto subtipo |
 | `intelligence` y `adaptability` como `int?` aunque esta key nunca los devuelva | El contrato de la API los admite en el schema completo (planes Startup/Enterprise) y el enunciado los pide en pantalla. Declararlos opcionales cuesta dos líneas y hace que una key de plan full no requiera tocar el modelo; mientras no llegan, **la UI no dibuja esas filas** (PR-20), sin inventar ni derivar valores de otros campos |
 | Fake sólo en `test/fakes/`, nunca en `lib/` | Los tests no tocan la red y la app no arranca con datos inventados: si no hay red hay error con reintento, que es el comportamiento correcto |
