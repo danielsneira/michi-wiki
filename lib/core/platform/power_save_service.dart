@@ -40,8 +40,8 @@ class PowerSaveService {
 
 /// The wrapper itself, injected so tests replace it with a hand-written fake.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the wrapper holds
-/// no state and must not be rebuilt by a listener that comes and goes.
+/// `keepAlive`: the wrapper holds no state, so a listener that comes and goes
+/// must not rebuild it.
 @Riverpod(keepAlive: true)
 PowerSaveService powerSaveService(Ref ref) => const PowerSaveService();
 

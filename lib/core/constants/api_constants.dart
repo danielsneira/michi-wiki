@@ -15,4 +15,12 @@ abstract final class ApiConstants {
 
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 15);
+
+  /// The status the free plan's rate limit answers with (`plans/api_reference.md`
+  /// §6 sexies).
+  ///
+  /// One name for the five places that react to it — the cooldown counter, the
+  /// notifier, the detail read and the error view — so a status change never has
+  /// to hunt for a literal.
+  static const int rateLimitStatus = 429;
 }

@@ -72,6 +72,8 @@ void main() {
     expect(AppTypography.bodySmall.height, 1.6);
   });
 
+  // Not boilerplate: each `copyWith` is handwritten over a full token set, so a
+  // dropped field would silently reset a theme override.
   test('every extension copies one token and keeps the rest', () {
     final colors = AppColorsExtension.light.copyWith(primary: AppColors.error);
     expect(colors.primary, AppColors.error);

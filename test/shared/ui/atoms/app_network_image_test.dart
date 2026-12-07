@@ -31,9 +31,8 @@ final class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
 }
 
 /// Hand-written provider that never delivers a frame: the download stays in
-/// flight, which is the only deterministic way to observe the placeholder. The
-/// shared fake decodes its 1x1 PNG from the image cache, so its frame is ready
-/// before the first expectation runs.
+/// flight, which is the only deterministic way to observe the placeholder (the
+/// shared fake decodes its 1x1 PNG, so its frame is ready at once).
 final class _PendingImageProvider extends ImageProvider<_PendingImageProvider> {
   final Completer<ImageInfo> _never = Completer<ImageInfo>();
 

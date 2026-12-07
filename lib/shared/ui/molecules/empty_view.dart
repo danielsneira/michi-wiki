@@ -5,12 +5,9 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 
 /// Empty state: a title, the message explaining it and an optional action.
 ///
-/// The landing uses it for a search with no matches, passing the message
-/// built from `AppStrings.emptySearchMessage`.
-///
-/// The whole state is one live region: a screen reader announces the new
-/// message each time the query changes, instead of leaving the user without
-/// feedback. It offers no retry action — zero results is not a failure.
+/// The whole state is one live region, so a screen reader announces the new
+/// message each time the query changes. It offers no retry action: zero results
+/// is not a failure.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     required this.title,

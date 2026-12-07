@@ -48,9 +48,9 @@ abstract class BreedsRepositoryStub implements IBreedsRepository {
 /// Deterministic repository: fixed list, optional injected error, and one
 /// counter per read, so a test can prove which read was called.
 ///
-/// Its `search` mimics the measured endpoint: a case-insensitive substring
-/// match on the breed name, sliced by `page`/`limit`. No test therefore depends
-/// on the app filtering anything in memory.
+/// Its `search` mimics the measured endpoint — case-insensitive substring on the
+/// breed name, sliced by `page`/`limit` — so no test depends on the app filtering
+/// anything in memory.
 class FakeBreedsRepository extends BreedsRepositoryStub {
   FakeBreedsRepository({this.breeds = const [], this.error});
 
@@ -120,13 +120,11 @@ class FakeBreedsRepository extends BreedsRepositoryStub {
 
 /// A repository that really paginates, with the measured `/breeds` semantics:
 /// `page` is zero-based, a page past the end is an empty page, and
-/// `pagination-count` reports the whole catalog. Every request is recorded, so
-/// a test can assert exactly how many requests an action spent and which
-/// `page`/`limit`/`q` left.
+/// `pagination-count` reports the whole catalog. Every request is recorded.
 ///
 /// [reportedLimit] exists for the one rule that cannot be proven otherwise: the
-/// server may answer a `pagination-limit` different from the limit requested,
-/// and `hasMore` must not be computed from it.
+/// server may answer a `pagination-limit` different from the limit requested, and
+/// `hasMore` must not be computed from it.
 final class PagedBreedsRepository extends BreedsRepositoryStub {
   PagedBreedsRepository(
     this.breeds, {

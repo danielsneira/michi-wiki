@@ -58,8 +58,8 @@ class BreedCard extends StatelessWidget {
         Theme.of(context).extension<AppTypographyExtension>() ??
         AppTypographyExtension.standard();
 
-    // A cell without a value is not drawn (design system §6, PR-20): the empty
-    // column disappears and the surviving one takes the full width.
+    // A cell without a value is not drawn (design system §6): the empty column
+    // disappears and the surviving one takes the full width.
     final footRows = <Widget>[
       if (InfoRow.hasValue(breed.origin))
         InfoRow(label: AppStrings.originLabel, value: breed.origin),
@@ -190,10 +190,9 @@ class BreedCard extends StatelessWidget {
   /// [AppSpacing.dataRowHeight] when those two lines fit inside it.
   ///
   /// Measured with the engine instead of multiplying `fontSize` by `height`,
-  /// because line boxes are the engine's call — the same reason the skeleton
-  /// measures its header. Reserving it is what keeps a card with no `origin`
-  /// and no `intelligence` at the same height as the cards beside it, at any
-  /// text scale.
+  /// because line boxes are the engine's call. Reserving it keeps a card with no
+  /// `origin` and no `intelligence` at the same height as the cards beside it, at
+  /// any text scale.
   static double _footHeight(
     BuildContext context,
     AppTypographyExtension typography,

@@ -27,12 +27,10 @@ abstract final class AppDurations {
 
   /// Quiet window before a search keystroke becomes a query.
   ///
-  /// Every stabilized query costs one request, so the window lives inside the
-  /// 500–1000 ms target and is a **tuning parameter** measured on device, not a
-  /// constant: shorter feels instant but spends the free plan's ten requests
-  /// per minute, longer is cheaper and starts to feel like a frozen field.
-  /// 600 ms is the starting point; tuning it means editing this line only,
-  /// because the tests read this token instead of a literal.
+  /// Every stabilized query costs one request, so the window is a **tuning
+  /// parameter** measured on device, not a constant: shorter feels instant but
+  /// spends the free plan's ten requests per minute, longer feels frozen. 600 ms
+  /// is the starting point and the tests read this token, never a literal.
   static const Duration searchDebounce = Duration(milliseconds: 600);
 
   /// Penalty after a `429`: the free plan allows 10 requests per minute, so the

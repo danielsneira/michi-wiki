@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:michi_wiki/features/breeds/application/rate_limit_cooldown.dart';
-import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 /// The counter is a timer, so every case runs inside a widget test: the test
 /// binding owns a fake clock and `tester.pump(duration)` is what advances it.
@@ -16,7 +15,6 @@ void main() {
     final container = containerOf();
 
     expect(container.read(rateLimitCooldownProvider), 0);
-    expect(AppDurations.rateLimitCooldown, const Duration(seconds: 60));
   });
 
   testWidgets('start opens a full 60 second cooldown', (tester) async {

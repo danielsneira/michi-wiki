@@ -15,23 +15,16 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 /// (FR-9 breakpoints) and the orientation, each card keeping the design system
 /// `3:2` photo.
 ///
-/// Rows are chunked by the column count and laid out at their intrinsic height.
-/// A fixed `mainAxisExtent` would be a guess that overflows as soon as a name
-/// wraps or the text scale grows; `SliverList` keeps the lazy building a
-/// 107-card list needs, so photos are only built for the rows on screen.
+/// Rows are laid out at their intrinsic height: a fixed `mainAxisExtent` would
+/// be a guess that overflows as soon as a name wraps or the text scale grows.
 ///
-/// The scroll view and its slivers are the same on both platforms: the pull to
-/// refresh affordance is the only piece [AppRefreshControl] adapts.
+/// Pagination is driven from the row builder: when the last built row leaves
+/// [loadMoreThreshold] items or fewer behind, [onLoadMore] runs once the frame is
+/// done. The guard is the **state** ([hasMore] and [isLoadingMore]), never a
+/// local flag: two sources of truth is how a list asks for the same page twice.
 ///
-/// Pagination is driven from the row builder (PR-19): when the last built row
-/// leaves [loadMoreThreshold] items or fewer behind, [onLoadMore] runs once the
-/// frame is done. The guard is the **state** ([hasMore] and [isLoadingMore]),
-/// never a local flag: two sources of truth is exactly how a list requests the
-/// same page twice.
-///
-/// The grid is the one piece that knows the device power-save state: while the
-/// platform reports power save, or until it answers at all, the cards paint
-/// their photo and stop warming the next one.
+/// While the platform reports power save, or until it answers at all, the cards
+/// paint their photo and stop warming the next one.
 class BreedGrid extends ConsumerWidget {
   const BreedGrid({
     required this.breeds,
@@ -59,12 +52,12 @@ class BreedGrid extends ConsumerWidget {
   /// Whether the server reported at least one more page.
   final bool hasMore;
 
-  /// Whether a page is already in flight: a second request here would spend one
-  /// of the ten the free plan allows per minute for nothing.
+  /// Whether a page is already in flight: a second request would spend one of
+  /// the ten the free plan allows per minute for nothing.
   final bool isLoadingMore;
 
-  /// Asks for the next page. The screen wires it to `loadMore()`; the notifier
-  /// guards it too, so a stray call is a no-op.
+  /// Asks for the next page. The notifier guards it too, so a stray call is a
+  /// no-op.
   final Future<void> Function() onLoadMore;
 
   /// Image factory read from `networkImageFactoryProvider` by the screen.
@@ -80,7 +73,7 @@ class BreedGrid extends ConsumerWidget {
   final Future<void> Function() onRefresh;
 
   /// Columns for a portrait viewport of [logicalWidth]. The orientation floor
-  /// of PR-19 lives in [AppSpacing.listColumns], which `build` applies.
+  /// lives in [AppSpacing.listColumns], which `build` applies.
   static int columnsFor(double logicalWidth) => AppSpacing.listColumns(
     logicalWidth: logicalWidth,
     orientation: Orientation.portrait,
@@ -145,9 +138,7 @@ class BreedGrid extends ConsumerWidget {
   /// [loadMoreThreshold] items or fewer behind.
   ///
   /// The write happens after the frame: the build that discovered the proximity
-  /// must not mutate the state it is reading. Both guards come from the state,
-  /// so a page already in flight is never requested twice and a finished list is
-  /// never asked again.
+  /// must not mutate the state it is reading.
   void _requestNextPageIfNearEnd(
     BuildContext context,
     int rowIndex,
@@ -169,7 +160,7 @@ class _SkeletonFooter extends StatelessWidget {
 
   final AppSpacingExtension spacing;
 
-  /// The design system asks for three per batch (PR-19).
+  /// The design system asks for three per batch.
   static const int _cardCount = 3;
 
   @override
@@ -196,12 +187,9 @@ class _SkeletonFooter extends StatelessWidget {
 
 /// Whether the warmer may run, given the power-save state.
 ///
-/// Only a resolved `false` turns the warmth on. While the platform has not
-/// answered, the grid waits: a `precacheImage` cannot be cancelled, so warming
-/// before the answer arrives spends the device's data even when power save is
-/// on. An error counts as allowed, because [PowerSaveService] already maps
-/// every failure to `false` and an error state should not disable the
-/// optimisation.
+/// Only a resolved `false` turns it on: a `precacheImage` cannot be cancelled, so
+/// warming before the platform answers spends the device's data even under power
+/// save.
 bool _allowsPrefetch(AsyncValue<bool> powerSaveMode) {
   if (powerSaveMode.isLoading) return false;
   return !(powerSaveMode.value ?? false);

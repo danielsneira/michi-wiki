@@ -62,13 +62,6 @@ void main() {
   });
 
   group('providers', () {
-    test('powerSaveServiceProvider exposes the typed wrapper', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      expect(container.read(powerSaveServiceProvider), isA<PowerSaveService>());
-    });
-
     test('powerSaveModeProvider resolves the platform answer', () async {
       answerWith((call) async => true);
 

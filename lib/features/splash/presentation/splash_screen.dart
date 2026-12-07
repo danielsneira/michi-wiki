@@ -10,14 +10,10 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 /// First screen: the app name and the cat illustration over a white surface.
 ///
-/// It waits [AppDurations.splash] and then replaces itself with the landing.
-/// No providers and no network: the illustration is a bundled asset.
-///
-/// The wordmark and the illustration fade and scale into place during
-/// [AppDurations.splashEntrance], which is shorter than the wait, so the
-/// entrance never delays the hand-over. When the platform asks for reduced
-/// motion (`MediaQuery.disableAnimations`), the first frame is already the
-/// final one and nothing ticks.
+/// It waits [AppDurations.splash] and then replaces itself with the landing. No
+/// providers and no network: the illustration is a bundled asset. The entrance is
+/// shorter than the wait, so it never delays the hand-over, and with reduced
+/// motion the first frame is already the final one.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 

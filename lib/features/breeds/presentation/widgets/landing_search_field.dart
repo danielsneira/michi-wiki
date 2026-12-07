@@ -6,13 +6,9 @@ import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 /// The fixed header of the landing: the search field and its clear action.
 ///
-/// Typing only writes the raw query; the window in `AppDurations.searchDebounce`
-/// lives in `breedsSearchDebouncedProvider`, so this widget never loads data and
-/// never spends a request of the free plan's ten per minute.
-///
-/// The field itself comes from [adaptive.dart]: the Cupertino search field on
-/// iOS and a Material text field on Android, with the same controller, the
-/// same placeholder and the same clear behaviour.
+/// Typing only writes the raw query; the debounce window lives in
+/// `breedsSearchDebouncedProvider`, so this widget never loads data and never
+/// spends a request of the free plan's ten per minute.
 class LandingSearchField extends ConsumerStatefulWidget {
   const LandingSearchField({super.key});
 

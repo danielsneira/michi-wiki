@@ -5,14 +5,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'rate_limit_cooldown.g.dart';
 
-/// The status the free plan's rate limit answers with (`plans/api_reference.md`
-/// §6 sexies).
-///
-/// One name for the four reads that can hit it — the first page, the search,
-/// the pagination and the detail — so a change of status or a second check never
-/// has to hunt for a literal.
-const int rateLimitStatusCode = 429;
-
 /// Seconds left of the `429` cooldown; `0` means the retry is enabled.
 ///
 /// It is the single source of the counter: the screen and the error view read

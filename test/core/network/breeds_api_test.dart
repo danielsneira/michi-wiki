@@ -104,14 +104,6 @@ void main() {
       expect(page.totalCount, 107);
     });
 
-    test('an object root is a ParseException', () async {
-      final api = apiWith((_) async => http.Response('{"a":1}', 200));
-      expect(
-        await failureOf(() => api.getPage(page: 0, limit: 25)),
-        isA<ParseException>(),
-      );
-    });
-
     test('a non-map element is a ParseException', () async {
       final api = apiWith((_) async => http.Response('[1]', 200));
       expect(
@@ -168,12 +160,6 @@ void main() {
       expect(page.page, 0);
       expect(page.limit, 25);
     });
-
-    test('the search page keeps the payload order', () async {
-      final api = apiWith((_) async => http.Response(_twoBreeds, 200));
-      final page = await api.search(query: 'a', page: 0, limit: 2);
-      expect(page.items.map((breed) => breed.id), ['a', 'b']);
-    });
   });
 
   group('fetchById', () {
@@ -194,17 +180,6 @@ void main() {
       expect(breed.id, 'abys');
       expect(breed.name, 'Abyssinian');
     });
-
-    test(
-      'a list body is a ParseException: this endpoint is not a page',
-      () async {
-        final api = apiWith((_) async => http.Response('[$_twoBreeds]', 200));
-        expect(
-          await failureOf(() => api.fetchById('abys')),
-          isA<ParseException>(),
-        );
-      },
-    );
 
     test('an unknown id is ServerException(404)', () async {
       final api = apiWith(

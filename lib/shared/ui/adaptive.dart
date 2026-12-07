@@ -11,11 +11,9 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 /// Whether the active theme asks for the iOS look.
 ///
 /// This file is the only place that branches on the platform, with
-/// `core/navigation/app_router.dart` as the documented exception: the page
-/// transition is chosen where the page is built. Widgets consume the adapted
-/// pair instead of checking the platform themselves, and both branches of a
-/// pair always receive the same data and fire the same action: the adaptive
-/// layer decides how a piece looks, never what it reads.
+/// `core/navigation/app_router.dart` as the documented exception. Both branches
+/// of a pair receive the same data and fire the same action: the adaptive layer
+/// decides how a piece looks, never what it reads.
 bool isCupertino(BuildContext context) =>
     Theme.of(context).platform == TargetPlatform.iOS;
 
@@ -33,20 +31,15 @@ AppTypographyExtension _typographyOf(BuildContext context) =>
 
 /// Runs the clear action of a search field with its haptic feedback.
 ///
-/// Design system §5 asks for `selección al tocar el botón de limpiar`, on both
-/// platforms: the feedback is fired here, before the callback, so neither
-/// branch can draw the control and forget the feedback.
+/// Design system §5 asks for the selection click on both platforms, so it is
+/// fired here: no branch can draw the control and forget the feedback.
 void _clearWithFeedback(VoidCallback onClear) {
   unawaited(HapticFeedback.selectionClick());
   onClear();
 }
 
 /// The platform's top app bar: [CupertinoNavigationBar] on iOS, [AppBar] on
-/// Android. Both branches show the same title, in the same style, and the same
-/// back action.
-///
-/// The title is a heading for the screen reader, so the bar announces the
-/// screen the user just entered as a single node.
+/// Android. The title is a heading for the screen reader.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     required this.title,
@@ -55,7 +48,7 @@ class AppTopBar extends StatelessWidget {
     super.key,
   });
 
-  /// Text shown in the bar; the caller passes user-facing copy.
+  /// Text shown in the bar.
   final String title;
 
   /// Type scale of the title. The detail passes its headline token.
@@ -108,15 +101,8 @@ class AppTopBar extends StatelessWidget {
 }
 
 /// The platform's search field: [CupertinoSearchTextField] on iOS, a
-/// [TextField] with an [InputDecoration] on Android.
-///
-/// Both branches take the same controller, the same placeholder and the same
-/// callbacks, so typing, clearing and the clear button behave identically.
-///
-/// Both branches also drop the focus when the reader taps outside the field:
-/// on iOS the keyboard has no return key to hide it, so an outside tap is the
-/// way out of the input. The action is wired here, next to the field it
-/// belongs to, instead of being repeated by every screen that shows one.
+/// [TextField] with an [InputDecoration] on Android. Both branches also drop the
+/// focus on an outside tap: on iOS the keyboard has no return key to hide it.
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
     required this.controller,
@@ -138,16 +124,14 @@ class AppSearchField extends StatelessWidget {
   /// Invoked on every keystroke.
   final ValueChanged<String> onChanged;
 
-  /// Invoked by the clear control: clears the text and restores the focus.
+  /// Clears the text and restores the focus.
   final VoidCallback onClear;
 
   /// Whether the clear control is drawn. The screen tracks the text presence.
   final bool showClearButton;
 
-  /// Key of the editable field, for tests.
+  /// Keys for the editable field and its clear control, used by the tests.
   final Key? fieldKey;
-
-  /// Key of the clear control, for tests.
   final Key? clearButtonKey;
 
   @override
@@ -255,15 +239,8 @@ class AppLoadingIndicator extends StatelessWidget {
 
 /// Pull to refresh over the same sliver structure on both platforms.
 ///
-/// The scroll view and its slivers are identical; what changes is the refresh
-/// affordance: a [CupertinoSliverRefreshControl] sliver on iOS, a
-/// [RefreshIndicator] around the scroll view on Android. Both call the same
-/// [onRefresh], which the screen wires to `ref.invalidate`: no branch talks to
-/// the API on its own.
-///
-/// A drag on the content dismisses the keyboard on both branches: the grid
-/// sits under a search field, and on iOS the keyboard otherwise stays open
-/// over the list with no way to close it.
+/// Only the affordance changes: a [CupertinoSliverRefreshControl] sliver on iOS,
+/// a [RefreshIndicator] on Android. Both call the same [onRefresh].
 class AppRefreshControl extends StatelessWidget {
   const AppRefreshControl({
     required this.onRefresh,
@@ -306,12 +283,7 @@ class AppRefreshControl extends StatelessWidget {
 }
 
 /// The platform's alert for a failure: [CupertinoAlertDialog] on iOS,
-/// [AlertDialog] on Android.
-///
-/// Both branches render the same message, the same `Reintentar` action and the
-/// same disabled state, so a failure reads the same on both platforms and only
-/// the chrome changes. The message is a live region: it is announced when the
-/// counter behind it changes.
+/// [AlertDialog] on Android. Same message, same action, same disabled state.
 class AppErrorDialog extends StatelessWidget {
   const AppErrorDialog({
     required this.message,
@@ -327,17 +299,16 @@ class AppErrorDialog extends StatelessWidget {
   /// Invoked once per tap on `Reintentar`, and only while it is enabled.
   ///
   /// A `null` action means the failure cannot improve by retrying — the invalid
-  /// key `403` is the case — so the action is not drawn at all on either
-  /// platform. Disabling it would still advertise an action that only spends a
-  /// request of the ten per minute.
+  /// key `403` is the case — so it is not drawn at all: disabling it would still
+  /// advertise a tap that only spends one of the ten requests per minute.
   final VoidCallback? onRetry;
 
   /// Whether `Reintentar` is tappable. A rate limit penalty disables it while
   /// the visible counter is still above zero.
   final bool retryEnabled;
 
-  /// Optional secondary action, drawn before the retry: the detail offers a
-  /// way back out of a failure.
+  /// Optional secondary action, drawn before the retry: the detail offers a way
+  /// back out of a failure.
   final VoidCallback? onBack;
 
   @override

@@ -20,11 +20,10 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The breed detail: a fixed photo on top, only the data scrolls.
 ///
-/// The breed comes from [breedDetailProvider], which seeds itself with the
-/// record the list already loaded and refreshes it with `GET /breeds/{id}`: the
-/// screen paints what the user tapped and confirms it, and a failed read keeps
-/// the seeded record instead of replacing it with an error. The bar and its back
-/// control come from [adaptive.dart]; no screen draws a back control by hand.
+/// The breed comes from [breedDetailProvider], which seeds itself with the record
+/// the list already loaded and refreshes it with `GET /breeds/{id}`: the screen
+/// paints what the user tapped and confirms it. The bar comes from
+/// [adaptive.dart]; no screen draws a back control by hand.
 class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
 
@@ -81,9 +80,8 @@ class BreedDetailScreen extends ConsumerWidget {
 
   /// The record the list already holds for [id], or `null` when it has none.
   ///
-  /// Read here and not in the provider, which reads the seed once when it runs:
-  /// a deep link can mount before the list lands, and watching the list is what
-  /// lets that frame paint as soon as the record exists.
+  /// Watched here and not in the provider, which reads the seed once when it
+  /// runs: a deep link can mount before the list lands.
   static Breed? _seededBreed(WidgetRef ref, String id) {
     final state = ref.watch(breedsNotifierProvider).value;
     for (final breed in state?.items ?? const <Breed>[]) {
@@ -199,10 +197,9 @@ Widget _stateShell(Widget child) => Scaffold(
 
 /// The fixed photo zone: the photo itself, or the design system placeholder.
 ///
-/// The image semantics belong to a photo that exists. 41 of the 107 breeds
-/// carry no `image`, so the placeholder is excluded from the semantics tree
-/// instead of being described: a reader told "photo of breed X" would look for
-/// a photo that was never downloaded.
+/// 41 of the 107 breeds carry no `image`, so the placeholder is kept out of the
+/// semantics tree instead of described: a reader told "photo of breed X" would
+/// look for a photo that does not exist.
 class _DetailPhoto extends StatelessWidget {
   const _DetailPhoto({required this.breed, required this.imageFactory});
 

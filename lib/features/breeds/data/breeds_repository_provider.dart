@@ -10,8 +10,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breeds_repository_provider.g.dart';
 
-/// `keepAlive` reproduces the manual `Provider` this replaced: the API object is
-/// a pass-through over the shared client and holds no per-screen state.
+/// `keepAlive`: the API object is a pass-through over the shared client and holds
+/// no per-screen state.
 @Riverpod(keepAlive: true)
 BreedsApi breedsApi(Ref ref) =>
     BreedsApi(ref.watch(httpClientProvider), apiKey: EnvKeys.theCatApiKey);

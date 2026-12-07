@@ -6,17 +6,14 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 
 /// The card's shape with no data in it: header bar, photo block and foot bar on
-/// the card plane, all of them static (design system §6, PR-19).
+/// the card plane, all of them static (design system §6).
 ///
 /// It exists so the list never shows a spinner where the structure is already
-/// known: the initial load and the page in flight both paint this block, and the
-/// photo and the text fade in over it. The height matches a real [BreedCard]
-/// carrying a two-line name — the tallest a card gets — because that height is
-/// what keeps the grid from jumping when the data lands.
+/// known, and its height matches a real [BreedCard] carrying a two-line name —
+/// the tallest a card gets — so the grid does not jump when the data lands.
 ///
-/// «Skeleton» here means a static structure with the final shape, never an
-/// animation: design system §5 forbids the pulsing shimmer, and that rule does
-/// not change.
+/// «Skeleton» here means a static structure, never an animation: design system §5
+/// forbids the pulsing shimmer.
 class BreedCardSkeleton extends StatelessWidget {
   const BreedCardSkeleton({super.key});
 

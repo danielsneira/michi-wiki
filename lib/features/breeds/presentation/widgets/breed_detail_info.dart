@@ -21,10 +21,9 @@ String _descriptionOf(Breed breed) =>
 
 /// The scrollable zone of the detail: the full description, then the data rows.
 ///
-/// Nothing without a value is drawn (design system §6, PR-20): the description
-/// block disappears with its `space3xl` separator, and a row without a value
-/// does not exist, label included. `lifeSpan` is shown exactly as the payload
-/// carries it.
+/// Nothing without a value is drawn (design system §6): the description block
+/// disappears with its `space3xl` separator, and a row without a value does not
+/// exist, label included. `lifeSpan` is shown exactly as the payload carries it.
 class BreedDetailInfo extends StatelessWidget {
   const BreedDetailInfo({required this.breed, super.key});
 

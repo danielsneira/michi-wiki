@@ -23,16 +23,15 @@ abstract final class AppSpacing {
 
   /// Lines the card title keeps before it ellipsizes (design system §6).
   ///
-  /// The skeleton measures its header against this many lines because that is
-  /// the tallest a real card gets; sharing the number is what keeps the two in
-  /// step when the type scale moves.
+  /// The skeleton measures its header against this many lines: sharing the number
+  /// is what keeps the two in step when the type scale moves.
   static const int cardNameMaxLines = 2;
 
-  /// Columns of the breed list, lowest first (PR-19).
+  /// Columns of the breed list, lowest first.
   ///
-  /// The width decides the grid and landscape raises the floor to
-  /// [landscapeColumnsFloor], so a compact phone on its side gets two columns
-  /// instead of one while tablets keep the count their width already gave them.
+  /// Width decides the grid and landscape raises the floor to
+  /// [landscapeColumnsFloor]: a compact phone on its side gets two columns while
+  /// tablets keep the count their width already gave them.
   static const int portraitColumnsFloor = 1;
   static const int landscapeColumnsFloor = 2;
 

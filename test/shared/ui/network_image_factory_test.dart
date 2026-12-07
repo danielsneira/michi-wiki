@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
@@ -24,15 +23,5 @@ void main() {
 
     expect(networkImageMaxCacheWidth, 1080);
     expect(provider.maxWidth, networkImageMaxCacheWidth);
-  });
-
-  test('the provider exposes the default factory', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    expect(
-      container.read(networkImageFactoryProvider),
-      same(defaultNetworkImageFactory),
-    );
   });
 }

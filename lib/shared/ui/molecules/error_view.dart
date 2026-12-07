@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
@@ -8,11 +9,8 @@ import 'package:michi_wiki/shared/ui/adaptive.dart';
 /// `Reintentar` action where retrying can change the answer. The caller decides
 /// what a retry means.
 ///
-/// The surface is the platform's alert, taken from [adaptive.dart]: the same
-/// message and the same action, with the Cupertino chrome on iOS and the
-/// Material chrome on Android. This file never checks the platform itself and
-/// reads no provider: the cooldown arrives as a value, so the molecule mounts
-/// without a `ProviderScope`.
+/// The surface is the platform's alert, taken from [adaptive.dart]; this file
+/// reads no provider, so the molecule mounts without a `ProviderScope`.
 class ErrorView extends StatelessWidget {
   const ErrorView({
     required this.exception,
@@ -39,12 +37,10 @@ class ErrorView extends StatelessWidget {
   /// Status of the invalid or missing API key; the contract answers 403.
   static const int authStatus = 403;
 
-  /// The rate limit status of the contract; treated apart from other servers.
-  static const int rateLimitStatus = 429;
-
   /// Whether [exception] is the rate limit answer, whose retry is penalised.
   static bool isRateLimited(AppException exception) =>
-      exception is ServerException && exception.statusCode == rateLimitStatus;
+      exception is ServerException &&
+      exception.statusCode == ApiConstants.rateLimitStatus;
 
   /// Whether [exception] is the invalid or missing key answer.
   static bool isAuthFailure(AppException exception) =>
@@ -52,26 +48,23 @@ class ErrorView extends StatelessWidget {
 
   /// Whether the failure draws a retry action at all.
   ///
-  /// A 403 means the key is absent or invalid: the same request answers the
-  /// same 403, and every tap spends one of the ten requests per minute. The
-  /// action is therefore not drawn, instead of drawn and disabled: nothing on
-  /// the screen suggests that tapping would help.
+  /// A 403 means the key is absent or invalid, and every tap would spend one of
+  /// the ten requests per minute on the same answer: the action is not drawn,
+  /// instead of drawn and disabled.
   static bool offersRetry(AppException exception) => !isAuthFailure(exception);
 
   /// Copy for the failure. Exhaustive over the sealed [AppException].
   ///
-  /// A 403 is the invalid or missing API key (the contract answers 403, not
-  /// 401), so it reads as an authentication failure. A 429 carries the seconds
-  /// left, so the user reads the same number the action is waiting on.
+  /// A 429 carries the seconds left, so the user reads the same number the action
+  /// is waiting on.
   static String messageFor(
     AppException exception, {
     int retryCooldownSeconds = 0,
   }) => switch (exception) {
     NetworkException() => AppStrings.errorNetworkMessage,
     ServerException(statusCode: 403) => AppStrings.errorAuthMessage,
-    ServerException(statusCode: rateLimitStatus) => AppStrings.rateLimitMessage(
-      retryCooldownSeconds,
-    ),
+    ServerException(statusCode: ApiConstants.rateLimitStatus) =>
+      AppStrings.rateLimitMessage(retryCooldownSeconds),
     ServerException() => AppStrings.errorServerMessage,
     ParseException() => AppStrings.errorParseMessage,
   };

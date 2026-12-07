@@ -1,3 +1,4 @@
+import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
@@ -17,18 +18,13 @@ Duration? _noRetry(int retryCount, Object error) => null;
 ///
 /// The seed is **read**, not watched: it is the record the user tapped, and
 /// following the list would run this read again every time a page lands. The
-/// endpoint still answers — that is decision L1.4 (refresh and confirm), not a
-/// data need: a search result is a complete record (`plans/api_reference.md`
-/// §6 quater) and the seed reads the same items the search fills.
+/// endpoint still answers because it confirms the record, not because the seed is
+/// incomplete.
 ///
-/// A failed read keeps the seeded breed, because it is exactly what the user
-/// asked for when tapping the card; only an empty seed turns the failure into
-/// the screen's error. A `429` opens the shared cooldown either way, so the
-/// penalty also starts from this read and not only from the list.
-///
-/// Automatic retry is off for the same reason it is off in the list: Riverpod
-/// would otherwise retry a `429` on its own, which is exactly what the free
-/// plan's ten requests per minute cannot afford.
+/// A failed read keeps the seeded breed — exactly what the user asked for — and
+/// only an empty seed turns the failure into the screen's error. A `429` opens the
+/// shared cooldown either way. Automatic retry is off for the same reason as in
+/// the list: Riverpod would retry a `429` the free plan cannot afford.
 @Riverpod(retry: _noRetry)
 Future<Breed> breedDetail(Ref ref, String id) async {
   final repository = ref.watch(breedsRepositoryProvider);
@@ -36,7 +32,8 @@ Future<Breed> breedDetail(Ref ref, String id) async {
   try {
     return await repository.getById(id);
   } on AppException catch (error) {
-    if (error is ServerException && error.statusCode == rateLimitStatusCode) {
+    if (error is ServerException &&
+        error.statusCode == ApiConstants.rateLimitStatus) {
       ref.read(rateLimitCooldownProvider.notifier).start();
     }
     if (seeded != null) return seeded;

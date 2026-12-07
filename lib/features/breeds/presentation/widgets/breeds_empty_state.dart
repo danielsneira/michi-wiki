@@ -18,9 +18,6 @@ class BreedsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // An empty payload with an empty query is not a search result; it can only
-    // come from a fake or from an unexpectedly empty response. Suggesting a
-    // different spelling would answer a search nobody made.
     if (query.isEmpty) return const _NoBreedsTitle();
     return Center(
       child: EmptyView(

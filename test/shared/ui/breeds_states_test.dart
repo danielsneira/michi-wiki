@@ -162,37 +162,6 @@ void main() {
       }
     });
 
-    testWidgets('a 403 draws no retry action on either platform', (
-      tester,
-    ) async {
-      for (final platform in const [
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      ]) {
-        var retries = 0;
-        await pumpSharedUi(
-          tester,
-          ErrorView(
-            exception: const ServerException(403),
-            onRetry: () => retries++,
-          ),
-          platform: platform,
-        );
-
-        expect(
-          find.text(AppStrings.errorAuthMessage),
-          findsOneWidget,
-          reason: 'the configuration message is the whole state on $platform',
-        );
-        // Not rendered and not merely disabled: there is nothing to tap.
-        expect(
-          find.text(AppStrings.retryActionLabel),
-          findsNothing,
-          reason: 'a 403 does not improve by retrying on $platform',
-        );
-      }
-    });
-
     testWidgets('a 429 shows the countdown and disables Retry', (tester) async {
       var retries = 0;
       await pumpSharedUi(

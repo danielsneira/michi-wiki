@@ -48,14 +48,12 @@ List<Breed> _breeds(int count) => [
   for (var index = 1; index <= count; index++) _breed(index),
 ];
 
-/// The endpoints `/breeds` paginates like the measured contract and records
-/// every read: which `page` left, which `q` left, and which read is still in
-/// flight.
+/// The endpoint `/breeds` paginates like the measured contract and records every
+/// read: which `page` left, which `q` left, and which read is still in flight.
 ///
 /// It can fail a read with a given [AppException] and hold every page after the
 /// first in a [Completer], which is what makes the edge cases of the scroll
-/// trigger observable: the page in flight, the late page that a search has to
-/// drop, and the failure that must not empty the list.
+/// trigger observable.
 final class _PagedRepository extends BreedsRepositoryStub {
   _PagedRepository({required this.breeds, List<Breed>? searchResults})
     : searchResults = searchResults ?? breeds;
@@ -199,7 +197,7 @@ void main() {
     final container = await _pumpLanding(tester, repository: repository);
     expect(repository.pages, [0]);
 
-    repository.error = const ServerException(rateLimitStatusCode);
+    repository.error = const ServerException(ApiConstants.rateLimitStatus);
     await _scrollTo(tester, find.text('Breed 25'));
     await tester.pump();
 

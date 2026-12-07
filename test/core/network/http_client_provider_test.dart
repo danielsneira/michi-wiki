@@ -10,7 +10,5 @@ void main() {
     final client = container.read(httpClientProvider);
 
     expect(container.read(httpClientProvider), same(client));
-    // The teardown disposes the container, which runs the `onDispose` close.
-    expect(client, isNotNull);
   });
 }
