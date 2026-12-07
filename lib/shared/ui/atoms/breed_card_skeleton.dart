@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
+import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 
 /// The card's shape with no data in it: header bar, photo block and foot bar on
 /// the card plane, all of them static (design system §6).
@@ -13,9 +14,14 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 /// the tallest a card gets — so the grid does not jump when the data lands.
 ///
 /// «Skeleton» here means a static structure, never an animation: design system §5
-/// forbids the pulsing shimmer.
+/// forbids the pulsing shimmer. The photo block carries the same static cat the
+/// empty-photo placeholder uses, so the reserved plane never reads as a photo
+/// that already loaded.
 class BreedCardSkeleton extends StatelessWidget {
   const BreedCardSkeleton({super.key});
+
+  /// Key of the photo block, so a test can address the cat it carries.
+  static const Key photoKey = Key('breed-card-skeleton-photo');
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +66,9 @@ class BreedCardSkeleton extends StatelessWidget {
             ),
           ),
           SizedBox(height: spacing.space8),
-          AspectRatio(
+          const AspectRatio(
             aspectRatio: AppSpacing.cardPhotoAspect,
-            child: ColoredBox(color: block),
+            child: PhotoIllustration(planeKey: photoKey),
           ),
           SizedBox(height: spacing.space16),
           Padding(

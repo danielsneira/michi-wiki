@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:michi_wiki/core/theme/app_colors.dart';
+import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
@@ -12,9 +12,10 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 /// factory and no platform channel.
 ///
 /// Three distinct states (design system §6): no url paints the placeholder, a
-/// download in progress paints a static skeleton with no spinner, and a failed
-/// download paints the splash logo — a breed without a photo is not the same as
-/// a photo that could not be fetched.
+/// download in progress paints the static illustration of the splash with no
+/// spinner, and a failed download paints that same illustration at full
+/// emphasis — a breed without a photo is not the same as a photo that could not
+/// be fetched.
 ///
 /// With [prefetchNext] it also warms [nextImageUrl], still off screen, so the
 /// scroll does not stop on a cold download.
@@ -60,8 +61,9 @@ class AppNetworkImage extends StatefulWidget {
   ///
   /// 41 of the 107 breeds carry no `image`, so no url can be built for them; the
   /// product's own artwork sits in the box instead of a flat plane, which read as
-  /// a broken photo.
-  static const String placeholderIllustration = 'assets/images/gato-splash.png';
+  /// a broken photo. The box of a photo still downloading carries it too, so it
+  /// is never an empty plane while the card is on screen.
+  static const String placeholderIllustration = photoIllustrationAsset;
 
   @override
   State<AppNetworkImage> createState() => _AppNetworkImageState();
@@ -75,7 +77,7 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   Widget build(BuildContext context) {
     final url = widget.imageUrl;
     if (url == null || url.isEmpty) {
-      return const _NetworkImagePlaceholder();
+      return const PhotoIllustration(planeKey: AppNetworkImage.placeholderKey);
     }
     // Reduced motion: the photo appears instead of fading in.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -101,8 +103,10 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
                 wasSynchronouslyLoaded: wasSynchronouslyLoaded,
                 reduceMotion: reduceMotion,
               ),
-          errorBuilder: (context, error, stackTrace) =>
-              const _FailedNetworkImage(),
+          errorBuilder: (context, error, stackTrace) => const PhotoIllustration(
+            lowEmphasis: false,
+            planeKey: AppNetworkImage.failedImageKey,
+          ),
         );
       },
     );
@@ -144,8 +148,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
 /// What the photo paints before, during and after its first frame.
 ///
 /// A cache hit is painted at once: there is nothing to wait for, so neither a
-/// skeleton nor a fade would be honest. Otherwise the reserved box shows the
-/// static skeleton until the frame arrives and the photo fades in over
+/// placeholder nor a fade would be honest. Otherwise the reserved box shows the
+/// static illustration until the frame arrives and the photo fades in over
 /// `motion_fast`; with reduced motion it simply appears.
 Widget _framedPhoto({
   required Widget child,
@@ -155,11 +159,11 @@ Widget _framedPhoto({
 }) {
   if (wasSynchronouslyLoaded) return child;
   final ready = frame != null;
-  if (reduceMotion) return ready ? child : const _NetworkImageSkeleton();
+  if (reduceMotion) return ready ? child : _loadingSkeleton;
   return Stack(
     fit: StackFit.expand,
     children: [
-      if (!ready) const _NetworkImageSkeleton(),
+      if (!ready) _loadingSkeleton,
       AnimatedOpacity(
         opacity: ready ? _visibleOpacity : _hiddenOpacity,
         duration: AppDurations.motionFast,
@@ -174,81 +178,11 @@ Widget _framedPhoto({
 const double _hiddenOpacity = 0;
 const double _visibleOpacity = 1;
 
-/// Static skeleton of a photo downloading: the design system placeholder tone,
-/// no spinner and no shimmer (design system §5).
-class _NetworkImageSkeleton extends StatelessWidget {
-  const _NetworkImageSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
-    return ColoredBox(
-      key: AppNetworkImage.loadingKey,
-      color: colors.surfaceContainerHigh,
-    );
-  }
-}
-
-/// Fallback of a photo whose download failed: the splash logo on the placeholder
-/// tone, inside the box the layout already reserved.
+/// Static state of a photo downloading: the design system plane carrying the
+/// splash cat, no spinner and no shimmer (design system §5).
 ///
-/// Deliberately not the design system placeholder: that one marks a breed with no
-/// photo, this one a photo that could not be fetched.
-class _FailedNetworkImage extends StatelessWidget {
-  const _FailedNetworkImage();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
-    return DecoratedBox(
-      key: AppNetworkImage.failedImageKey,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        image: const DecorationImage(
-          image: AssetImage(AppNetworkImage.placeholderIllustration),
-          // The logo stands in for the photo at full emphasis: the photo exists
-          // and failed, so the box carries the product artwork, not an empty
-          // plane.
-          fit: BoxFit.scaleDown,
-        ),
-      ),
-    );
-  }
-}
-
-/// Static placeholder of the design system: a tinted plane carrying the product
-/// illustration, no shimmer.
-///
-/// The illustration is the box decoration, not an [Image] widget: the plane stays
-/// one box filling whatever space the caller reserves.
-class _NetworkImagePlaceholder extends StatelessWidget {
-  const _NetworkImagePlaceholder();
-
-  /// Low emphasis: the illustration marks an empty photo, it never competes
-  /// with a real one next to it.
-  static const double _illustrationOpacity = 0.35;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
-    return DecoratedBox(
-      key: AppNetworkImage.placeholderKey,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        image: const DecorationImage(
-          image: AssetImage(AppNetworkImage.placeholderIllustration),
-          // Centred at its natural size, never upscaled: the artwork is small
-          // on purpose and the plane keeps the box the layout reserved.
-          fit: BoxFit.scaleDown,
-          opacity: _illustrationOpacity,
-        ),
-      ),
-    );
-  }
-}
+/// The same illustration the placeholder uses, so the reserved box is never an
+/// empty plane the reader could read as a loaded photo.
+const Widget _loadingSkeleton = PhotoIllustration(
+  planeKey: AppNetworkImage.loadingKey,
+);

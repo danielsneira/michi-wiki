@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
@@ -231,7 +232,7 @@ void main() {
       );
     });
 
-    testWidgets('the download shows a static skeleton, never a spinner', (
+    testWidgets('the download shows the cat of the splash, never a spinner', (
       tester,
     ) async {
       await pumpSharedUi(
@@ -246,11 +247,29 @@ void main() {
       );
 
       expect(find.byKey(AppNetworkImage.loadingKey), findsOneWidget);
+      expect(
+        find.byKey(AppNetworkImage.placeholderKey),
+        findsNothing,
+        reason: 'a download in flight is not a breed without a photo',
+      );
+      expect(
+        find.byKey(AppNetworkImage.failedImageKey),
+        findsNothing,
+        reason: 'a download in flight has not failed yet',
+      );
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      final plane = tester.widget<ColoredBox>(
+
+      final plane = tester.widget<DecoratedBox>(
         find.byKey(AppNetworkImage.loadingKey),
       );
-      expect(plane.color, AppColors.surfaceContainerHigh);
+      final decoration = plane.decoration as BoxDecoration;
+      expect(decoration.color, AppColors.surfaceContainerHigh);
+      expect(
+        (decoration.image!.image as AssetImage).assetName,
+        AppNetworkImage.placeholderIllustration,
+        reason: 'the waiting box carries the product illustration, not a plane',
+      );
+      expect(decoration.image!.opacity, photoIllustrationLowEmphasis);
       // The box keeps the reserved proportion while the photo is missing.
       final size = tester.getSize(find.byType(AppNetworkImage));
       expect(size.width, 320);
