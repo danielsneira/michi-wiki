@@ -69,5 +69,22 @@ void main() {
         throwsA(same(failure)),
       );
     });
+
+    test('search propagates the AppException without wrapping it', () async {
+      final api = FakeBreedsApi(error: failure);
+      await expectLater(
+        RemoteBreedsRepository(api).search(query: 'ab', page: 0, limit: 25),
+        throwsA(same(failure)),
+      );
+    });
+
+    test('getById propagates the AppException without wrapping it', () async {
+      const missing = ServerException(404);
+      final api = FakeBreedsApi(error: missing);
+      await expectLater(
+        RemoteBreedsRepository(api).getById('nope'),
+        throwsA(same(missing)),
+      );
+    });
   });
 }

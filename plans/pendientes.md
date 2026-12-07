@@ -119,8 +119,8 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-17 | hecho (87e870b) — verificado de forma independiente |
 | PR-18 | hecho (b75e1bc) — verificado de forma independiente |
 | PR-19 | hecho (4c5b84d) — verificado de forma independiente; falta verificación visual en dispositivo |
-| PR-20 | pendiente |
-| PR-21 | pendiente |
+| PR-20 | hecho (ee983c8) |
+| PR-21 | en curso — primera mitad hecha (tests, comentarios, SOLID); falta test_coverage, barrido de docs y README |
 | PR-22 | hecho (ver commit) — falta verificación visual en dispositivo |
 
 ## 8. Lo que el humano hace antes de empezar
