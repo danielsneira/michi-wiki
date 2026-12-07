@@ -118,7 +118,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-16 | hecho (7766f08) — verificado de forma independiente |
 | PR-17 | hecho (87e870b) — verificado de forma independiente |
 | PR-18 | hecho (b75e1bc) — verificado de forma independiente |
-| PR-19 | pendiente |
+| PR-19 | hecho (4c5b84d) — verificado de forma independiente; falta verificación visual en dispositivo |
 | PR-20 | pendiente |
 | PR-21 | pendiente |
 | PR-22 | hecho (ver commit) — falta verificación visual en dispositivo |
