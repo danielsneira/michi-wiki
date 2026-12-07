@@ -8,22 +8,20 @@ part of 'network_image_factory.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The image loading injection point. Only screens read it; widgets receive
-/// the factory by constructor.
+/// The image loading injection point. Only screens read it; widgets receive the
+/// factory by constructor.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the choice is a
-/// constant, not a resource, and a screen rebuilt by a search must not rebuild
-/// it.
+/// `keepAlive`: the choice is a constant, not a resource, and a screen rebuilt by
+/// a search must not rebuild it.
 
 @ProviderFor(networkImageFactory)
 final networkImageFactoryProvider = NetworkImageFactoryProvider._();
 
-/// The image loading injection point. Only screens read it; widgets receive
-/// the factory by constructor.
+/// The image loading injection point. Only screens read it; widgets receive the
+/// factory by constructor.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the choice is a
-/// constant, not a resource, and a screen rebuilt by a search must not rebuild
-/// it.
+/// `keepAlive`: the choice is a constant, not a resource, and a screen rebuilt by
+/// a search must not rebuild it.
 
 final class NetworkImageFactoryProvider
     extends
@@ -33,12 +31,11 @@ final class NetworkImageFactoryProvider
           NetworkImageFactory
         >
     with $Provider<NetworkImageFactory> {
-  /// The image loading injection point. Only screens read it; widgets receive
-  /// the factory by constructor.
+  /// The image loading injection point. Only screens read it; widgets receive the
+  /// factory by constructor.
   ///
-  /// `keepAlive` reproduces the manual `Provider` this replaced: the choice is a
-  /// constant, not a resource, and a screen rebuilt by a search must not rebuild
-  /// it.
+  /// `keepAlive`: the choice is a constant, not a resource, and a screen rebuilt by
+  /// a search must not rebuild it.
   NetworkImageFactoryProvider._()
     : super(
         from: null,

@@ -10,16 +10,16 @@ part of 'power_save_service.dart';
 // ignore_for_file: type=lint, type=warning
 /// The wrapper itself, injected so tests replace it with a hand-written fake.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the wrapper holds
-/// no state and must not be rebuilt by a listener that comes and goes.
+/// `keepAlive`: the wrapper holds no state, so a listener that comes and goes
+/// must not rebuild it.
 
 @ProviderFor(powerSaveService)
 final powerSaveServiceProvider = PowerSaveServiceProvider._();
 
 /// The wrapper itself, injected so tests replace it with a hand-written fake.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the wrapper holds
-/// no state and must not be rebuilt by a listener that comes and goes.
+/// `keepAlive`: the wrapper holds no state, so a listener that comes and goes
+/// must not rebuild it.
 
 final class PowerSaveServiceProvider
     extends
@@ -31,8 +31,8 @@ final class PowerSaveServiceProvider
     with $Provider<PowerSaveService> {
   /// The wrapper itself, injected so tests replace it with a hand-written fake.
   ///
-  /// `keepAlive` reproduces the manual `Provider` this replaced: the wrapper holds
-  /// no state and must not be rebuilt by a listener that comes and goes.
+  /// `keepAlive`: the wrapper holds no state, so a listener that comes and goes
+  /// must not rebuild it.
   PowerSaveServiceProvider._()
     : super(
         from: null,

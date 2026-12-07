@@ -120,10 +120,8 @@ String _$breedsSearchDebouncedHash() =>
 /// The query the catalog state is built for: the input of the single state
 /// machine that serves the list and the search alike.
 ///
-/// Only a **stabilized** text is applied; until the window closes the state
-/// keeps the page it already shows, so the app opens with `''` and typing does
-/// not flicker the list. Applying the same value twice is a no-op — `''` when
-/// the window closes on an untouched field is not a second request.
+/// Only a **stabilized** text is applied, so the app opens with `''` and typing
+/// does not flicker the list. Applying the same value twice is a no-op.
 
 @ProviderFor(BreedsAppliedQuery)
 final breedsAppliedQueryProvider = BreedsAppliedQueryProvider._();
@@ -131,19 +129,15 @@ final breedsAppliedQueryProvider = BreedsAppliedQueryProvider._();
 /// The query the catalog state is built for: the input of the single state
 /// machine that serves the list and the search alike.
 ///
-/// Only a **stabilized** text is applied; until the window closes the state
-/// keeps the page it already shows, so the app opens with `''` and typing does
-/// not flicker the list. Applying the same value twice is a no-op — `''` when
-/// the window closes on an untouched field is not a second request.
+/// Only a **stabilized** text is applied, so the app opens with `''` and typing
+/// does not flicker the list. Applying the same value twice is a no-op.
 final class BreedsAppliedQueryProvider
     extends $NotifierProvider<BreedsAppliedQuery, String> {
   /// The query the catalog state is built for: the input of the single state
   /// machine that serves the list and the search alike.
   ///
-  /// Only a **stabilized** text is applied; until the window closes the state
-  /// keeps the page it already shows, so the app opens with `''` and typing does
-  /// not flicker the list. Applying the same value twice is a no-op — `''` when
-  /// the window closes on an untouched field is not a second request.
+  /// Only a **stabilized** text is applied, so the app opens with `''` and typing
+  /// does not flicker the list. Applying the same value twice is a no-op.
   BreedsAppliedQueryProvider._()
     : super(
         from: null,
@@ -177,10 +171,8 @@ String _$breedsAppliedQueryHash() =>
 /// The query the catalog state is built for: the input of the single state
 /// machine that serves the list and the search alike.
 ///
-/// Only a **stabilized** text is applied; until the window closes the state
-/// keeps the page it already shows, so the app opens with `''` and typing does
-/// not flicker the list. Applying the same value twice is a no-op — `''` when
-/// the window closes on an untouched field is not a second request.
+/// Only a **stabilized** text is applied, so the app opens with `''` and typing
+/// does not flicker the list. Applying the same value twice is a no-op.
 
 abstract class _$BreedsAppliedQuery extends $Notifier<String> {
   String build();

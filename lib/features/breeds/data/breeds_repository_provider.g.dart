@@ -8,20 +8,20 @@ part of 'breeds_repository_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// `keepAlive` reproduces the manual `Provider` this replaced: the API object is
-/// a pass-through over the shared client and holds no per-screen state.
+/// `keepAlive`: the API object is a pass-through over the shared client and holds
+/// no per-screen state.
 
 @ProviderFor(breedsApi)
 final breedsApiProvider = BreedsApiProvider._();
 
-/// `keepAlive` reproduces the manual `Provider` this replaced: the API object is
-/// a pass-through over the shared client and holds no per-screen state.
+/// `keepAlive`: the API object is a pass-through over the shared client and holds
+/// no per-screen state.
 
 final class BreedsApiProvider
     extends $FunctionalProvider<BreedsApi, BreedsApi, BreedsApi>
     with $Provider<BreedsApi> {
-  /// `keepAlive` reproduces the manual `Provider` this replaced: the API object is
-  /// a pass-through over the shared client and holds no per-screen state.
+  /// `keepAlive`: the API object is a pass-through over the shared client and holds
+  /// no per-screen state.
   BreedsApiProvider._()
     : super(
         from: null,
