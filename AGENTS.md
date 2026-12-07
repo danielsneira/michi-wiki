@@ -193,14 +193,15 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 
 ## The API contract (measured — do not re-derive it)
 
-Measured against all 107 breeds. Do not re-derive this by probing the API, and do not "improve" it from memory of other endpoints. **The one exception is PR-15**, which re-measures pagination, search and detail-by-id against the live API and rewrites `plans/api_reference.md` from the output; after that, the document wins over this summary. Rows marked as pending or documented are not measured yet — do not build on them without the measurement.
+Measured against all 107 breeds. Do not re-derive this by probing the API, and do not "improve" it from memory of other endpoints. Pagination, search and detail-by-id were measured in PR-15 (2026-12-07); `plans/api_reference.md` has the commands and outputs and wins over this summary.
 
 | Fact | Reality |
 | --- | --- |
 | Endpoints | `GET /v1/breeds` (paginated), `GET /v1/breeds/search?q=`, `GET /v1/breeds/{id}` (returns an **object**, not an array) |
 | Auth | `x-api-key` header |
-| Pagination | in scope since PR-17: `limit=25&page=N` plus the `pagination-count`/`pagination-page`/`pagination-limit` headers. **The base of `page` is re-measured in PR-15** (`plans/api_reference.md` §6 bis) — do not hardcode `+1`/`-1` from memory |
-| Search | `q` is a partial name match; documented limits are `q` 1..30 chars, `limit` 1..100 (default 10), plus `page`, `order`, `breed_groups`. Confirm each in PR-15 before relying on it |
+| Pagination | `limit=25&page=N`, **`page` is zero-based**; `limit` 1..1000 (400 outside). Past the end: `200` with `[]`. Headers `pagination-count` (107), `pagination-page`, `pagination-limit` |
+| Search | `q` 1..30 chars (400 outside), case-insensitive substring match; `limit` 1..100 (default 10), `page` zero-based and paginates. Without `q` it returns 10 breeds, so never call it without `q`. No `pagination-*` headers observed: the end is `items.length < limit`. `order` has no effect on the free plan; `breed_groups` filters. Results are complete records (same 18 keys, `image` when present) |
+| Detail | `GET /v1/breeds/{id}` returns a single object with the same 18 keys; unknown id → `404 Breed not found` |
 | Missing / invalid key | **403**, not 401 |
 | Rate limit | 10 requests per minute on the free plan; excess returns **429**. Mitigations: 1-hour cache, 500–1000 ms search debounce, one request per page, no polling |
 | `image` | absent in 41 of 107 breeds |
@@ -215,7 +216,7 @@ Consequences you must respect:
 - **A missing field is hidden, not rendered.** No `—`, no empty label, no reserved row: the field does not exist on screen. A missing photo is different from a failed photo: no `image` → design-system placeholder, download error → the splash logo.
 - `life_span` is displayed as returned. Do not convert it to a number or a range object.
 - Decode tolerantly: `as num?` for numeric fields, then narrow.
-- A page is not "everything": `hasMore` comes from the server's total, never from a guess of 107.
+- A page is not "everything": `hasMore` comes from `pagination-count` on `/breeds` and from `items.length < limit` on search, never from a guess of 107.
 
 ## Testing policy
 

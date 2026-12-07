@@ -1,10 +1,10 @@
 # API Reference — TheCatAPI (verificado)
 
-> Este documento no resume la documentación de TheCatAPI: registra lo que **medimos** contra el endpoint real. Las mediciones se hicieron en **dos rondas** y **11 requests** en total: la primera, del **2026-12-05** (la fecha sale de los headers `date` de las respuestas), con la key pública del enunciado; la segunda, con una **key independiente, de otra cuenta**, y **las dos keys dieron resultados idénticos**. Las dos cuentas son de **plan free**, y eso es exactamente lo que mide §7a: el gate es el **plan de la cuenta**, no la existencia de una credencial. §9 deja escrito qué cambia si la cuenta sube de plan. Lo único que se re-midió en la segunda ronda es lo que §3 y §7a citan como confirmado en las dos: status, total de razas, `intelligence`/`adaptability` y el conjunto de claves; los demás números (41/107 sin foto, 7/107 con `origin` nulo, el formato de `life_span` y el `403` sin key) se midieron sólo en la primera y quedan como se midieron ahí. Cada número de acá es **observado en el payload**, no leído de la doc: cuando la doc y la medición difieren, gana la medición y la diferencia se anota. El payload completo de 107 razas quedó guardado en `/tmp/michi-api/breeds.json` y es el fixture canónico de los tests.
+> Este documento no resume la documentación de TheCatAPI: registra lo que **medimos** contra el endpoint real. Las mediciones se hicieron en **tres rondas**: la primera, del **2026-12-05** (la fecha sale de los headers `date` de las respuestas), con la key pública del enunciado; la segunda, con una **key independiente, de otra cuenta**, y **las dos keys dieron resultados idénticos**; la tercera, del **2026-12-07**, que es la que fija §6 ter, §6 quater y §6 quinquies —paginación, búsqueda y detalle por `id`— y repite el payload completo. Las dos cuentas son de **plan free**, y eso es exactamente lo que mide §7a: el gate es el **plan de la cuenta**, no la existencia de una credencial. §9 deja escrito qué cambia si la cuenta sube de plan. La segunda ronda sólo re-midió lo que §3 y §7a citan como confirmado en las dos: status, total de razas, `intelligence`/`adaptability` y el conjunto de claves. La tercera volvió a dar **107** razas, el **mismo conjunto de 18 claves** de nivel superior y **66/107 con `image`**. Los números que se midieron una sola vez (7/107 con `origin` nulo, el formato de `life_span` y el `403` sin key) quedan como se midieron ahí. Cada número de acá es **observado en el payload**, no leído de la doc: cuando la doc y la medición difieren, gana la medición y la diferencia se anota. El payload completo de 107 razas quedó guardado en `/tmp/michi-api/breeds.json` y es el fixture canónico de los tests.
 >
 > La key nunca se escribe en este archivo ni en ningún otro: donde hace falta se usa el placeholder `<la key>`. En el repo vive sólo en el `.env` local, bajo la variable `THECATAPIKEY`, fuera del control de versiones, y entra en la compilación con `--dart-define-from-file=.env`.
 >
-> **Estado de este documento a partir de PR-15.** Las secciones de **paginación**, **búsqueda** y **detalle por `id`** están marcadas como **pendientes de re-medición** (`plans/plan/04-pr-15-21.md` § PR-15). La razón es una contradicción real: §6 afirma que `page=1` devuelve `[]` y que «no hay paginación en el cliente», mientras la documentación de TheCatAPI dice que `page` es **cero-based** y que `limit` va de 1 a 1000 en `/breeds` (ver §6 bis). Mientras PR-15 no mida, **la documentación del proveedor no reemplaza a este documento ni este documento reemplaza a la medición**: lo que sigue marcado como medido se conserva, y lo que depende de la base de `page`, del rango de `limit`, de la búsqueda o del detalle por `id` se reescribe en PR-15.
+> **Estado de este documento después de PR-15.** **Paginación** (§6 ter), **búsqueda** (§6 quater) y **detalle por `id`** (§6 quinquies) están **medidos el 2026-12-07**, con el comando y la salida recortada al lado de cada afirmación; las filas de §6 se reescribieron con esa medición. Lo que sólo está en la documentación del proveedor se marca **«documentado, no medido»** (§6 bis). La contradicción que tenía este documento —`page=1` → `[]`, y la conclusión de que el cliente no paginaba— está resuelta: **`page` es cero-based**, la segunda página existe, y la fila vieja **no se reprodujo** (§6 ter, última subsección).
 
 ---
 
@@ -37,15 +37,16 @@ Ese `403` es la razón por la que el mapeo de §5 no puede tratar la falta de ke
 
 | Endpoint | Forma de la respuesta | Status observados | ¿Lo usamos? |
 |---|---|---|---|
-| `GET /v1/breeds` | **array** JSON de **107** objetos | `200`; `403` sin key | **Sí**, paginado desde PR-17 (página y límite por medir en PR-15) |
-| `GET /v1/breeds/search` | array JSON (forma y tamaño por medir en PR-15) | `200` medido en la documentación del proveedor, **no en este documento** | **Sí desde PR-17**: es la búsqueda de la app (FR-11) |
-| `GET /v1/breeds/{id}` | **objeto suelto**, no array (`abys` → 974 bytes) | `200`; `404` `"Breed not found"` | **Sí desde PR-17**: el detalle arranca con la lista y se refresca con esta llamada (FR-12) |
+| `GET /v1/breeds` | **array** JSON de **107** objetos en total; con `limit`/`page` devuelve el bloque pedido (`limit=5&page=0` → 5 objetos) | `200`; `400` con `limit` fuera de `1..1000`; `403` sin key | **Sí**, paginado desde PR-17: `limit=25&page=N`, con `N` desde `0` (§6 ter) |
+| `GET /v1/breeds/search` | array JSON con los **mismos objetos completos** que `/breeds` (18 claves, `image` cuando la raza la tiene); default **10** ítems; **sin headers `pagination-*` observados** | `200`; `400` con `q` vacío o de más de 30 caracteres, y con `limit` > 100 | **Sí desde PR-17**: es la búsqueda de la app (FR-11), §6 quater |
+| `GET /v1/breeds/{id}` | **objeto suelto**, no array (`abys` → un objeto con las mismas 18 claves, `image` incluida) | `200`; `404` `"Breed not found"` | **Sí desde PR-17**: el detalle arranca con la lista y se refresca con esta llamada (FR-12), §6 quinquies |
 | cualquier otro path | objeto de error | `404` `"Cannot GET /v1/…"` | No |
 
 Consecuencias que fija el contrato:
 
 - `GET /v1/breeds/{id}` devuelve un **objeto**, no un array de un elemento. Cualquier código que espere lista sobre ese endpoint está mal. ~~No lo consumimos: el detalle resuelve la raza desde la lista ya cargada, así que no hay `fetchBreedById`.~~ **Superado por PR-17/PR-20:** el detalle pide el objeto por `id` y pinta primero lo que trajo la lista (FR-12). El parseo del objeto suelto es responsabilidad de `BreedsApi.fetchById`.
-- La búsqueda es un endpoint aparte, no un parámetro de `/breeds`: `GET /v1/breeds/search?q=`. Los parámetros y límites documentados están en §6 bis y **se miden en PR-15**.
+- La búsqueda es un endpoint aparte, no un parámetro de `/breeds`: `GET /v1/breeds/search?q=`. Los parámetros y límites están medidos en §6 quater; los que sólo figuran en la documentación del proveedor están en §6 bis.
+- **Los cuerpos de error comparten forma** en `400`, `403` y `404`: objeto con `error`, `message` (**string o array de strings**), `path`, `statusCode` y `timestamp`. Un `message` como lista es lo normal en los `400` de validación de query params.
 - Un `404` con body `{"message":"Breed not found"}` y un `404` con `{"message":"Cannot GET /v1/…"}` son distinguibles sólo por el `message`; para la app son el mismo caso (`ServerException(404)`). Con el detalle por `id` el primero sí puede ocurrir, y la UI lo trata como «raza no encontrada».
 
 ---
@@ -152,55 +153,181 @@ Decisiones de esta tabla:
 
 ## 6. Límites, caché y paginación
 
-> **Esta sección está pendiente de re-medición en PR-15.** Las filas de abajo se midieron en la primera ronda, pero dos de ellas —la base de `page` y la conclusión «no hay paginación»— **contradicen la documentación del proveedor** (§6 bis). Lo que sigue se conserva como registro de lo medido; lo que se reescriba sale de PR-15, con el comando y la salida observada al lado. **La app ya no asume que una sola llamada trae todo**: PR-17 a PR-19 paginan de a 25.
+Todo lo de esta sección está **medido el 2026-12-07** contra la API viva, salvo la fila del rate limit, que es documentado. Los comandos completos están en §8; acá cada valor va con la salida recortada que lo prueba.
 
-| Ítem | Valor medido / documentado | Qué implica en el código |
+| Ítem | Valor medido | Qué implica en el código |
 |---|---|---|
-| Rate limit del plan free | **10 requests/minuto** (documentado) | Caché de 1 h (PR-17), debounce de 500–1000 ms en la búsqueda (PR-18), un request por página al scrollear (PR-19) |
-| `pagination-count` | `107` | Universo total de razas; es lo que decide `hasMore` (§ pendiente de re-medición) |
-| `pagination-limit` | `1000` (default del servidor) | **Pendiente de re-medición**: con `limit` explícito de 25, el servidor debería reportar `25` |
-| `pagination-page` | `1` en la respuesta a `page=1` | **Pendiente de re-medición**: si `page` es cero-based, este header confirma con qué base se reporta |
-| `cache-control` | `public, max-age=600, s-maxage=3600` | 10 minutos de caché de borde; la caché en memoria de la app es de 1 h y no depende de este header |
-| `access-control-expose-headers` | `Pagination-Count, Pagination-Page, Pagination-Limit` | **Sí los usamos desde PR-17**: se parsean para construir `BreedsPage` |
-| `limit` como query param | No se enviaba | **Desde PR-17 se envía**: `limit=25&page=N` (`breedsPageSize`) |
+| Rate limit del plan free | **10 requests/minuto** (documentado, **no medido**: en las tres tandas —unas 25 requests con 65 s de espera entre ellas— no apareció ningún `429`) | Caché de 1 h (PR-17), debounce de 500–1000 ms en la búsqueda (PR-18), un request por página al scrollear (PR-19) |
+| Base de `page` | **cero-based**: `limit=5&page=0` → `[abys, aege, abob, acur, amer]`; `limit=5&page=1` → `[asho, awir, aphr, amau, asia]` (§6 ter) | El primer request sale con `page: 0`. Recorrer el catálogo son 5 páginas de 25 (25·4 + 7) |
+| `pagination-count` | `107` en toda respuesta de `/breeds`, incluso con `page=107` | Es el `totalCount` de `BreedsPage` y la fuente de `hasMore` en la lista: `items.length < totalCount` |
+| `pagination-page` | Repite el `page` **enviado**, sin normalizar: `0` con `page=0`, `1` con `page=1`, `107` con `page=107`, y `0` cuando no se envía | Confirma la base cero. No se usa para calcular `hasMore` |
+| `pagination-limit` | Repite el `limit` **efectivo**: `5`, `1`, y `1000` cuando no se envía (default del servidor) | Se parsea; el valor que usa la app es el que pide, no el que reporta |
+| `cache-control` | `public, max-age=600, s-maxage=3600` en `/breeds` | 10 minutos de caché de borde. **La caché de 1 h en memoria es una decisión de la app, no una consecuencia de este header** |
+| `access-control-expose-headers` | `Pagination-Count, Pagination-Page, Pagination-Limit` (medido 2026-12-05) | Se parsean en **un solo lugar** (`BreedsApi`) para construir `BreedsPage` |
+| `limit` como query param | `1..1000` en `/breeds`, `1..100` en `/breeds/search` (§6 ter, §6 quater) | `breedsPageSize = 25`; la búsqueda sale con el default de 10 o con un `limit` explícito |
 | `attach_image` | **No está documentado** como parámetro de breeds | No se envía. Las fotos se resuelven por `image.url` |
 
-~~**No hay paginación en el cliente.** No hay `page`, ni scroll infinito, ni acumulación de páginas: la app pide `/breeds` una vez y filtra en memoria. Pedir páginas de 1000 elementos y recibir 107 en la primera, para después pedir una segunda vacía, gastaría una de las 10 requests por minuto sin traer un solo dato.~~
+Consecuencias que fija el contrato:
 
-> **Superado (PR-15 a PR-19).** La app **sí** pagina: `limit=25` con `page` incremental, scroll infinito y acumulación de páginas en `BreedsState`. El razonamiento viejo se apoyaba en que `page=1` devolvía `[]`; si PR-15 confirma que `page` es cero-based, la segunda página existe y el modo «traer todo de una» era el que gastaba requests de más al re-pedir el catálogo completo en cada búsqueda.
+- **Una `page` más allá del final no es un error:** `limit=1&page=107` → `200` con `[]` y los headers de siempre (`pagination-count: 107`, `pagination-page: 107`). El final se detecta por el conteo o por el cuerpo vacío, nunca por un status.
+- **El final de la lista se detecta con `pagination-count`**, no con una constante de 107: el header viene en cada respuesta de `/breeds`.
+- **`limit` fuera de rango sí es un error, no un clamp:** `400` con el mensaje de validación (§6 ter).
+- **La app pagina**: `limit=25` con `page` incremental desde `0`, scroll infinito y acumulación de páginas en `BreedsState`. Pedir el catálogo entero con `limit=1000` gasta una request por la totalidad y deja sin margen la búsqueda y el detalle dentro de las 10 por minuto.
+- **El servidor ya cachea 10 minutos.** La caché en memoria de 1 h existe para que volver de una búsqueda a la lista no gaste un request; por eso es un decorador con TTL propio (PR-17) y no una apuesta al `cache-control`.
 
-## 6 bis · Lo que dice la documentación de TheCatAPI (documentado, **no** medido acá)
+## 6 bis · Lo que dice la documentación de TheCatAPI, contra lo medido
 
-Estos valores salen de `https://docs.thecatapi.com` y **no** de una medición propia en este documento: son la lista de verificación que PR-15 tiene que confirmar o corregir. Se escriben acá porque son la razón por la que §6 quedó marcada como pendiente.
+Los valores de la columna «documentado» salen de `https://docs.thecatapi.com` y **no** de una medición propia; los de la columna «medido» salen de §6 ter, §6 quater y §6 quinquies. Esta tabla existe para que se vea de un vistazo qué confirmó la medición del 2026-12-07 y qué no.
 
-| Parámetro | Endpoint | Rango documentado | Base | Default |
+| Parámetro | Endpoint | Documentado | Medido 2026-12-07 | Veredicto |
 |---|---|---|---|---|
-| `page` | `/breeds` y `/breeds/search` | `>= 0` | **cero-based** | `0` |
-| `limit` | `/breeds` | `1..1000` | — | `1000` |
-| `limit` | `/breeds/search` | `1..100` | — | `10` |
-| `q` | `/breeds/search` | `1..30` caracteres; coincidencia **parcial** sobre el nombre | — | requerido |
-| `order` | `/breeds/search` | `ASC`/`DESC`/`RANDOM` (por confirmar cuáles acepta la cuenta free) | — | — |
-| `breed_groups` / `exclude_breed_groups` | `/breeds/search` | filtros por grupo de raza (por confirmar en plan free) | — | — |
-| headers | `/breeds` y `/breeds/search` | `pagination-count`, `pagination-page`, `pagination-limit` | — | — |
+| `page` | `/breeds`, `/breeds/search` | `>= 0`, cero-based, default `0` | Bloques consecutivos, y `pagination-page` repitiendo el valor enviado | **Confirmado**: cero-based |
+| `limit` | `/breeds` | `1..1000`, default `1000` | `limit=1` aceptado; `0` y `1001` → `400` con «must not be greater than 1000»; default reportado `1000` | **Confirmado** |
+| `limit` | `/breeds/search` | `1..100`, default `10` | Default `10`; `limit=101` → `400` | **Confirmado** |
+| `q` | `/breeds/search` | `1..30` caracteres; coincidencia **parcial** sobre el nombre | `?q=` → `400`; 31 caracteres → `400`; `q=eng` encuentra `beng`, `sere` y `suph`; `BENG` devuelve lo mismo que `beng` | **Confirmado**, y además **ignora mayúsculas** |
+| `order` | `/breeds/search` | `ASC`/`DESC`/`RANDOM` | `order=desc` y `order=random` devolvieron **los mismos `id`** que el default | **Sin efecto observable en plan free** |
+| `breed_groups` / `exclude_breed_groups` | `/breeds/search` | filtros por grupo de raza | `q=a&breed_groups=Rex` → `3` ítems: `[germ, lape, skoo]` | `breed_groups` **existe y filtra**; `exclude_breed_groups` **documentado, no medido** |
+| headers | `/breeds` y `/breeds/search` | `pagination-count`, `pagination-page`, `pagination-limit` | Presentes en `/breeds`; **no observados** en `/breeds/search` (tampoco se capturó `cache-control` ahí) | **Parcial**: confirmado en `/breeds`, no observado en la búsqueda |
 
-**Si PR-15 confirma esto, cambian tres cosas en el código de la cola:** `page` arranca en `0` (no en `1`), el catálogo completo son 5 páginas de 25 si se recorre entero, y la búsqueda pagina con la misma semántica que `/breeds`. Nada de eso se escribe antes de la medición.
+Dos cosas que la documentación **no** dice y la medición sí:
 
-## 6 ter · Paginación
+- **`q` ausente devuelve `200` con 10 razas**, no un error; sólo `?q=` vacío da `400`. Es la razón de una regla de cliente: **la app nunca llama a `/breeds/search` sin `q`**; una caja de búsqueda vacía vuelve a la lista paginada de `/breeds`.
+- **`q=zzzz` es `200` con `[]`**: el estado vacío de la búsqueda es un 200 sin ítems, no un error, y la UI lo pinta como «no se encontraron razas».
 
-**Pendiente de re-medición en PR-15.** Lo que hay que fijar, con comando y salida:
+**Qué cambia para el código con esto confirmado:** `page` arranca en `0` (no en `1`), el catálogo completo son 5 páginas de 25, la búsqueda pagina con la misma semántica que `/breeds`, y `order` no se adopta.
 
-1. si `page=0` y `page=1` devuelven bloques distintos o si `page=1` es `[]`;
-2. qué devuelve una `page` más allá del final;
-3. el comportamiento de `limit` fuera de rango (`0`, `1001`);
-4. qué reporta `pagination-limit` y `pagination-page` cuando se envían explícitos.
+## 6 ter · Paginación de `/v1/breeds` (medido)
 
-Mientras tanto **no se inventa ningún número**: la app de PR-17 lee `hasMore` del `totalCount` que devuelve el header, no de una constante.
+### `page` es cero-based y los bloques son consecutivos
 
-## 6 quater · Búsqueda
+```bash
+curl -sS -D /tmp/h0 -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=5&page=0' -o /tmp/p0.json
+curl -sS -D /tmp/h1 -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=5&page=1' -o /tmp/p1.json
+python3 -c 'import json;print([r["id"] for r in json.load(open("/tmp/p0.json"))])'
+python3 -c 'import json;print([r["id"] for r in json.load(open("/tmp/p1.json"))])'
+grep -i 'pagination-' /tmp/h0 /tmp/h1
+```
 
-**Pendiente de re-medición en PR-15.** Lo que hay que fijar: cantidad por defecto de `q=ab`, si la coincidencia ignora mayúsculas, si es por substring o por prefijo, el error de `q` vacío o de más de 30 caracteres, la forma de la respuesta sin coincidencias y —lo más importante para la UI— **si cada resultado trae `image`**: la tarjeta y el detalle dependen de eso. Si la búsqueda no pagina, la app trae hasta `limit` resultados y lo documenta; si pagina, usa la misma máquina de estados que la lista.
+- `page=0` → `['abys','aege','abob','acur','amer']`, con `pagination-page: 0`, `pagination-limit: 5`, `pagination-count: 107`.
+- `page=1` → `['asho','awir','aphr','amau','asia']`, con `pagination-page: 1`, `pagination-limit: 5`.
+- Son bloques distintos y consecutivos: **la segunda página existe**.
 
-### `429`: un request por acción del usuario
+### El final de la lista es `200` con `[]`, no un error
+
+```bash
+curl -sS -D /tmp/h107 -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1&page=107' -o /tmp/p107.json
+cat /tmp/p107.json; grep -i 'pagination-' /tmp/h107
+```
+
+→ `200` con body `[]`; `pagination-count: 107`, `pagination-page: 107`, `pagination-limit: 1`. Los headers de conteo siguen llegando, así que el cliente puede distinguir «se acabó» de «el servidor no contestó» sin mirar el status.
+
+Dentro del rango, una página de un solo ítem devuelve ese ítem: `limit=1&page=20` → `[bure]` y `limit=1&page=22` → `[burm]`. El registro de `page=22` **no trae `image`** y sí el resto de las claves: la ausencia de foto no depende de la paginación (§7b).
+
+### `limit` fuera de rango: `400` con mensaje, no clamp
+
+```bash
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=0'
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1001'
+```
+
+→ `400` `{"statusCode":400,"message":["limit must not be less than 1"],"error":"Bad Request"}` y `400` `{"statusCode":400,"message":["limit must not be greater than 1000"],"error":"Bad Request"}`. El `message` llega como **array** de strings. El cliente no manda valores fuera de rango: una constante mal escrita se ve como excepción, no como lista vacía silenciosa.
+
+### Defaults del servidor
+
+```bash
+curl -sS -D /tmp/hdef -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds' -o /tmp/def.json
+curl -sS -D /tmp/h1n -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1' -o /tmp/p1n.json
+```
+
+- Sin parámetros → `107` objetos, `pagination-page: 0`, `pagination-limit: 1000` (el default del servidor), `pagination-count: 107`.
+- `?limit=1` sin `page` → `[abys]`, `pagination-page: 0`, `pagination-limit: 1`: **`page` ausente equivale a `page=0`**.
+
+### La fila vieja de este documento: no reproducida, y borrada
+
+La versión anterior de §6 afirmaba que `page=1` devolvía `[]`. **Esa fila no se reprodujo** el 2026-12-07 en ninguna de sus formas: `?limit=5&page=1` devuelve el segundo bloque de cinco y `?limit=1&page=1` devuelve el segundo registro. No se puede reconstruir qué la produjo, y por eso se **borra** en vez de anotarla al lado (regla del PR-15); queda sólo este registro de que era falsa, para que nadie la re-derive de memoria. Lo que sí es cierto: `page` es cero-based y una página más allá del final es `200` con `[]`.
+
+## 6 quater · Búsqueda: `GET /v1/breeds/search` (medido)
+
+### Cada resultado es un registro completo
+
+El conjunto de claves es **el mismo de 18** que en `/breeds` (`alt_names` opcional) y la raza trae su `image` cuando la tiene: **3 de 4** en `q=ab` y **2 de 2** en `q=a&limit=2`.
+
+```bash
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=ab' -o /tmp/sab.json
+python3 -c 'import json;rs=json.load(open("/tmp/sab.json"));print([r["id"] for r in rs]);print(sum("image" in r for r in rs), len(rs));print(sorted({k for r in rs for k in r}))'
+```
+
+→ `['abys','amau','sinp','soma']`, `3 4` y las mismas 18 claves de nivel superior.
+
+**Consecuencia para la UI:** un resultado de búsqueda puede pintar la tarjeta y **sembrar el detalle** sin request extra. El detalle por `id` sigue existiendo para refrescar y por la decisión L1.4, no porque al resultado le falte un dato.
+
+### `q`: `1..30` caracteres, parcial y case-insensitive
+
+```bash
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=beng'
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=BENG'
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=eng'
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q='
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" "https://api.thecatapi.com/v1/breeds/search?q=$(printf 'a%.0s' {1..31})"
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=zzzz'
+```
+
+- `q=beng` → `['beng']`; `q=BENG` → `['beng']`: **ignora mayúsculas**.
+- `q=eng` → `['beng','sere','suph']`: es **substring**, no prefijo (`sere` es Serengeti, que contiene `eng` en el medio).
+- `?q=` → `400` `{"statusCode":400,"message":["q must be longer than or equal to 1 characters"],"error":"Bad Request"}`.
+- `q` de 31 caracteres → `400` con `["q must be shorter than or equal to 30 characters"]`.
+- `q=zzzz` → `200` con `[]`.
+
+### `q` ausente: `200` con 10 razas (la trampa)
+
+```bash
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search'
+```
+
+→ `200` con `['abys','aege','abob','acur','amer','asho','awir','aphr','amau','asia']`, es decir **10 ítems**, el default de `limit`.
+
+Es una respuesta exitosa a una petición que la app nunca debe hacer: sin `q` no hay búsqueda y esas 10 razas no son un resultado. **Regla de cliente: `/breeds/search` se llama sólo con `q` no vacío**, y eso incluye no llamarlo durante el debounce de una query que todavía está vacía.
+
+### Pagina, con la misma base cero que `/breeds`
+
+```bash
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=2&page=0'
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=2&page=1'
+```
+
+→ `['abys','aege']` y `['abob','acur']`: **la búsqueda pagina**, con `page` cero-based igual que `/breeds`.
+
+**Pero no se observaron headers `pagination-*` en la búsqueda** (tampoco `cache-control`). No se afirma que no existan: se afirma que la medición no los capturó, así que el cliente **no puede depender de ellos**. Consecuencia: el final de una búsqueda se detecta con **`items.length < limit`**, no con un conteo. Es la degradación que queda escrita para PR-17: en búsqueda `BreedsPage.totalCount` es desconocido y `hasMore` se resuelve por tamaño de página.
+
+### Default y rango de `limit`
+
+- Default **10** (medido en la respuesta sin `q`, que devolvió exactamente 10); `q=ab` sin `limit` devolvió sus 4 coincidencias, menos que el default.
+- `limit=101` → `400` `{"statusCode":400,"message":["limit must not be greater than 100"],"error":"Bad Request"}`. El rango es `1..100`, más angosto que el de `/breeds`.
+
+### `order` y `breed_groups`: uno no hace nada, el otro sí filtra
+
+- `order=desc` y `order=random` con `q=a&limit=5` devolvieron **los mismos `id`** que el default (`[abys, aege, abob, acur, amer]`): **`order` no tiene efecto observable con la cuenta free**. No se adopta como requisito ni se envía.
+- `q=a&breed_groups=Rex` → `200` con `['germ','lape','skoo']`: **`breed_groups` sí filtra**. Existe con la cuenta free y queda documentado; tampoco se adopta en esta cola.
+- `exclude_breed_groups`: **documentado, no medido**. No se usa.
+
+## 6 quinquies · Detalle por `id`: `GET /v1/breeds/{id}` (medido)
+
+```bash
+curl -sS -D /tmp/habys -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/abys' -o /tmp/abys.json
+python3 -c 'import json;d=json.load(open("/tmp/abys.json"));print(type(d).__name__, len(d), sorted(d))'
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/no-existe-123'
+```
+
+- `/breeds/abys` → `200` con un **objeto suelto** (`dict`, no `list`), las **mismas 18 claves** de nivel superior que la lista e `image` incluida: **no** es el full breed schema (§7a, §9).
+- `/breeds/no-existe-123` → `404` `{"statusCode":404,"message":"Breed not found","error":"Not Found"}`.
+
+Consecuencias:
+
+- **`fetchById` parsea un objeto, no un array.** Un cuerpo que sea lista es `ParseException`, y el código que espere `List` sobre este endpoint está mal.
+- **Un `404` de raza y un `404` de path se distinguen sólo por `message`.** Para la app son el mismo `ServerException(404)` (§5); la UI lo trata como «raza no encontrada» y no reintenta.
+- **El detalle no trae más que la lista.** Como el objeto es el mismo, sembrar la pantalla con lo que ya está en memoria y refrescar con esta llamada es una decisión de UX y frescura (L1.4), no una necesidad de datos.
+
+## 6 sexies · `429`: un request por acción del usuario
 
 El límite son **10 requests por minuto**. La respuesta de la app no es reintentar, es no gastar:
 
@@ -243,58 +370,116 @@ La evidencia es de dos cuentas, no de dos pruebas de la misma cuenta: **dos keys
 
 ## 8. Reproducir la verificación
 
-Los comandos están escritos para devolver exactamente lo que este documento afirma. La key se carga desde el `.env` local en una variable de shell: **nunca se escribe el literal ni se imprime**.
+Los comandos están escritos para devolver exactamente lo que este documento afirma. En todos ellos **`<la key>` es la credencial**: se reemplaza en el shell por `$THECATAPIKEY`, que se carga desde el `.env` local con `set -a; . ./.env; set +a` — **nunca se escribe el literal, nunca se imprime y nunca se copia a un archivo del repo**.
 
 ```bash
-# 0. Preparar el directorio de trabajo y cargar THECATAPIKEY desde el .env local
+# 0. Directorio de trabajo y key cargada sólo desde el shell
 mkdir -p /tmp/michi-api
-set -a; . ./.env; set +a                 # exporta THECATAPIKEY al shell; prohibido hacer echo de la variable
+set -a; . ./.env; set +a          # exporta THECATAPIKEY; prohibido hacer echo de la variable
+# De acá en adelante, <la key> = $THECATAPIKEY: expandida por el shell, nunca escrita.
 
 # 1. Payload completo: 107 razas, headers de paginación y caché
 curl -sS -D /tmp/michi-api/breeds-full.http \
-  -H "x-api-key: $THECATAPIKEY" \
+  -H "x-api-key: <la key>" \
   'https://api.thecatapi.com/v1/breeds' -o /tmp/michi-api/breeds.json
 python3 -c 'import json;print(len(json.load(open("/tmp/michi-api/breeds.json"))))'   # → 107
 grep -i 'pagination-\|cache-control' /tmp/michi-api/breeds-full.http
+# → pagination-count: 107 · pagination-page: 0 · pagination-limit: 1000 · cache-control: public, max-age=600, s-maxage=3600
 
-# 2. El default trae todo: no hace falta paginar
-curl -sS -D - -o /dev/null -H "x-api-key: $THECATAPIKEY" \
-  'https://api.thecatapi.com/v1/breeds?page=1&limit=1' | grep -i 'pagination-count'
-curl -sS -H "x-api-key: $THECATAPIKEY" \
-  'https://api.thecatapi.com/v1/breeds?page=1'          # → []
+# 2. Paginación: page es CERO-BASED y la segunda página existe (la fila vieja era falsa)
+curl -sS -D /tmp/michi-api/p0.http -H "x-api-key: <la key>" \
+  'https://api.thecatapi.com/v1/breeds?limit=5&page=0' -o /tmp/michi-api/p0.json
+curl -sS -D /tmp/michi-api/p1.http -H "x-api-key: <la key>" \
+  'https://api.thecatapi.com/v1/breeds?limit=5&page=1' -o /tmp/michi-api/p1.json
+python3 -c 'import json;print([r["id"] for r in json.load(open("/tmp/michi-api/p0.json"))])'
+# → ['abys','aege','abob','acur','amer']
+python3 -c 'import json;print([r["id"] for r in json.load(open("/tmp/michi-api/p1.json"))])'
+# → ['asho','awir','aphr','amau','asia']
+grep -i 'pagination-' /tmp/michi-api/p0.http /tmp/michi-api/p1.http
+# → pagination-page: 0 y pagination-page: 1
+
+# 2b. Más allá del final: 200 con [] y los headers de conteo intactos
+curl -sS -D /tmp/michi-api/p107.http -H "x-api-key: <la key>" \
+  'https://api.thecatapi.com/v1/breeds?limit=1&page=107' -o /tmp/michi-api/p107.json
+cat /tmp/michi-api/p107.json                     # → []
+grep -i 'pagination-' /tmp/michi-api/p107.http   # → pagination-page: 107 · pagination-count: 107
+
+# 2c. limit fuera de rango: 400 con mensaje, no clamp
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=0'
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1001'
+# → 400 limit must not be less than 1 · 400 limit must not be greater than 1000
+
+# 2d. Defaults: sin params el servidor reporta 1000; limit sin page equivale a page=0
+curl -sS -D /tmp/michi-api/def.http -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds' -o /tmp/michi-api/def.json
+curl -sS -D /tmp/michi-api/one.http -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1' -o /tmp/michi-api/one.json
+grep -i 'pagination-' /tmp/michi-api/def.http /tmp/michi-api/one.http
+# → pagination-page: 0 y pagination-limit: 1000 · pagination-page: 0 y pagination-limit: 1
 
 # 3. Header vs query param: mismo 200 y mismo body
-curl -sS -H "x-api-key: $THECATAPIKEY" 'https://api.thecatapi.com/v1/breeds?limit=1' -o /tmp/michi-api/h.json
-curl -sS "https://api.thecatapi.com/v1/breeds?limit=1&api_key=$THECATAPIKEY" -o /tmp/michi-api/q.json
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds?limit=1' -o /tmp/michi-api/h.json
+curl -sS 'https://api.thecatapi.com/v1/breeds?limit=1&api_key=<la key>' -o /tmp/michi-api/q.json
 cmp /tmp/michi-api/h.json /tmp/michi-api/q.json && echo 'byte-idénticos'
 
 # 4. Sin key: 403, no 401
 curl -sS -o - -w '\n%{http_code}\n' 'https://api.thecatapi.com/v1/breeds?limit=1'
 
-# 5. By-id devuelve un objeto suelto, no un array
-curl -sS -H "x-api-key: $THECATAPIKEY" 'https://api.thecatapi.com/v1/breeds/abys'
-curl -sS -o - -w '\n%{http_code}\n' -H "x-api-key: $THECATAPIKEY" 'https://api.thecatapi.com/v1/breeds/no-existe-123'
+# 5. Búsqueda: resultados completos, q 1..30 parcial e insensitive, default 10, pagina
+curl -sS -D /tmp/michi-api/s-ab.http -H "x-api-key: <la key>" \
+  'https://api.thecatapi.com/v1/breeds/search?q=ab' -o /tmp/michi-api/s-ab.json
+python3 -c 'import json;rs=json.load(open("/tmp/michi-api/s-ab.json"));print([r["id"] for r in rs]);print(sum("image" in r for r in rs), len(rs));print(sorted({k for r in rs for k in r}))'
+# → ['abys','amau','sinp','soma'] · 3 4 · las mismas 18 claves de nivel superior
+grep -i 'pagination-' /tmp/michi-api/s-ab.http   # → sin coincidencias: no observados en la búsqueda
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=beng'   # → ['beng']
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=BENG'   # → ['beng']
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=eng'    # → ['beng','sere','suph']
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search'         # → 10 razas: q ausente NO es error
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q='
+# → 400 q must be longer than or equal to 1 characters
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" \
+  "https://api.thecatapi.com/v1/breeds/search?q=$(printf 'a%.0s' {1..31})"
+# → 400 q must be shorter than or equal to 30 characters
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=zzzz'
+# → 200 []
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=2&page=0'  # → ['abys','aege']
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=2&page=1'  # → ['abob','acur']
+curl -sS -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=101'
+# → 400 limit must not be greater than 100
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&limit=5&order=random'
+# → ['abys','aege','abob','acur','amer']: order no cambia nada en plan free
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/search?q=a&breed_groups=Rex'
+# → ['germ','lape','skoo']: breed_groups filtra
 
-# 6. Las claves que este documento dice que no existen
+# 6. By-id devuelve un objeto suelto con las mismas 18 claves, no un array
+curl -sS -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/abys' -o /tmp/michi-api/abys.json
+python3 -c 'import json;d=json.load(open("/tmp/michi-api/abys.json"));print(type(d).__name__, sorted(d))'
+# → dict y las mismas 18 claves de nivel superior
+curl -sS -o - -w '\n%{http_code}\n' -H "x-api-key: <la key>" 'https://api.thecatapi.com/v1/breeds/no-existe-123'
+# → 404 {"statusCode":404,"message":"Breed not found","error":"Not Found", ...}
+
+# 7. Las claves que este documento dice que no existen
+python3 -c 'import json;rs=json.load(open("/tmp/michi-api/breeds.json"));print(len(rs));print(sum("intelligence" in r for r in rs), sum("adaptability" in r for r in rs))'
+# → 107 · 0 0
 grep -o '"intelligence"' /tmp/michi-api/breeds.json | wc -l     # → 0
 grep -o '"adaptability"' /tmp/michi-api/breeds.json | wc -l     # → 0
 grep -o '"image"' /tmp/michi-api/breeds.json | wc -l            # → 66 (41 sin foto)
 grep -o '"reference_image_id":null' /tmp/michi-api/breeds.json | wc -l   # → 41
 
-# 7. Costo real de una foto: no se carga a tamaño completo en una lista
+# 8. Costo real de una foto: no se carga a tamaño completo en una lista
 curl -sS -o /dev/null -w '%{http_code} %{content_type} %{size_download}\n' \
   'https://cdn2.thecatapi.com/images/KWdLHmOqc.jpg'   # → 200 image/jpeg 1870612
 
-# 8. Segunda ronda (opcional): repetir 1 y 6 con la key de OTRA cuenta en el .env
+# 9. Segunda ronda (opcional): repetir 1 y 7 con la key de OTRA cuenta en el .env
 python3 -c 'import json;rs=json.load(open("/tmp/michi-api/breeds.json"));print(len(rs));print(sorted({k for r in rs for k in r}))'
 # → 107 y las mismas 18 claves de nivel superior; 0 para intelligence y adaptability
 ```
 
-**Segunda ronda (opcional).** Si querés repetir la verificación con una key propia de otra cuenta, cambiá `THECATAPIKEY` en el `.env` local y volvé a correr los pasos 1 y 6: lo esperado es idéntico a lo que afirma este documento —`200`, **107** razas, **0** ocurrencias de `intelligence` y de `adaptability` (**0/107**) y el **mismo conjunto de 18 claves** de nivel superior—. Es lo que convierte el hueco de §7a en el contrato del endpoint para estas cuentas y no en una rareza de una key.
+**Presupuesto de la corrida.** Los pasos 1 a 6 son ~25 requests y el plan free permite **10 por minuto**: se corre en **tres tandas** con `sleep 65` entre ellas. En la medición del 2026-12-07 **no apareció ningún `429`** en las tres tandas. Si aparece, la respuesta correcta es esperar y repetir la tanda, nunca subir el ritmo: `429` llega como `ServerException(429)` con su cooldown (§5, §6).
+
+**Segunda ronda (opcional).** Si querés repetir la verificación con una key propia de otra cuenta, cambiá `THECATAPIKEY` en el `.env` local y volvé a correr los pasos 1 y 7: lo esperado es idéntico a lo que afirma este documento —`200`, **107** razas, **0** ocurrencias de `intelligence` y de `adaptability` (**0/107**) y el **mismo conjunto de 18 claves** de nivel superior—. Es lo que convierte el hueco de §7a en el contrato del endpoint para estas cuentas y no en una rareza de una key.
 
 **La foto no se decodifica a tamaño completo.** El CDN **no acepta parámetros de tamaño** en la URL (medido), así que el recorte se hace al decodificar: `AppNetworkImage` pide el `ImageProvider` con `memCacheWidth` = ancho lógico × `devicePixelRatio`, **con tope de 1080 px**, y lo pasa como `maxWidthDiscCacheWidth` del cache en disco. Sin eso, una grilla de tres columnas decodifica tres imágenes de 3114×2609 px y 1.87 MB cada una, que es memoria de bitmap, no de red. El `ImageProvider` sale de una factory inyectada (`networkImageFactoryProvider`), así que los widget tests la overridean con un `MemoryImage` de 1×1 y no abren un socket.
 
-`set -a; . ./.env; set +a` exporta todo lo que hay en el `.env` local, así que `$THECATAPIKEY` queda disponible para `curl` sin quedar escrito en el historial ni en este documento. Es el **mismo archivo** que la app recibe con `--dart-define-from-file=.env`: el shell lo expande para `curl` y Flutter lo lee como archivo de definiciones de compilación, sin que la clave aparezca nunca en texto plano. El `.env` está en `.gitignore`: si falta, el primer comando falla con un header vacío.
+`set -a; . ./.env; set +a` exporta todo lo que hay en el `.env` local, así que `$THECATAPIKEY` queda disponible para `curl` sin quedar escrito en el historial ni en este documento. Es el **mismo archivo** que la app recibe con `--dart-define-from-file=.env`: el shell lo expande para `curl` y Flutter lo lee como archivo de definiciones de compilación, sin que la clave aparezca nunca en texto plano. El `.env` está en `.gitignore`: si falta, `<la key>` no se expande y el request sale sin credencial válida — un `403` (§1), no un crash.
 
 El payload de `/tmp/michi-api/breeds.json` es el que se copia, sin editar, a **`test/fixtures/breeds.json`**: es el archivo que usan `breed_test` y `breeds_api_test` para probar que los 107 registros decodifican sin lanzar (`plans/test_coverage.md` §2a, §2b). Ese fixture **no** ejercita el camino con valor presente, porque el payload real de una cuenta free trae esos campos ausentes en 107/107: para eso está el segundo fixture, `test/fixtures/breeds_full_schema.json` (`plans/test_coverage.md` §2a y §2g).
 

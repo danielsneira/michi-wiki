@@ -11,7 +11,7 @@ La especificación es `AGENTS.md` más `plans/`; este archivo no la reemplaza, l
 
 **El código de producto existe y PR-01 a PR-14 están `hecho`** (§7): las tres pantallas (splash, landing y detalle), la búsqueda con debounce sobre la lista ya cargada, el tema con tokens, el canal nativo de ahorro de energía, el icono y el splash animado. La app ya no es el contador del template.
 
-**La cola vigente es la segunda: PR-15 a PR-21**, especificada en `plans/plan/04-pr-15-21.md`. No reescribe lo hecho: agrega codegen (`freezed` + `riverpod_generator`), paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h y la regla nueva de ocultar los datos vacíos. **PR-15 va primero y es una re-medición del contrato**: hasta que `plans/api_reference.md` no diga la verdad medida, ningún otro PR de la cola arranca.
+**La cola vigente es la segunda: PR-15 a PR-21**, especificada en `plans/plan/04-pr-15-21.md`. No reescribe lo hecho: agrega codegen (`freezed` + `riverpod_generator`), paginación y búsqueda contra el endpoint, detalle por `id`, caché de 1 h y la regla nueva de ocultar los datos vacíos. **PR-15 (la re-medición del contrato) está `hecho (sin commit)`**: `plans/api_reference.md` ya dice la verdad medida —`page` es cero-based, la búsqueda pagina y devuelve registros completos con `image`, el detalle por `id` devuelve un objeto suelto y la búsqueda no trae headers de paginación—, así que la cola puede arrancar por PR-16.
 
 ## 3. Entorno de trabajo — la restricción del server es histórica
 
@@ -114,7 +114,7 @@ El agente la actualiza después de cada PR: `pendiente` / `en curso` / `hecho (<
 | PR-12 | hecho (cc20f78) — checklist de dispositivo diferida a la Mac, ver Bloqueos |
 | PR-13 | hecho (83befaf) — Swift/Kotlin sin compilar, ver Bloqueos |
 | PR-14 | hecho (7c6606f) — íconos y animación sin ver en dispositivo, ver Bloqueos |
-| PR-15 | pendiente |
+| PR-15 | hecho (sin commit) |
 | PR-16 | pendiente |
 | PR-17 | pendiente |
 | PR-18 | pendiente |
