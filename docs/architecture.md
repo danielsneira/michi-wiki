@@ -16,7 +16,7 @@ How the app is put together: layers, data flow, state, navigation, errors and la
 | Navigation | `go_router`, one route table, path-based |
 | Secrets | API key comes from `--dart-define-from-file=.env` at build time only |
 
-UI copy is Spanish and lives in `lib/core/constants/app_strings.dart`. Breed data from the API is English and is never translated.
+UI copy is English and lives in `lib/core/constants/app_strings.dart`. Breed data from the API is English too and is never translated; the free plan does not localise, so there is no language switch.
 
 ## Layers
 
@@ -194,7 +194,7 @@ field text ──► BreedsSearchQuery ──► breedsSearchDebounced (600 ms)
 | Never caches | Why |
 | --- | --- |
 | Searches | Every `q` is unique, so a map keyed by free text grows without a ceiling |
-| Failures | Only a successful answer is stored, so `Reintentar` after a `429` or a network error really leaves for the network |
+| Failures | Only a successful answer is stored, so `Retry` after a `429` or a network error really leaves for the network |
 
 `clearCache()` drops everything and feeds the pull gesture: refreshing with a warm cache would otherwise be a silent no-op for an hour. The server's `cache-control` is 10 minutes; an hour is an app decision, not a consequence of that header.
 
@@ -223,7 +223,7 @@ Two pieces carry a failure, and which one is drawn depends on whether anything w
 
 | Situation | Piece | Behaviour |
 | --- | --- | --- |
-| First load, search, refresh | `ErrorView` (takes the screen) | Message plus `Reintentar`. The search field keeps its text, and retry repeats that query |
+| First load, search, refresh | `ErrorView` (takes the screen) | Message plus `Retry`. The search field keeps its text, and retry repeats that query |
 | Next page of the list | `app_notice_bar` via `failure_notice` | Drawn around the data, never in its place. `hasMore` is closed; the pull gesture is the way out |
 | Detail refresh over a seeded breed | `app_notice_bar` via `failure_notice` | The breed stays on screen; the notice says it could not be confirmed |
 | `404` over a seeded breed | nothing | The breed no longer exists on the server and there is nothing to retry |

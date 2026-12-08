@@ -191,7 +191,7 @@ void main() {
       var backs = 0;
       await pumpSharedUi(
         tester,
-        AppTopBar(title: 'Siamés', onBack: () => backs++),
+        AppTopBar(title: 'Siamese', onBack: () => backs++),
         platform: TargetPlatform.iOS,
         center: false,
       );
@@ -199,7 +199,7 @@ void main() {
       expect(find.byType(CupertinoNavigationBar), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);
       expect(find.byType(CupertinoNavigationBarBackButton), findsOneWidget);
-      expect(find.text('Siamés'), findsOneWidget);
+      expect(find.text('Siamese'), findsOneWidget);
 
       await tester.tap(find.byType(CupertinoNavigationBarBackButton));
       await tester.pumpAndSettle();
@@ -213,14 +213,14 @@ void main() {
       var backs = 0;
       await pumpSharedUi(
         tester,
-        AppTopBar(title: 'Siamés', onBack: () => backs++),
+        AppTopBar(title: 'Siamese', onBack: () => backs++),
         center: false,
       );
 
       expect(find.byType(AppBar), findsOneWidget);
       expect(find.byType(CupertinoNavigationBar), findsNothing);
       expect(find.byType(BackButton), findsOneWidget);
-      expect(find.text('Siamés'), findsOneWidget);
+      expect(find.text('Siamese'), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -237,12 +237,15 @@ void main() {
       ]) {
         await pumpSharedUi(
           tester,
-          const AppTopBar(title: 'Siamés', titleStyle: TextStyle(fontSize: 42)),
+          const AppTopBar(
+            title: 'Siamese',
+            titleStyle: TextStyle(fontSize: 42),
+          ),
           platform: platform,
           center: false,
         );
 
-        final title = tester.widget<Text>(find.text('Siamés'));
+        final title = tester.widget<Text>(find.text('Siamese'));
         expect(title.style?.fontSize, 42, reason: 'title style on $platform');
       }
     });

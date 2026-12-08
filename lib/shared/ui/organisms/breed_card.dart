@@ -12,7 +12,7 @@ import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
-/// The breed card: header with the name and `Más...`, the photo, then the origin
+/// The breed card: header with the name and `More...`, the photo, then the origin
 /// and intelligence columns. Everything arrives by constructor — the card reads no
 /// provider, so it mounts without a `ProviderScope`.
 class BreedCard extends StatelessWidget {

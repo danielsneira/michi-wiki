@@ -1,36 +1,36 @@
-/// Every user-visible string of the product (Spanish UI copy).
+/// Every user-visible string of the product (English copy).
 abstract final class AppStrings {
   static const String appTitle = 'Michi Wiki';
-  static const String moreActionLabel = 'Más...';
-  static const String nameLabel = 'Nombre Raza';
-  static const String originLabel = 'País de origen';
-  static const String detailCountryLabel = 'Nombre del País';
-  static const String intelligenceLabel = 'Inteligencia';
-  static const String adaptabilityLabel = 'Adaptabilidad';
-  static const String lifeSpanLabel = 'Tiempo de vida';
-  static const String searchHint = 'Buscar por raza';
-  static const String clearSearchLabel = 'Limpiar búsqueda';
-  static const String retryActionLabel = 'Reintentar';
-  static const String backActionLabel = 'Volver';
-  static const String emptyTitle = 'No hay razas para mostrar';
+  static const String moreActionLabel = 'More...';
+  static const String nameLabel = 'Breed name';
+  static const String originLabel = 'Origin';
+  static const String detailCountryLabel = 'Country of origin';
+  static const String intelligenceLabel = 'Intelligence';
+  static const String adaptabilityLabel = 'Adaptability';
+  static const String lifeSpanLabel = 'Life span';
+  static const String searchHint = 'Search breeds';
+  static const String clearSearchLabel = 'Clear search';
+  static const String retryActionLabel = 'Retry';
+  static const String backActionLabel = 'Back';
+  static const String emptyTitle = 'No breeds to show';
   static const String emptySearchHint =
-      'Revisá la ortografía o probá con otra parte del nombre.';
-  static const String notFoundMessage = 'Raza no encontrada';
+      'Check the spelling or try another part of the name.';
+  static const String notFoundMessage = 'Breed not found';
   static const String errorNetworkMessage =
-      'No hay conexión. Revisá tu red e intentá de nuevo.';
+      'No connection. Check your network and try again.';
   static const String errorAuthMessage =
-      'No se pudo autenticar con el servicio de razas.';
+      'Could not authenticate with the breeds service.';
   static const String errorServerMessage =
-      'El servicio no respondió como esperábamos. Intentá más tarde.';
+      'The service did not answer as expected. Try again later.';
   static const String errorParseMessage =
-      'No pudimos interpretar la respuesta del servicio.';
+      'We could not read the response from the service.';
 
   static String emptySearchMessage(String query) =>
-      'No se encontraron razas para "$query"';
+      'No breeds found for "$query"';
 
   /// Screen reader label of the breed photo in the detail.
-  static String photoSemanticsLabel(String name) => 'Foto de la raza $name';
+  static String photoSemanticsLabel(String name) => 'Photo of the $name breed';
 
   static String rateLimitMessage(int seconds) =>
-      'Demasiadas solicitudes. Probá de nuevo en $seconds s.';
+      'Too many requests. Try again in $seconds s.';
 }

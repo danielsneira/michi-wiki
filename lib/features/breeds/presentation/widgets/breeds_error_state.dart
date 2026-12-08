@@ -6,7 +6,7 @@ import 'package:michi_wiki/features/breeds/application/rate_limit_cooldown.dart'
 import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
-/// Failure state of the list: the message of the [AppException] plus the `Reintentar`
+/// Failure state of the list: the message of the [AppException] plus the `Retry`
 /// action, which re-runs the single read that failed.
 ///
 /// A `429` opens the shared cooldown here too: a detail failure that keeps a seeded
@@ -24,7 +24,7 @@ class BreedsErrorState extends ConsumerStatefulWidget {
   /// Optional way out of the failure, offered by the detail.
   final VoidCallback? onBack;
 
-  /// What `Reintentar` re-runs. Defaults to the list's first load.
+  /// What `Retry` re-runs. Defaults to the list's first load.
   final VoidCallback? onRetry;
 
   /// Anything else is reported as a server failure instead of being swallowed.

@@ -898,7 +898,7 @@ void main() {
           reason: 'no photo label for imageUrl <$url>',
         );
         expect(
-          find.bySemanticsLabel(RegExp(RegExp.escape('Foto de la raza'))),
+          find.bySemanticsLabel(RegExp(RegExp.escape('Photo of the'))),
           findsNothing,
           reason: 'no photo label at all for imageUrl <$url>',
         );

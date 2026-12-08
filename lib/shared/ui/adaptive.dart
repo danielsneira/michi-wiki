@@ -284,13 +284,13 @@ class AppErrorDialog extends StatelessWidget {
 
   final String message;
 
-  /// Invoked once per tap on `Reintentar`, and only while it is enabled.
+  /// Invoked once per tap on `Retry`, and only while it is enabled.
   ///
   /// A `null` action is not drawn at all: disabling it would still advertise a tap that
   /// spends one of the ten requests per minute.
   final VoidCallback? onRetry;
 
-  /// Whether `Reintentar` is tappable: a rate limit penalty disables it while the
+  /// Whether `Retry` is tappable: a rate limit penalty disables it while the
   /// visible counter is above zero.
   final bool retryEnabled;
 

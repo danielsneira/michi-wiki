@@ -15,7 +15,7 @@ enum InfoRowLayout {
 /// A `label: value` pair. A row without a value does not exist.
 ///
 /// A missing value hides the whole row —label included— instead of degrading the
-/// value to a filler glyph: `Inteligencia —` said "there is no data" while
+/// value to a filler glyph: `Intelligence —` said "there is no data" while
 /// occupying a row to say it. [hasValue] is the single definition of "there is
 /// something to draw", shared by the row, the card foot and the detail sheet.
 class InfoRow extends StatelessWidget {

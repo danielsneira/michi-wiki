@@ -10,7 +10,7 @@ Instructions for any AI coding agent working in this repository: Claude Code, Pi
 
 It is a technical test for Pragma. The statement asks for: consume the API with `x-api-key`, match the client's 4-screen mockup, use native components per platform, ship in a public repository, and send the repository URL. Those six points are the acceptance frame for everything you do here.
 
-UI labels are Spanish. Breed data from the API stays English and is never translated.
+UI copy and breed data are English. Breed data from the API is shown verbatim and is never translated.
 
 ## Non-negotiables
 
@@ -24,7 +24,7 @@ UI labels are Spanish. Breed data from the API stays English and is never transl
 
 ## Language rules
 
-Write English for the repository, Spanish only for what the user reads on screen. Pick the language by artefact, not by habit.
+Write English everywhere: the repository and the screen say the same thing. Pick the language by artefact, not by habit.
 
 | Artefact | Language |
 | --- | --- |
@@ -33,10 +33,10 @@ Write English for the repository, Spanish only for what the user reads on screen
 | Comments, doc comments, log and exception messages, error identifiers, YAML keys, scripts | English |
 | Test names and test descriptions | English |
 | Commit messages and branch names | English |
-| UI copy rendered to the user — `Michi Wiki`, `Nombre Raza`, `Más...`, `País de origen`, `Inteligencia`, `Adaptabilidad`, `Tiempo de vida`, `Buscar por raza`, `No se encontraron razas para "{consulta}"` | Spanish — named constants in one place, never literals inside widgets |
+| UI copy rendered to the user — `Michi Wiki`, `Breed name`, `More...`, `Origin`, `Country of origin`, `Intelligence`, `Adaptability`, `Life span`, `Search breeds`, `No breeds found for "{query}"` | English — named constants in one place, never literals inside widgets |
 | Breed data from the API | English, shown verbatim, never translated |
 
-The Spanish UI copy lives in `lib/core/constants/app_strings.dart` as named constants. A visible literal inside a widget is wrong even when it works.
+The UI copy lives in `lib/core/constants/app_strings.dart` as named constants. A visible literal inside a widget is wrong even when it works. Localisation is not offered: the free API plan answers `403` for `?lang=`, so the product is English-only by measurement, not by omission.
 
 ## The stack, and what you must NOT add
 
@@ -79,7 +79,7 @@ Do not add, and the trigger that would justify revisiting:
 | any other state-management package | Riverpod is the decision | an explicit product decision replaces Riverpod |
 | `flutter_dotenv` | the key arrives by `--dart-define-from-file` at build time | secrets move to a backend proxy |
 | local persistence (`drift`, `hive`, `shared_preferences`) | the 1-hour in-memory cache covers the use case; a local database needs invalidation and migrations | the catalog must work offline |
-| Flutter Web / Firebase / Amplify / dark theme / i18n / Isolates | out of scope for this test | the request changes the scope |
+| Flutter Web / Firebase / Amplify / dark theme / i18n / Isolates | out of scope for this test; the free API plan does not localise | the request changes the scope |
 
 `freezed`, `freezed_annotation`, `riverpod_generator`, `riverpod_annotation` and `build_runner` are **pinned dependencies now** — do not re-add them, they are already there; and do not reach for more codegen (channels, JSON, drift) without a trigger written in [docs/decisions.md](docs/decisions.md).
 
@@ -167,7 +167,7 @@ Navigation rule: `lib/core/navigation/app_router.dart` is the only route table (
 - **Theme tokens: three files, zero hex outside `app_colors.dart`.** `lib/core/theme/{app_colors,app_typography,app_spacing}.dart` are the only source of colour, type scale and spacing/radii, and they are exposed to widgets as `ThemeExtension`s. A guard test (`test/theme/app_colors_guard_test.dart`) scans `lib/` for `Color(0x` and fails on any hit outside `app_colors.dart`. A palette change edits one file; a font-family change is one line in `app_typography.dart`. Never write a colour, radius, spacing, or duration literal in a screen or in `shared/ui/`.
 - No `print`, no logging package: a failure is a value. Every failure leaves the data layer as an `AppException` and the UI renders its message; the app never logs a payload, a url or the key. Adding a logger is a new decision ([docs/decisions.md](docs/decisions.md)), not a silent import.
 - Every user-visible string is a named constant, not a literal inside a widget.
-- Which language to write is decided by the language-rules table above, not by preference: English for code, comments, tests, commits, docs and messages; Spanish only for UI copy.
+- Which language to write is decided by the language-rules table above, not by preference: English for code, comments, tests, commits, docs, messages and UI copy.
 - No magic numbers. Spacing, radii, and durations come from theme tokens.
 - Models are data-only `@freezed` classes: `const`, no mutable state, `==`/`hashCode`/`copyWith` generated, `fromJson` written by hand. Generated files are committed and never hand-edited.
 - **A missing value is not drawn.** No `—`, no empty label, no `Text('')` in its place: an empty row, cell or description simply does not exist, and the separator above it is not reserved either. In the grid the card keeps the row height its neighbours have (the foot row's space is reserved, never drawn); in the detail the block collapses. `InfoRow.hasValue` is the one definition of "there is something to draw".

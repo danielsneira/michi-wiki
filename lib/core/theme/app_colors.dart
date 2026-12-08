@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 /// is derived from them. Every text/surface pair clears 4.5:1, except
 /// `onDisabled`, which a disabled state exempts (WCAG).
 abstract final class AppColors {
-  /// Ginger deep: accent of primary actions, `Más...` when pressed and focus.
+  /// Ginger deep: accent of primary actions, `More...` when pressed and focus.
   static const Color primary = Color(0xFF9B4A1C);
 
   /// `primary` darkened along the same hue: the only shift allowed on press.
@@ -46,7 +46,7 @@ abstract final class AppColors {
   static const Color surfaceContainerHigh = Color(0xFFF7E6D4);
 
   /// Cream tier 4: pressed card. The ramp stops here on purpose: a darker step
-  /// would drop `Más...` below 4.5:1 on a pressed card.
+  /// would drop `More...` below 4.5:1 on a pressed card.
   static const Color surfaceContainerHighest = Color(0xFFF4E1CE);
 
   /// Eye green, deepened inside the same hue so it can carry text and state.

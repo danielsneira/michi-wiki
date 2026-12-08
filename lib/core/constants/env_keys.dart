@@ -7,7 +7,8 @@ const String catApiKey = String.fromEnvironment('THECATAPIKEY');
 class EnvConfigException implements Exception {
   const EnvConfigException([
     this.message =
-        'Falta THECATAPIKEY. Corré la app con --dart-define-from-file=.env',
+        'THECATAPIKEY is missing. Run the app with '
+        '--dart-define-from-file=.env',
   ]);
 
   final String message;

@@ -4,15 +4,15 @@ import 'package:michi_wiki/core/constants/app_strings.dart';
 void main() {
   test('exposes the exact product strings', () {
     expect(AppStrings.appTitle, 'Michi Wiki');
-    expect(AppStrings.moreActionLabel, 'Más...');
-    expect(AppStrings.nameLabel, 'Nombre Raza');
-    expect(AppStrings.originLabel, 'País de origen');
-    expect(AppStrings.detailCountryLabel, 'Nombre del País');
-    expect(AppStrings.intelligenceLabel, 'Inteligencia');
-    expect(AppStrings.adaptabilityLabel, 'Adaptabilidad');
-    expect(AppStrings.lifeSpanLabel, 'Tiempo de vida');
-    expect(AppStrings.searchHint, 'Buscar por raza');
-    expect(AppStrings.notFoundMessage, 'Raza no encontrada');
+    expect(AppStrings.moreActionLabel, 'More...');
+    expect(AppStrings.nameLabel, 'Breed name');
+    expect(AppStrings.originLabel, 'Origin');
+    expect(AppStrings.detailCountryLabel, 'Country of origin');
+    expect(AppStrings.intelligenceLabel, 'Intelligence');
+    expect(AppStrings.adaptabilityLabel, 'Adaptability');
+    expect(AppStrings.lifeSpanLabel, 'Life span');
+    expect(AppStrings.searchHint, 'Search breeds');
+    expect(AppStrings.notFoundMessage, 'Breed not found');
   });
 
   test('origin and detail country labels are distinct', () {
@@ -20,13 +20,14 @@ void main() {
   });
 
   test('parameterized messages interpolate their argument', () {
-    expect(
-      AppStrings.emptySearchMessage('zzz'),
-      'No se encontraron razas para "zzz"',
-    );
+    expect(AppStrings.emptySearchMessage('zzz'), 'No breeds found for "zzz"');
     expect(
       AppStrings.rateLimitMessage(42),
-      'Demasiadas solicitudes. Probá de nuevo en 42 s.',
+      'Too many requests. Try again in 42 s.',
+    );
+    expect(
+      AppStrings.photoSemanticsLabel('Siamese'),
+      'Photo of the Siamese breed',
     );
   });
 }

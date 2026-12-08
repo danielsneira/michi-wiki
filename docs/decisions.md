@@ -142,7 +142,7 @@ The official Flutter architecture guide suggests layers (views, view models, rep
 | Flutter Web | The statement asks for native components; the platform channel depends on `dart:io` | The request changes scope |
 | Firebase / Amplify | No backend, auth or analytics in scope | A requirement appears |
 | Dark theme | One light theme, one contrast validation pass | A dark mockup arrives with its own tokens |
-| i18n framework | Labels are fixed Spanish strings and breed data arrives in English | A second UI language is required |
+| i18n framework | The product is English-only: breed data arrives in English, and the free plan answers `403` for `?lang=` (measured 2026-12-07: `lang=es|it|xx` → `403` "Translations and localisations are available for premium accounts only"; `lang=en` → `200`). One language needs no framework, no locale files and no toggle | A paid plan with localisation is adopted, or a second UI language becomes a product requirement |
 | A logging package | A failure is a value that the UI renders; nothing logs a payload, a URL or the key | A remote log sink becomes a product requirement |
 | A second state-management package | Riverpod is the decision | An explicit product decision replaces it |
 | Any new color, font or dependency for looks | The design system is measured, not improvised | The mockup changes |

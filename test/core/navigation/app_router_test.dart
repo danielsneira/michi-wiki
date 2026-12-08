@@ -93,7 +93,7 @@ void main() {
     container.read(appRouterProvider).go(AppRoutes.breedDetail(siamese.id));
     await tester.pumpAndSettle();
 
-    // The bar title and the `Nombre Raza` row both show the name.
+    // The bar title and the `Breed name` row both show the name.
     expect(find.text(siamese.name), findsNWidgets(2));
     expect(find.text(AppStrings.notFoundMessage), findsNothing);
   });

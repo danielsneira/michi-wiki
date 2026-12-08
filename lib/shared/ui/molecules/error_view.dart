@@ -6,7 +6,7 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 /// Failure state: the message that belongs to the [AppException] and a
-/// `Reintentar` action where retrying can change the answer; the caller decides
+/// `Retry` action where retrying can change the answer; the caller decides
 /// what a retry means.
 ///
 /// The surface is the platform's alert from [adaptive.dart]; this file reads no
@@ -22,7 +22,7 @@ class ErrorView extends StatelessWidget {
 
   final AppException exception;
 
-  /// Invoked once per tap on `Reintentar`, and only while it is enabled. Ignored
+  /// Invoked once per tap on `Retry`, and only while it is enabled. Ignored
   /// for the failures that carry no action: see [offersRetry].
   final VoidCallback onRetry;
 

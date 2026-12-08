@@ -354,7 +354,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('Más... is a button with its own label', (tester) async {
+    testWidgets('More... is a button with its own label', (tester) async {
       final semantics = tester.ensureSemantics();
 
       await pumpSharedUi(tester, _card());

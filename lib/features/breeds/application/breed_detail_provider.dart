@@ -8,7 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'breed_detail_provider.g.dart';
 
 /// Automatic retries are off: a failure reaches the screen, and the user is the
-/// one who tries again — through the `Reintentar` action, never automatically.
+/// one who tries again — through the `Retry` action, never automatically.
 Duration? _noRetry(int retryCount, Object error) => null;
 
 /// The breed behind `/breeds/:id`, read from the endpoint.

@@ -244,7 +244,7 @@ void main() {
       expect(second, lessThan(third));
     });
 
-    testWidgets('a card shows the name, Más... and the foot labels', (
+    testWidgets('a card shows the name, More... and the foot labels', (
       tester,
     ) async {
       await _pumpLanding(
@@ -333,7 +333,7 @@ void main() {
     });
 
     testWidgets(
-      'Más... opens the breed detail and going back does not refetch',
+      'More... opens the breed detail and going back does not refetch',
       (tester) async {
         final repository = FakeBreedsRepository(breeds: _threeBreeds);
         final router = await _pumpLanding(tester, repository: repository);
@@ -429,7 +429,7 @@ void main() {
 
       await _search(tester, 'zzz');
 
-      expect(find.text('No se encontraron razas para "zzz"'), findsOneWidget);
+      expect(find.text('No breeds found for "zzz"'), findsOneWidget);
       expect(find.text(AppStrings.emptySearchHint), findsOneWidget);
       expect(find.byType(BreedCard), findsNothing);
       expect(find.text(AppStrings.retryActionLabel), findsNothing);

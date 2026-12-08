@@ -17,7 +17,7 @@ A breed catalog is not a shop: it is a museum entry. Each specimen gets one line
 
 | Token | Hex | Name | Use |
 | --- | --- | --- | --- |
-| `primary` | `#9B4A1C` | Ginger Deep | Primary actions, `Más...` in pressed and focus |
+| `primary` | `#9B4A1C` | Ginger Deep | Primary actions, `More...` in pressed and focus |
 | `primaryPressed` | `#7A3814` | Ginger Deep Pressed | The only shift allowed when pressing a primary control |
 | `onPrimary` | `#FFFFFF` | Paper | Text and icons on `primary` |
 | `onSurface` | `#2C1F18` | Pupil Brown | Breed name, headings, data values |
@@ -81,13 +81,13 @@ No other family is allowed. Both are loaded through `google_fonts`, so the first
 | --- | --- | --- | --- | --- | --- |
 | `typeDisplay` | 2.5 rem | Source Serif 4 | 600 | 1.15 | `Michi Wiki` wordmark on the splash |
 | `typeHeadline` | 1.5 rem | Source Serif 4 | 600 | 1.25 | Breed name in the detail bar |
-| `typeTitle` | 1.125 rem | Inter | 600 | 1.35 | `Nombre Raza` in the card header |
+| `typeTitle` | 1.125 rem | Inter | 600 | 1.35 | `Breed name` in the card header |
 | `typeBody` | 1 rem | Inter | 400 | 1.6 | Breed description |
 | `typeBodySm` | 0.875 rem | Inter | 400 | 1.6 | Data values: country, intelligence, adaptability |
-| `typeLabel` | 0.75 rem | Inter | 600 | 1.4 | `País de origen`, `Inteligencia`, `Adaptabilidad`; uppercase, +8% tracking |
-| `typeAction` | 0.875 rem | Inter | 500 | 1.4 | The `Más...` card action |
+| `typeLabel` | 0.75 rem | Inter | 600 | 1.4 | `Origin`, `Intelligence`, `Adaptability`; uppercase, +8% tracking |
+| `typeAction` | 0.875 rem | Inter | 500 | 1.4 | The `More...` card action |
 
-Breed data (name, description, temperament) arrives in English and is shown verbatim. UI labels are Spanish and live as named constants in `lib/core/constants/app_strings.dart`, never as literals inside a widget.
+Breed data (name, description, temperament) arrives in English and is shown verbatim. UI copy is English too and lives as named constants in `lib/core/constants/app_strings.dart`, never as a literal inside a widget. The free API plan does not localise (`?lang=` is `403`), so there is no language switch.
 
 ## Spacing, radii and layout
 
@@ -120,7 +120,7 @@ Depth is tonal, not shadowed. A card does not float: it rests on a different pla
 Motion is sober: it confirms an action, it never celebrates one.
 
 - **Splash → landing:** the wordmark fades in with `easingDecelerate` over `motionBase` and a `space4` offset; the illustration follows after `motionFast`. No bounce, no scale, no rotation.
-- **Card tap:** background to `surfaceContainerHighest` over `motionFast`, back on release; no scale, no expanded ripple. `Más...` and the back arrow turn `primary` over `motionFast` with no underline. Light-impact haptics on opening a card and pressing `Más...`; selection haptics on the clear button.
+- **Card tap:** background to `surfaceContainerHighest` over `motionFast`, back on release; no scale, no expanded ripple. `More...` and the back arrow turn `primary` over `motionFast` with no underline. Light-impact haptics on opening a card and pressing `More...`; selection haptics on the clear button.
 - **Detail scroll:** the photo does not move. No parallax, no zoom, no transform tied to scroll; only the info block scrolls, with no reveal animation.
 - **Loading:** static placeholders on `surfaceContainerHigh`; pulsing shimmer is forbidden and the search indicator does not appear before `motionSlow`.
 - **Reduced motion:** offsets and delays are dropped; only opacities up to `motionFast` remain.
@@ -148,9 +148,9 @@ Every control respects `touchTargetMin` (44) of effective touch area and `contro
 
 | Kind | Anatomy | Where |
 | --- | --- | --- |
-| Primary (filled) | `controlHeight`, horizontal `space32`, `primary` background, `onPrimary` text in `typeBodySm`, `radiusSmall`, no border | Only as `Reintentar` in the list's error state |
+| Primary (filled) | `controlHeight`, horizontal `space32`, `primary` background, `onPrimary` text in `typeBodySm`, `radiusSmall`, no border | Only as `Retry` in the list's error state |
 | Secondary (ghost icon) | `touchTargetMin` box centered in a `topBarHeight` bar, `surfaceContainer` or transparent, icon in `onSurface`, `radiusSmall` | The detail back arrow |
-| Tertiary (text action) | No background, border or underline; `typeAction` in `onSurfaceVariant`, touch area widened to `touchTargetMin` | The `Más...` card action |
+| Tertiary (text action) | No background, border or underline; `typeAction` in `onSurfaceVariant`, touch area widened to `touchTargetMin` | The `More...` card action |
 
 States: primary pressed goes to `primaryPressed` with a `0.98` scale over `motionFast`; secondary pressed goes to `surfaceContainerHighest`; tertiary pressed goes to `primary` text. Focus is the `outline` ring. Disabled: primary background `surfaceContainerHigh` with `onDisabled` text; tertiary inert in `onDisabled`. Loading applies to primary only: fixed size, hidden label, 16 px indicator rotating every `motionSlow`, control inert.
 
@@ -158,9 +158,9 @@ States: primary pressed goes to `primaryPressed` with a `0.98` scale over `motio
 
 Card anatomy, top to bottom:
 
-1. **Header row** — minimum height `touchTargetMin`. `Nombre Raza` on the left in `typeTitle` / `onSurface`; `Más...` on the right in `typeAction` / `onSurfaceVariant`, same baseline. No icon, no arrow, no underline.
+1. **Header row** — minimum height `touchTargetMin`. `Breed name` on the left in `typeTitle` / `onSurface`; `More...` on the right in `typeAction` / `onSurfaceVariant`, same baseline. No icon, no arrow, no underline.
 2. **Photo** — full card width, fixed `cardPhotoAspect` (3:2), centered crop on the subject. No overlay, no gradient, no text on top. It touches no corner, so the card radius never clips it.
-3. **Foot row** — two equal columns: `País de origen` on the left, `Inteligencia` on the right; label above in `typeLabel` / `onSurfaceVariant`, value below in `typeBodySm` / `onSurface`, `space4` apart.
+3. **Foot row** — two equal columns: `Origin` on the left, `Intelligence` on the right; label above in `typeLabel` / `onSurfaceVariant`, value below in `typeBodySm` / `onSurface`, `space4` apart.
 
 **The empty hides.** A cell without a value is not drawn and the other cell takes the full width. With both empty the foot row is not drawn, and the card **keeps its grid height** by reserving a full foot row measured with the layout engine (so it still holds at any text scale). The card background is `surfaceContainerLow`, radius `radiusMedium`, padding `space20`, `space8` between header and photo, `space16` between photo and foot, `space24` between cards. No internal dividers: no line is ever drawn between header, photo and foot.
 
@@ -174,13 +174,13 @@ Card states: default `surfaceContainerLow` on `surface`, no shadow; pressed to `
 
 ### Search field
 
-Height `controlHeight`, horizontal padding `space16`, background `surfaceContainerLow`, radius `radiusMedium`, no default border. Placeholder `Buscar por raza` in `typeBody` / `onSurfaceVariant`; typed text in `typeBody` / `onSurface`. The placeholder does not promise a country search: the endpoint matches a case-insensitive substring of the name and there is no local filtering.
+Height `controlHeight`, horizontal padding `space16`, background `surfaceContainerLow`, radius `radiusMedium`, no default border. Placeholder `Search breeds` in `typeBody` / `onSurfaceVariant`; typed text in `typeBody` / `onSurface`. The placeholder does not promise a country search: the endpoint matches a case-insensitive substring of the name and there is no local filtering.
 
 - Focused: 1 px ghost border plus the `outline` ring; the placeholder stays until the first character.
 - Disabled: `surfaceContainerHigh` background, text and placeholder in `onDisabled`.
 - Loading: the indicator does not appear before `motionSlow`. Each stabilized query costs one request, so the text settles after `AppDurations.searchDebounce` (600 ms).
 - **Clear button:** visible with at least one character; a 16 px close glyph in `onSurfaceVariant`, a `touchTargetMin` touch box hung on the right edge, no background or border. Tapping it clears the text, returns focus, does not navigate, and fires selection haptics.
-- **Zero results:** the whole list is hidden; no empty cards, no illustration. One line in `typeBody` / `onSurface` reads `No se encontraron razas para "{query}"` and, `space4` below, a second in `typeBodySm` / `onSurfaceVariant` asks to check the spelling or try another part of the name. The second line does not mention a country, because origin is not searchable. The field keeps its text and focus and the clear button stays available.
+- **Zero results:** the whole list is hidden; no empty cards, no illustration. One line in `typeBody` / `onSurface` reads `No breeds found for "{query}"` and, `space4` below, a second in `typeBodySm` / `onSurfaceVariant` asks to check the spelling or try another part of the name. The second line does not mention a country, because origin is not searchable. The field keeps its text and focus and the clear button stays available.
 
 ### Failure pieces
 
@@ -188,8 +188,8 @@ Which piece is drawn depends on whether anything worth reading survives.
 
 | Piece | When | Shape |
 | --- | --- | --- |
-| `error_view` | Nothing to keep: first load, a search, a refresh | Takes the screen with the `AppException` message and `Reintentar`. The list keeps the search field and its text above it, and retry repeats that query. A failed search does not leave the previous list on screen, because that list answers a different query |
-| `app_notice_bar` | There is data to keep | Drawn **around** the data: `surfaceContainer` plane, one line in `typeBodySm` / `onSurface` and, when the failure can improve, `Reintentar` as a tertiary action. It does not cover or move the photo or the rows |
+| `error_view` | Nothing to keep: first load, a search, a refresh | Takes the screen with the `AppException` message and `Retry`. The list keeps the search field and its text above it, and retry repeats that query. A failed search does not leave the previous list on screen, because that list answers a different query |
+| `app_notice_bar` | There is data to keep | Drawn **around** the data: `surfaceContainer` plane, one line in `typeBodySm` / `onSurface` and, when the failure can improve, `Retry` as a tertiary action. It does not cover or move the photo or the rows |
 
 The notice bar is used in exactly two situations: a next page that did not land (the list stays, `hasMore` closes so scrolling cannot spend another request, and the pull gesture is the exit) and a detail refresh that failed over a breed the list already had. A `404` over a breed already on screen draws nothing: the breed no longer exists and there is nothing to retry.
 
@@ -197,7 +197,7 @@ Both pieces take their copy from the same source, so they can never say differen
 
 ### Data rows
 
-Below the description, `space32` apart. `Nombre del País` is the detail label; the card foot uses `País de origen`. They are two labels for the same `origin` field and neither replaces the other.
+Below the description, `space32` apart. `Country of origin` is the detail label; the card foot uses `Origin`. They are two labels for the same `origin` field and neither replaces the other.
 
 - **Layout:** label on the left in `typeLabel` / `onSurfaceVariant`, uppercase; value on the right in `typeBodySm` / `onSurface`, same baseline. Horizontal padding `space20`, height `dataRowHeight` (48) with the content vertically centered.
 - **Divider:** a 1 px `outlineVariant` hairline at the bottom of each row. This is the system's only permitted line and it is never used between cards.
@@ -217,7 +217,7 @@ Photo height is never a fixed 50%: vertical takes `min(50% of the available heig
 - Use `surface` as the base of everything that is not a specimen.
 - Let the cat photo be the only element with free color; `primary` and `secondary` are two measured tones, not decoration.
 - Separate blocks with `space24` between cards and `space32` between detail sections.
-- Write labels in Spanish, breed data in English as it arrives.
+- Write UI copy and breed data in English; the breed data is shown as it arrives.
 - Align card header and foot to the same horizontal margins, and pin the detail photo: scrolling moves only the information.
 
 **Don't**

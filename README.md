@@ -1,6 +1,6 @@
 # Michi Wiki · `michi_wiki`
 
-A Flutter mobile app for iOS and Android that browses cat breeds from TheCatAPI. UI copy is Spanish; breed data arrives in English and is shown verbatim.
+A Flutter mobile app for iOS and Android that browses cat breeds from TheCatAPI. UI copy and breed data are both English: the free API plan does not localise, so the app offers no language switch.
 
 Three screens: **splash**, **landing** (list + search) and **detail**.
 
@@ -133,7 +133,7 @@ Docs: <https://developers.thecatapi.com/>. Everything below is measured over the
 - **The key is not in the repository.** It lives in a git-ignored `.env`, enters the build with `--dart-define-from-file=.env`, and exists in one line of code (`String.fromEnvironment('THECATAPIKEY')`).
 - **The key is not logged.** Nothing logs the key, the full URL or payloads; it travels by constructor to the HTTP client and is used only to build the `x-api-key` header.
 - **HTTPS only.** The base URL is `https://api.thecatapi.com/v1`; there are no cleartext endpoints and no per-environment configuration.
-- **Errors without data.** A failure becomes a typed `AppException` in one place and the UI chooses where to show it: a dialog with `Reintentar` when nothing survives, a non-blocking notice over data that does. The response body is never shown or persisted.
+- **Errors without data.** A failure becomes a typed `AppException` in one place and the UI chooses where to show it: a dialog with `Retry` when nothing survives, a non-blocking notice over data that does. The response body is never shown or persisted.
 - **Honest about scope.** Any credential embedded in a mobile client can be extracted from the binary; the real fix is a backend proxy, which is out of scope here. What is avoided is committing it, printing it or packaging it as an asset.
 
 ## Documentation

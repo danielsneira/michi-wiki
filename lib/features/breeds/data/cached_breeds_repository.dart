@@ -7,7 +7,7 @@ import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 ///
 /// It caches catalog pages, keyed by `(page, limit)`, and details, keyed by `id`. It
 /// never caches a search — every `q` is unique, so a map keyed by free text grows
-/// without a ceiling — and never a failure, so `Reintentar` after a `429` really
+/// without a ceiling — and never a failure, so `Retry` after a `429` really
 /// leaves for the network.
 ///
 /// The clock arrives by constructor, so the TTL boundary is a test that moves time

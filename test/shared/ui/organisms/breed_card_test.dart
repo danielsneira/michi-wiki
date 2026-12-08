@@ -96,7 +96,7 @@ void main() {
     expect(photoTop, lessThan(footTop));
   });
 
-  testWidgets('Más... calls onMore without opening the card', (tester) async {
+  testWidgets('More... calls onMore without opening the card', (tester) async {
     final breed = _breed(intelligence: 5);
     final opened = <Breed>[];
     final more = <Breed>[];
@@ -346,7 +346,7 @@ void main() {
       expect(opened, <Breed>[breed]);
     });
 
-    testWidgets('Más... fires a light impact once and still opens once', (
+    testWidgets('More... fires a light impact once and still opens once', (
       tester,
     ) async {
       final haptics = HapticRecorder();

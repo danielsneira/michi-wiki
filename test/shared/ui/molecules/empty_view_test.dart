@@ -17,7 +17,7 @@ void main() {
       ),
     );
 
-    expect(find.text('No se encontraron razas para "zzz"'), findsOneWidget);
+    expect(find.text('No breeds found for "zzz"'), findsOneWidget);
     expect(find.text(AppStrings.emptyTitle), findsOneWidget);
     expect(find.text(AppStrings.emptySearchHint), findsNothing);
   });

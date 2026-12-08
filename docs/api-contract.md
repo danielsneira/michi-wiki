@@ -35,6 +35,10 @@ The key comes from `THECATAPIKEY`, compiled in with `--dart-define-from-file=.en
 
 Error bodies share a shape across `400`, `403` and `404`: `error`, `message` (a string **or an array of strings**), `path`, `statusCode`, `timestamp`. A `404` for an unknown breed and a `404` for an unknown path differ only by `message`; for the app both are `ServerException(404)`.
 
+### Localisation: `?lang=` is premium-only
+
+Measured 2026-12-07 on the free plan: `?lang=es`, `?lang=it` and `?lang=xx` all answer `403` `"Translations and localisations are available for premium accounts only"`, while `?lang=en` answers `200`. The API cannot localise on this plan, so the client **never sends `lang`** and the product is English-only: UI copy and breed data are both English, with no language switch and no l10n framework.
+
 ### Pagination on `/v1/breeds`
 
 **`page` is zero-based.** `limit=5&page=0` returns the first five breeds; `page=1` returns the next five, and they are different, consecutive blocks.
@@ -142,7 +146,7 @@ Every data-layer decision is read against that number:
 - The message is its own: "too many requests, try again in {n} s", not the generic server text.
 - The exception stays `ServerException(429)`; the set of exceptions does not grow.
 - A shared cooldown of 60 seconds opens from the list, the search, the pagination and the detail. The counter is the single source of the seconds and lives in `rateLimitCooldownProvider`.
-- `Reintentar` stays disabled while the counter runs, and reaching zero only re-enables the action: nothing retries on its own.
+- `Retry` stays disabled while the counter runs, and reaching zero only re-enables the action: nothing retries on its own.
 - 60 seconds is a conservative, configurable default (the worst case of 10 requests in a 60-second window), kept in one place. A paid plan simply never triggers it.
 
 ## Status and transport mapping
