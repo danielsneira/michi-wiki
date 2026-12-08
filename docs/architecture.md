@@ -78,6 +78,8 @@ The global structure is feature-first; the atomic vocabulary describes the desig
 
 Feature widgets live inside their feature with domain names (`landing_search_field`, `breed_grid`, `breeds_empty_state`, `breeds_error_state`, `failure_notice`, `breed_detail_info`); they are not part of the atomic hierarchy.
 
+**The card foot** is two `info_row` molecules (`origin`, `temperament`), and the payload decides the pair, not taste: temperament arrives in 107 of 107 breeds and `intelligence` in 0 of 107 (paid schema only), so a score cell would be empty on every card. `CardFoot.height(context)` is the single measurement of a full foot row — label, `space4`, then the `InfoRow.stackedValueMaxLines` value lines, measured with the layout engine at the current text scale — and the card and `breed_card_skeleton` both reserve it, so a card with nothing to draw keeps its neighbours' height and a grid row never jumps. A cell without a value is not drawn. Margins, type and the skeleton itself are in [design-system.md](design-system.md).
+
 ## Data flow
 
 ```text
@@ -154,6 +156,18 @@ Why `isLoadingMore` and `loadMoreError` live in the state instead of in `AsyncVa
 | Server-reported `pagination-limit` | ignored: it says how many items came back, not how many were asked for |
 
 A `429` opens the shared cooldown from `application/`, so it fires identically from the list, the search, the pagination and the detail.
+
+### Stale reads
+
+Two reads can be in flight at once (the scroll and a refresh), and a rebuild can replace the state under both, so a result is applied only while it is still the result someone is waiting for. `_generation` is a private counter bumped by `build()` and by `refresh()`; every read remembers the value it left with, and a state transition with a stale value never happens.
+
+| Situation | What happens |
+| --- | --- |
+| A next page lands after the list restarted | Dropped, and `isLoadingMore` is cleared so the scroll can ask for that page again (skipped while a newer build is loading, because that state owns the flag) |
+| A next page fails after the list restarted | Dropped the same way: a failure of the list the user left never surfaces over the new one |
+| `refresh()` while a next page is in flight | Ignored as a request: the counter is bumped, the page in flight is dropped instead of flushed, and no request is spent — the scroll reads that page again once the list is whole |
+| `refresh()` during the first load | Ignored (`state.isLoading`), so a rebuild and a gesture never cost two requests |
+| A refresh lands after the applied query changed | Discarded: the state belongs to the query on screen, not to the one the gesture started from |
 
 ### Search
 

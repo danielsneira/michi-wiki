@@ -98,6 +98,7 @@ test/
 | Delegation without re-wrapping | The three methods forward their arguments and propagate the same `AppException` |
 | One page at a time, no duplicates | The first load spends one request at `page: 0` with the page size; two calls in flight spend one; with `hasMore` false nothing is requested; the next page is appended in order |
 | A failed page does not empty the list | The failing page keeps the items and exposes the failure |
+| Stale reads are dropped (`refresh races`) | A next page that lands after a refresh is discarded and its flag cleared so the page can be asked for again; a late page that fails never surfaces; a refresh during a next page spends no request; a refresh that lands after the applied query changed is discarded; a refresh during the first load spends no second request |
 | `hasMore` comes from the server count | 25 of 25 closes, 26 opens; a response without `pagination-count` falls back to "full page"; the reported `pagination-limit` does not decide |
 | Manual retry only | A failure is published once and never retried automatically; providers survive their last listener |
 | `429` cooldown | A `429` opens the 60-second window from the list, the pagination and the detail; the counter reaches zero and only re-enables the action; the first frame shows the full window, not `0 s`; the error state only watches the counter (a spy proves it never calls `start()`), so a window already running keeps the seconds it had |
