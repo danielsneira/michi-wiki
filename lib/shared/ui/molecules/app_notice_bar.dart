@@ -3,14 +3,11 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 
-/// Non blocking notice: one line of copy and an optional action, drawn on its
-/// own tonal plane instead of the failure dialog.
+/// Non-blocking notice: one line of copy and an optional action, on its own tonal plane.
 ///
-/// It exists for the failures that arrive while there is still something worth
-/// reading on screen — the next page that did not land, the detail refresh of a
-/// breed the list already painted — so the user learns what happened without
-/// losing the data they were looking at. It reads no provider and takes no
-/// decision: the caller resolves the copy and decides whether the action is
+/// It exists for failures that arrive while there is still something worth reading on
+/// screen, so the user learns what happened without losing the data they were looking at.
+/// It reads no provider: the caller resolves the copy and decides whether the action is
 /// enabled.
 class AppNoticeBar extends StatelessWidget {
   const AppNoticeBar({
@@ -27,13 +24,12 @@ class AppNoticeBar extends StatelessWidget {
   /// Action copy; drawn only when both it and [onAction] exist.
   final String? actionLabel;
 
-  /// Action callback. `null` draws no control at all, which is how a failure
-  /// that cannot improve by retrying stays silent about it.
+  /// Action callback. `null` draws no control at all, which keeps a failure that
+  /// cannot improve by retrying silent about it.
   final VoidCallback? onAction;
 
-  /// Whether the action is tappable. `false` keeps the control visible and
-  /// inert, which is what a rate limit penalty needs: the action exists, the
-  /// penalty is still running.
+  /// Whether the action is tappable. `false` keeps the control visible and inert, which
+  /// is what a rate limit penalty needs: the action exists, the penalty is still running.
   final bool actionEnabled;
 
   @override

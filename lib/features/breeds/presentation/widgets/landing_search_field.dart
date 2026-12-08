@@ -6,9 +6,9 @@ import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 /// The fixed header of the landing: the search field and its clear action.
 ///
-/// Typing only writes the raw query; the debounce window lives in
-/// `breedsSearchDebouncedProvider`, so this widget never loads data and never
-/// spends a request of the free plan's ten per minute.
+/// Typing only writes the raw query; the debounce lives in
+/// `breedsSearchDebouncedProvider`, so this widget never spends a request of the
+/// free plan's ten per minute.
 class LandingSearchField extends ConsumerStatefulWidget {
   const LandingSearchField({super.key});
 

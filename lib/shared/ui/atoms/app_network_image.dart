@@ -6,19 +6,13 @@ import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
-/// The breed photo: reserves its box, draws the theme placeholder when there is
-/// no url and asks the injected [NetworkImageFactory] for the [ImageProvider].
-/// It never opens the network by itself, so a widget test mounts it with a fake
-/// factory and no platform channel.
+/// The breed photo: reserves its box, draws the placeholder when there is no url
+/// and asks the injected [NetworkImageFactory] for the [ImageProvider], so a widget
+/// test mounts it with a fake factory and never opens the network.
 ///
-/// Three distinct states (design system §6): no url paints the placeholder, a
-/// download in progress paints the static illustration of the splash with no
-/// spinner, and a failed download paints that same illustration at full
-/// emphasis — a breed without a photo is not the same as a photo that could not
-/// be fetched.
-///
-/// With [prefetchNext] it also warms [nextImageUrl], still off screen, so the
-/// scroll does not stop on a cold download.
+/// No url paints the placeholder, a download in progress paints the static cat, and a
+/// failed download paints that same cat at full emphasis — a breed without a photo is
+/// not a photo that failed. [prefetchNext] also warms [nextImageUrl].
 class AppNetworkImage extends StatefulWidget {
   const AppNetworkImage({
     required this.imageUrl,
@@ -35,17 +29,12 @@ class AppNetworkImage extends StatefulWidget {
   /// Injected provider factory; the widget never builds one on its own.
   final NetworkImageFactory imageFactory;
 
-  /// How the photo fills its box.
   final BoxFit fit;
 
   /// Photo of the next breed in reading order, warmed ahead by this widget.
-  ///
-  /// Null when there is no next breed, and equal to [imageUrl] whenever the
-  /// next card points at the same file.
   final String? nextImageUrl;
 
-  /// Whether the next photo may be warmed ahead. Off by default: the grid knows
-  /// the device power-save state and turns it on.
+  /// Whether the next photo may be warmed ahead: off by default, the grid turns it on.
   final bool prefetchNext;
 
   /// Key of the placeholder drawn when there is no url.
@@ -57,12 +46,8 @@ class AppNetworkImage extends StatefulWidget {
   /// Key of the static skeleton drawn while the photo downloads.
   static const Key loadingKey = Key('app-network-image-loading');
 
-  /// Illustration of the placeholder: the same asset the splash draws.
-  ///
-  /// 41 of the 107 breeds carry no `image`, so no url can be built for them; the
-  /// product's own artwork sits in the box instead of a flat plane, which read as
-  /// a broken photo. The box of a photo still downloading carries it too, so it
-  /// is never an empty plane while the card is on screen.
+  /// The splash artwork, drawn in the box when no url exists: 41 of the 107 breeds
+  /// carry no `image`, and a flat plane read as a broken photo.
   static const String placeholderIllustration = photoIllustrationAsset;
 
   @override
@@ -70,7 +55,6 @@ class AppNetworkImage extends StatefulWidget {
 }
 
 class _AppNetworkImageState extends State<AppNetworkImage> {
-  /// Urls this widget already warmed; a rebuild never warms them twice.
   final Set<String> _warmedUrls = <String>{};
 
   @override
@@ -79,7 +63,6 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     if (url == null || url.isEmpty) {
       return const PhotoIllustration(planeKey: AppNetworkImage.placeholderKey);
     }
-    // Reduced motion: the photo appears instead of fading in.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return LayoutBuilder(
@@ -93,9 +76,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
         return Image(
           image: provider,
           fit: widget.fit,
-          // The skeleton, the fade and the cache-hit shortcut all live here:
-          // `frame` is null until the first frame of the photo is ready, which
-          // is the one signal every provider reports (a chunk event is not).
+          // `frame` is null until the first frame is ready: the one signal every
+          // provider reports, unlike a chunk event.
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
               _framedPhoto(
                 child: child,
@@ -112,10 +94,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     );
   }
 
-  /// Starts the download of the next photo, at most once per url.
-  ///
-  /// A failure is swallowed on purpose: the warmer is an optimisation, and the
-  /// photo still shows its own placeholder when it is built.
+  /// Warms the next photo at most once per url. A failure is swallowed on purpose: the
+  /// warmer is only an optimisation.
   void _warmNextPhoto(
     BuildContext context,
     String visibleUrl,
@@ -134,9 +114,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     );
   }
 
-  /// Decodes at the painted size, not at the origin size (capped at 1080).
-  ///
-  /// 320 logical pixels on a 3x screen request 960 physical pixels.
+  /// Decodes at the painted size, not the origin size: 320 logical pixels on a
+  /// 3x screen request 960 physical pixels (capped at 1080).
   static int _decodedWidth(BuildContext context, double? logicalWidth) {
     if (logicalWidth == null) return networkImageMaxCacheWidth;
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
@@ -145,12 +124,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   }
 }
 
-/// What the photo paints before, during and after its first frame.
-///
-/// A cache hit is painted at once: there is nothing to wait for, so neither a
-/// placeholder nor a fade would be honest. Otherwise the reserved box shows the
-/// static illustration until the frame arrives and the photo fades in over
-/// `motion_fast`; with reduced motion it simply appears.
+/// What the photo paints around its first frame: a cache hit at once; otherwise the
+/// static illustration until the frame arrives, then a fade over `motion_fast`.
 Widget _framedPhoto({
   required Widget child,
   required int? frame,
@@ -178,11 +153,8 @@ Widget _framedPhoto({
 const double _hiddenOpacity = 0;
 const double _visibleOpacity = 1;
 
-/// Static state of a photo downloading: the design system plane carrying the
-/// splash cat, no spinner and no shimmer (design system §5).
-///
-/// The same illustration the placeholder uses, so the reserved box is never an
-/// empty plane the reader could read as a loaded photo.
+/// A photo still downloading: the plane carrying the splash cat, no spinner and no
+/// shimmer, so an empty box never reads as a loaded photo.
 const Widget _loadingSkeleton = PhotoIllustration(
   planeKey: AppNetworkImage.loadingKey,
 );

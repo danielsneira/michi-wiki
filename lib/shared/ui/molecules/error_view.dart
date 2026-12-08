@@ -6,11 +6,11 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 
 /// Failure state: the message that belongs to the [AppException] and a
-/// `Reintentar` action where retrying can change the answer. The caller decides
+/// `Reintentar` action where retrying can change the answer; the caller decides
 /// what a retry means.
 ///
-/// The surface is the platform's alert, taken from [adaptive.dart]; this file
-/// reads no provider, so the molecule mounts without a `ProviderScope`.
+/// The surface is the platform's alert from [adaptive.dart]; this file reads no
+/// provider, so the molecule mounts without a `ProviderScope`.
 class ErrorView extends StatelessWidget {
   const ErrorView({
     required this.exception,
@@ -20,12 +20,10 @@ class ErrorView extends StatelessWidget {
     super.key,
   });
 
-  /// The domain failure to render.
   final AppException exception;
 
-  /// Invoked once per tap on `Reintentar`, and only while it is enabled.
-  ///
-  /// Ignored for the failures that carry no action: see [offersRetry].
+  /// Invoked once per tap on `Reintentar`, and only while it is enabled. Ignored
+  /// for the failures that carry no action: see [offersRetry].
   final VoidCallback onRetry;
 
   /// Seconds left of the rate limit penalty. `0` leaves the action enabled.
@@ -42,7 +40,6 @@ class ErrorView extends StatelessWidget {
       exception is ServerException &&
       exception.statusCode == ApiConstants.rateLimitStatus;
 
-  /// Whether [exception] is the invalid or missing key answer.
   static bool isAuthFailure(AppException exception) =>
       exception is ServerException && exception.statusCode == authStatus;
 
@@ -53,10 +50,8 @@ class ErrorView extends StatelessWidget {
   /// instead of drawn and disabled.
   static bool offersRetry(AppException exception) => !isAuthFailure(exception);
 
-  /// Copy for the failure. Exhaustive over the sealed [AppException].
-  ///
-  /// A 429 carries the seconds left, so the user reads the same number the action
-  /// is waiting on.
+  /// Copy for the failure, exhaustive over the sealed [AppException]. A 429
+  /// carries the seconds left, so the user reads the number the action waits on.
   static String messageFor(
     AppException exception, {
     int retryCooldownSeconds = 0,

@@ -10,10 +10,8 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 
 /// Whether the active theme asks for the iOS look.
 ///
-/// This file is the only place that branches on the platform, with
-/// `core/navigation/app_router.dart` as the documented exception. Both branches
-/// of a pair receive the same data and fire the same action: the adaptive layer
-/// decides how a piece looks, never what it reads.
+/// The adaptive layer decides how a piece looks, never what it reads: both branches
+/// receive the same data and fire the same action.
 bool isCupertino(BuildContext context) =>
     Theme.of(context).platform == TargetPlatform.iOS;
 
@@ -29,10 +27,8 @@ AppTypographyExtension _typographyOf(BuildContext context) =>
     Theme.of(context).extension<AppTypographyExtension>() ??
     AppTypographyExtension.standard();
 
-/// Runs the clear action of a search field with its haptic feedback.
-///
-/// Design system §5 asks for the selection click on both platforms, so it is
-/// fired here: no branch can draw the control and forget the feedback.
+/// Runs the clear action with its haptic feedback: the selection click is asked for
+/// on both platforms, so no branch can draw the control and forget it.
 void _clearWithFeedback(VoidCallback onClear) {
   unawaited(HapticFeedback.selectionClick());
   onClear();
@@ -48,10 +44,8 @@ class AppTopBar extends StatelessWidget {
     super.key,
   });
 
-  /// Text shown in the bar.
   final String title;
 
-  /// Type scale of the title. The detail passes its headline token.
   final TextStyle? titleStyle;
 
   /// Back action. When null the bar draws no leading control.
@@ -79,8 +73,8 @@ class AppTopBar extends StatelessWidget {
       return CupertinoNavigationBar(
         backgroundColor: colors.surfaceContainer,
         middle: heading,
-        // The bar's own back chevron: no hand-drawn control. The action stays
-        // the caller's, so a deep-linked page still offers a way back.
+        // The bar's own chevron: no hand-drawn control. The action stays the
+        // caller's, so a deep-linked page still offers a way back.
         leading: back == null
             ? null
             : CupertinoNavigationBarBackButton(
@@ -93,16 +87,18 @@ class AppTopBar extends StatelessWidget {
     return AppBar(
       backgroundColor: colors.surfaceContainer,
       title: heading,
-      // The same `BackButton` the AppBar implies on its own, passed explicitly
-      // so a deep-linked page, whose route cannot pop, keeps a way back.
+      // Passed explicitly so a deep-linked page, whose route cannot pop, keeps a
+      // way back.
+      // Passed explicitly so a deep-linked page, whose route cannot pop, keeps a
+      // way back.
       leading: back == null ? null : BackButton(onPressed: back),
     );
   }
 }
 
-/// The platform's search field: [CupertinoSearchTextField] on iOS, a
-/// [TextField] with an [InputDecoration] on Android. Both branches also drop the
-/// focus on an outside tap: on iOS the keyboard has no return key to hide it.
+/// The platform's search field: [CupertinoSearchTextField] on iOS, a [TextField] with
+/// an [InputDecoration] on Android. Both branches drop the focus on an outside tap: on
+/// iOS the keyboard has no return key to hide it.
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
     required this.controller,
@@ -115,19 +111,16 @@ class AppSearchField extends StatelessWidget {
     super.key,
   });
 
-  /// Text being edited; the screen owns it.
   final TextEditingController controller;
 
-  /// Focus owner of the field; the screen owns it.
   final FocusNode focusNode;
 
-  /// Invoked on every keystroke.
   final ValueChanged<String> onChanged;
 
   /// Clears the text and restores the focus.
   final VoidCallback onClear;
 
-  /// Whether the clear control is drawn. The screen tracks the text presence.
+  /// Whether the clear control is drawn: the screen tracks the text presence.
   final bool showClearButton;
 
   /// Keys for the editable field and its clear control, used by the tests.
@@ -237,10 +230,8 @@ class AppLoadingIndicator extends StatelessWidget {
   }
 }
 
-/// Pull to refresh over the same sliver structure on both platforms.
-///
-/// Only the affordance changes: a [CupertinoSliverRefreshControl] sliver on iOS,
-/// a [RefreshIndicator] on Android. Both call the same [onRefresh].
+/// Pull to refresh over the same sliver structure on both platforms: a
+/// [CupertinoSliverRefreshControl] sliver on iOS, a [RefreshIndicator] on Android.
 class AppRefreshControl extends StatelessWidget {
   const AppRefreshControl({
     required this.onRefresh,
@@ -249,13 +240,11 @@ class AppRefreshControl extends StatelessWidget {
     super.key,
   });
 
-  /// Action fired by the pull gesture.
   final Future<void> Function() onRefresh;
 
   /// Content of the scroll view, in order, without any refresh sliver.
   final List<Widget> slivers;
 
-  /// Key of the scroll view itself, for tests and for scrolling.
   final Key? scrollKey;
 
   @override
@@ -293,22 +282,20 @@ class AppErrorDialog extends StatelessWidget {
     super.key,
   });
 
-  /// Copy of the failure, resolved by the caller from the exception type.
   final String message;
 
   /// Invoked once per tap on `Reintentar`, and only while it is enabled.
   ///
-  /// A `null` action means the failure cannot improve by retrying — the invalid
-  /// key `403` is the case — so it is not drawn at all: disabling it would still
-  /// advertise a tap that only spends one of the ten requests per minute.
+  /// A `null` action is not drawn at all: disabling it would still advertise a tap that
+  /// spends one of the ten requests per minute.
   final VoidCallback? onRetry;
 
-  /// Whether `Reintentar` is tappable. A rate limit penalty disables it while
-  /// the visible counter is still above zero.
+  /// Whether `Reintentar` is tappable: a rate limit penalty disables it while the
+  /// visible counter is above zero.
   final bool retryEnabled;
 
-  /// Optional secondary action, drawn before the retry: the detail offers a way
-  /// back out of a failure.
+  /// Optional secondary action, drawn before the retry: the detail offers a way back
+  /// out of a failure.
   final VoidCallback? onBack;
 
   @override

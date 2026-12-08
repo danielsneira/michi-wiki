@@ -213,7 +213,6 @@ void main() {
       reason: 'the 429 opens the shared cooldown from the pagination too',
     );
 
-    // Sitting at the end of a failed list must not hammer the endpoint.
     await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -600));
     await tester.pump();
     await tester.pump();
@@ -278,7 +277,6 @@ void main() {
     expect(repository.queries, contains('Siamese'));
     expect(find.byType(BreedCard), findsNWidgets(2));
 
-    // The page belongs to the list the user is no longer looking at.
     pending.complete(_latePage());
     await tester.pumpAndSettle();
 

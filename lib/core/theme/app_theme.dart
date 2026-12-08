@@ -29,9 +29,8 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.surface,
-      // The iOS branch of the adaptive layer reads the same palette through
-      // the Cupertino theme; without this the Cupertino widgets fall back to
-      // the framework defaults.
+      // The iOS branch of the adaptive layer reads the palette through this theme;
+      // without it the Cupertino widgets fall back to the framework defaults.
       cupertinoOverrideTheme: cupertino,
       textTheme: TextTheme(
         displayLarge: typography.display,

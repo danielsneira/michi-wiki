@@ -22,10 +22,9 @@ abstract class Breed with _$Breed {
     int? imageHeight,
   }) = _Breed;
 
-  /// Hand-written on purpose: the tolerant decode (`_toInt`, which accepts a
-  /// `num` or a numeric `String` and returns `null` for anything else) stays
-  /// visible and outside codegen. A single `5.0` read as `as int?` kills all
-  /// 107 rows.
+  /// Hand-written on purpose: the tolerant decode (`_toInt` accepts a `num` or a
+  /// numeric `String` and returns `null` otherwise) stays visible and outside
+  /// codegen. A single `5.0` read as `as int?` kills all 107 rows.
   factory Breed.fromJson(Map<String, dynamic> json) {
     // `image` is absent (not null) in 41 of 107 real breeds.
     final image = json['image'] as Map<String, dynamic>?;
@@ -52,12 +51,12 @@ abstract class Breed with _$Breed {
   }
 }
 
-/// Hand-written for the same reason as [Breed.fromJson]: the `image` block is
-/// only emitted when it carries a value.
+/// Hand-written for the same reason as [Breed.fromJson]: the `image` block is only
+/// emitted when it carries a value.
 ///
-/// It is an extension because `freezed` generates `_Breed implements Breed`, so
-/// a member declared on the class would have to be reimplemented by hand. The
-/// call site stays `breed.toJson()`.
+/// An extension because `freezed` generates `_Breed implements Breed`, so a member
+/// declared on the class would have to be reimplemented by hand. The call site
+/// stays `breed.toJson()`.
 extension BreedJson on Breed {
   Map<String, dynamic> toJson() => {
     'id': id,

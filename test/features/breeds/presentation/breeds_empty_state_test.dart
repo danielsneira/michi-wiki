@@ -9,8 +9,6 @@ void main() {
     testWidgets('an empty query shows the title and no spelling hint', (
       tester,
     ) async {
-      // Nothing was searched: the spelling hint belongs to a query that found
-      // no match, so an empty payload must not suggest checking the spelling.
       await pumpSharedUi(tester, const BreedsEmptyState(query: ''));
 
       expect(find.text(AppStrings.emptyTitle), findsOneWidget);

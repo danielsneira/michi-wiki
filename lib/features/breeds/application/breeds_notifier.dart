@@ -9,26 +9,19 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breeds_notifier.g.dart';
 
-/// Automatic retries are off: a failure must reach the UI as `AsyncError`
-/// (and a 429 must not be hammered); retry is manual via `invalidate`.
+/// Automatic retries are off: a failure must reach the UI as `AsyncError`, and a
+/// 429 must not be hammered. Retry is manual, via `invalidate`.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// The single state machine of the catalog: the paginated list and the search
-/// are the same state, with the query as its input.
+/// The single state machine of the catalog: the paginated list and the search are
+/// the same state, with the query as its input.
 ///
-/// `build()` is the first page (page `0`) of whatever the query asks for;
-/// [loadMore] accumulates the next one without ever emptying the list, and
-/// [refresh] drops the cache and starts over. The retry of a first load is
-/// still `ref.invalidate(breedsNotifierProvider)`.
-///
-/// `name:` keeps the provider identifier the widgets and tests already read:
-/// the generator strips a trailing `Notifier` from the class name, which would
-/// otherwise publish this as `breedsProvider`.
+/// `name:` keeps the identifier widgets already read: the generator strips a
+/// trailing `Notifier` and would publish this as `breedsProvider`.
 @Riverpod(keepAlive: true, retry: _noRetry, name: 'breedsNotifierProvider')
 class BreedsNotifier extends _$BreedsNotifier {
-  /// The count `/breeds` reported on the last read; `null` on the search, whose
-  /// response carries no `pagination-count`. It is the only source of `hasMore`
-  /// on the list, so no page ever compares itself with a guessed 107.
+  /// The count `/breeds` reported; `null` on the search, whose response carries
+  /// no `pagination-count`. It is the only source of `hasMore` on the list.
   int? _totalCount;
 
   @override
@@ -36,20 +29,16 @@ class BreedsNotifier extends _$BreedsNotifier {
     // Watched, not read: a repository override (a test, a scope) has to rebuild
     // this state instead of leaving the previous one in place.
     ref.watch(breedsRepositoryProvider);
-    // The stabilized query is the input of the state machine: a change rebuilds
-    // this provider, which is what makes the list and the search one path.
     _totalCount = null;
     return _firstPage(ref.watch(breedsAppliedQueryProvider));
   }
 
-  /// Appends the next page of the list on screen.
+  /// Appends the next page. A no-op while a page is in flight, when `hasMore` is
+  /// false, or when the query changed after the page left.
   ///
-  /// It is a no-op while a page is in flight, when `hasMore` is false, or when
-  /// the query changed after the page left: a page belongs to the list it was
-  /// requested for. A failure keeps every item already on screen and exposes
-  /// itself as [BreedsState.loadMoreError], so the screen paints a notice over
-  /// the list instead of replacing it. The failure closes `hasMore`: scrolling
-  /// is not a retry, and the way out is the pull gesture.
+  /// A failure keeps every item on screen and exposes itself as
+  /// [BreedsState.loadMoreError]; it also closes `hasMore`, because scrolling is
+  /// not a retry.
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null || current.isLoadingMore || !current.hasMore) return;
@@ -60,8 +49,6 @@ class BreedsNotifier extends _$BreedsNotifier {
     try {
       final page = await _read(query: query, page: nextPage);
       final latest = state.value;
-      // The query changed while the page was in flight: its items belong to a
-      // list the user is no longer looking at.
       if (latest == null || latest.query != query) return;
 
       final items = [...latest.items, ...page.items];
@@ -82,9 +69,8 @@ class BreedsNotifier extends _$BreedsNotifier {
     } on AppException catch (error) {
       final latest = state.value;
       if (latest == null || latest.query != query) return;
-      // The items are still on screen, so the failure is data for a notice, not
-      // a state that replaces them: a failed page never empties the list, and a
-      // `429` has already opened the cooldown that the notice renders.
+      // The items are still on screen, so the failure is data for a notice, not a
+      // state that replaces them.
       state = AsyncData(
         latest.copyWith(
           isLoadingMore: false,
@@ -95,13 +81,10 @@ class BreedsNotifier extends _$BreedsNotifier {
     }
   }
 
-  /// Pull to refresh: drops the cached pages and reads page `0` again for the
-  /// query on screen.
+  /// Pull to refresh: drops the cached pages and reads page `0` again.
   ///
-  /// A gesture that lands while a request is in flight is ignored: the free
-  /// plan answers `429` after ten requests per minute, so a second read is a
-  /// request thrown away. `ref.invalidate` is not enough here — with a warm
-  /// cache it would re-read the same page for an hour.
+  /// Ignored while a request is in flight (the free plan allows ten per minute),
+  /// and `ref.invalidate` alone would re-read the warm cache for an hour.
   Future<void> refresh() async {
     if (state.isLoading) return;
     final query = state.value?.query ?? '';
@@ -111,7 +94,6 @@ class BreedsNotifier extends _$BreedsNotifier {
     state = await AsyncValue.guard(() => _firstPage(query));
   }
 
-  /// Page `0` for [query], shaped as the state the UI renders.
   Future<BreedsState> _firstPage(String query) async {
     final page = await _read(query: query, page: 0);
     _totalCount = page.totalCount;
@@ -127,10 +109,9 @@ class BreedsNotifier extends _$BreedsNotifier {
     );
   }
 
-  /// One read of [page] for [query]: the catalog endpoint while the query is
-  /// empty, the search endpoint otherwise. Every failure is an [AppException]
-  /// by the time it leaves the repository, and a `429` opens the shared
-  /// cooldown here so it fires from the list, the search and the pagination.
+  /// One read of [page] for [query]: `/breeds` while the query is empty, the search
+  /// endpoint otherwise. A `429` opens the shared cooldown here, so it fires from
+  /// the list, the search and the pagination alike.
   Future<BreedsPage> _read({required String query, required int page}) async {
     final repository = ref.read(breedsRepositoryProvider);
     try {
@@ -150,13 +131,10 @@ class BreedsNotifier extends _$BreedsNotifier {
     }
   }
 
-  /// Whether another page exists once [accumulated] items are on screen.
-  ///
-  /// `/breeds` sends `pagination-count`, so its end is `items.length <
-  /// totalCount`; the search sends no such header (measured), so its end is a
-  /// short page. Both compare against the limit **this app requested**: the
-  /// server may answer a different `pagination-limit`, and that value says how
-  /// many items came back, not how many were asked for.
+  /// `/breeds` sends `pagination-count`, so its end is `items.length < totalCount`;
+  /// the search sends no such header, so its end is a short page. Both compare
+  /// against the limit **this app requested**, not the `pagination-limit` the server
+  /// reports.
   bool _hasMore({
     required BreedsPage page,
     required String query,
@@ -167,7 +145,7 @@ class BreedsNotifier extends _$BreedsNotifier {
     return page.items.length == ApiConstants.breedsPageSize;
   }
 
-  /// A `429` opens the shared cooldown once; reaching `0` only enables the
+  /// A `429` opens the shared cooldown once; reaching `0` only re-enables the
   /// action, so nothing here retries on its own.
   void _openCooldownOnRateLimit(AppException error) {
     if (error is! ServerException) return;

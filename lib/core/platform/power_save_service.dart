@@ -3,10 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'power_save_service.g.dart';
 
-/// The one raw native bridge of the app: the device power-save state.
-///
-/// The channel name and the method name never leave this file; every caller
-/// talks to [PowerSaveService] instead of a `String` method name.
+/// The one raw native bridge of the app, whose name never leaves this file.
 const MethodChannel _powerSaveChannel = MethodChannel(
   'com.danielsneira/michi_wiki',
 );
@@ -16,14 +13,11 @@ const String _isPowerSaveModeMethod = 'isPowerSaveMode';
 
 /// Typed wrapper over the native power-save flag.
 ///
-/// The bridge is an optimisation, never a requirement: a platform that does not
-/// implement the method ([MissingPluginException]), a platform error
-/// ([PlatformException]) or a `null` answer all resolve to `false`, so the app
-/// keeps working and simply keeps its normal prefetch behaviour.
+/// The bridge is an optimisation, never a requirement: a missing plugin, a platform
+/// error or a `null` answer all resolve to `false`.
 class PowerSaveService {
   const PowerSaveService();
 
-  /// Whether the OS is currently in power-save (low power) mode.
   Future<bool> isPowerSaveMode() async {
     try {
       final result = await _powerSaveChannel.invokeMethod<bool>(
@@ -39,19 +33,16 @@ class PowerSaveService {
 }
 
 /// The wrapper itself, injected so tests replace it with a hand-written fake.
-///
-/// `keepAlive`: the wrapper holds no state, so a listener that comes and goes
-/// must not rebuild it.
+/// `keepAlive`: it holds no state, so a listener that comes and goes must not rebuild it.
 @Riverpod(keepAlive: true)
 PowerSaveService powerSaveService(Ref ref) => const PowerSaveService();
 
-/// The resolved power-save state the UI watches.
+/// The resolved power-save state the UI watches, kept alive because the answer is
+/// device-wide.
 ///
-/// Deliberately kept alive: the answer is device-wide and cheap, and a grid
-/// rebuilt by a search must not ask the platform again. A caller treats an error
-/// as **not** in power save, because [PowerSaveService] maps every failure to
-/// `false`; a still-loading state is never treated as permission to prefetch,
-/// since a `precacheImage` cannot be cancelled later.
+/// A caller treats an error as **not** in power save, since the service maps every
+/// failure to `false`; a still-loading state is never permission to prefetch, because a
+/// `precacheImage` cannot be cancelled later.
 @Riverpod(keepAlive: true)
 Future<bool> powerSaveMode(Ref ref) =>
     ref.watch(powerSaveServiceProvider).isPowerSaveMode();

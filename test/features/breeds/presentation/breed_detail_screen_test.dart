@@ -239,7 +239,6 @@ Future<void> _scrollToBottom(WidgetTester tester) async {
   final position = tester
       .state<ScrollableState>(find.byType(Scrollable))
       .position;
-  // The test font is square, so one drag is not always enough.
   for (var attempt = 0; attempt < 20; attempt++) {
     final before = position.pixels;
     await tester.drag(
@@ -273,7 +272,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BackButton), findsOneWidget);
-      // The bar title and the `Nombre Raza` row both carry the name.
       expect(find.text('Siamese'), findsNWidgets(2));
     });
 
@@ -444,7 +442,6 @@ void main() {
       expect(find.text(AppStrings.adaptabilityLabel), findsOneWidget);
       expect(find.text(AppStrings.lifeSpanLabel), findsOneWidget);
 
-      // The detail uses its own country label, not the card's one.
       expect(find.text(AppStrings.originLabel), findsNothing);
       expect(find.text('Thailand'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);

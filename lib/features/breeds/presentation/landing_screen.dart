@@ -15,18 +15,13 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The landing: a fixed search header and the scrollable breed grid below it.
 ///
-/// It renders the single state of [breedsNotifierProvider]: the list and the
-/// search are one state machine, so nothing here filters in memory and nothing
-/// here knows a `page` or a `limit`. Typing writes the raw query and the request
-/// leaves once `AppDurations.searchDebounce` stabilizes it.
+/// It renders the single state of [breedsNotifierProvider]: nothing here filters in
+/// memory and nothing here knows a `page` or a `limit`. A load paints skeleton cards
+/// instead of a full-screen spinner, because the list structure is already known.
 ///
-/// A load — the first one, a search or the next page — paints skeleton cards
-/// instead of a full screen spinner: the list structure is already known.
-///
-/// A failure is always visible. A first load, a search or a refresh replaces the
-/// grid with [BreedsErrorState]; a failed **next page** keeps the list and paints
-/// [FailureNotice] over it, because the items on screen are still worth reading.
-/// The header never goes away, so the field keeps its text either way.
+/// A failure is always visible: a first load, a search or a refresh replaces the grid
+/// with [BreedsErrorState], a failed **next page** keeps the list and paints
+/// [FailureNotice] over it. The header never goes away.
 class LandingScreen extends ConsumerWidget {
   const LandingScreen({super.key});
 
@@ -55,16 +50,14 @@ class LandingScreen extends ConsumerWidget {
                   context,
                   ref,
                   imageFactory,
-                  // Nothing on screen yet: the skeleton footer is the whole
-                  // list for this frame.
+                  // Nothing on screen yet: the skeleton footer is the whole list.
                   breeds: const [],
                   hasMore: true,
                   isLoadingMore: true,
                 ),
-                // A failure takes the screen over, whichever read it came
-                // from. Keeping the items that were already there would show a
-                // list that does not answer the query on screen, with no word
-                // about why: that is a search that looks broken.
+                // A failure takes the screen over, whichever read it came from:
+                // keeping the items would show a list that does not answer the query
+                // on screen, which reads as a broken search.
                 error: (error, stackTrace) => BreedsErrorState(error: error),
                 data: (state) => state.items.isEmpty
                     ? BreedsEmptyState(query: state.query)
@@ -84,11 +77,9 @@ class LandingScreen extends ConsumerWidget {
     );
   }
 
-  /// The grid, wired to the actions the state machine owns.
-  ///
-  /// A pull gesture that lands while a request is in flight is ignored inside
-  /// `refresh()`, because the free plan answers `429` after ten requests per
-  /// minute.
+  /// The grid, wired to the actions the state machine owns. A pull gesture that
+  /// lands while a request is in flight is ignored inside `refresh()`: the free
+  /// plan answers `429` after ten requests per minute.
   Widget _grid(
     BuildContext context,
     WidgetRef ref,

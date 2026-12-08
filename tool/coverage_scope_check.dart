@@ -1,11 +1,7 @@
-// Per-scope coverage gate for Catbreeds.
-//
-// `fvm dart run cover check --min-coverage 80 --exclude-generated` only takes a
-// single global threshold, so the stricter 90 % requirement for `lib/core/` and
-// `lib/features/breeds/{data,application}/` lives here: this script reads
-// `coverage/lcov.info`, sums the lines per scope prefix and exits non-zero when
-// any scope is below its minimum. It is not a second coverage framework, only a
-// parser for a text file, and it never touches the network.
+// Per-scope coverage gate. `cover check --min-coverage 80 --exclude-generated` only
+// takes one global threshold, so the stricter 90 % rule for `lib/core/` and
+// `lib/features/breeds/{data,application}/` lives here: it reads `coverage/lcov.info`,
+// sums the lines per scope prefix and exits non-zero when a scope is below its minimum.
 //
 // Usage:
 //   fvm flutter test --coverage
@@ -83,7 +79,6 @@ final class FileLineCoverage {
     required this.linesHit,
   });
 
-  /// Repository-relative path of the source file.
   final String path;
 
   /// Instrumented lines reported with a `DA:` record.
@@ -126,10 +121,8 @@ final class ScopeCoverage {
   /// Sum of the covered lines of every file in the scope.
   final int linesHit;
 
-  /// Table label of the scope.
   String get label => scope.label;
 
-  /// Minimum line coverage of the scope, in percent.
   int get minimumPercent => scope.minimumPercent;
 
   /// Line coverage in percent; zero when the scope has no lines at all.
@@ -146,10 +139,8 @@ final class ScopeCoverage {
 bool isGeneratedPath(String path) =>
     path.endsWith('.g.dart') || path.endsWith('.freezed.dart');
 
-/// Turns an lcov `SF:` value into a repository-relative path.
-///
-/// `fvm flutter test --coverage` writes absolute paths; the scopes are defined
-/// against `lib/`, so everything before the reported `lib/` is dropped.
+/// Turns an lcov `SF:` value into a repository-relative path: `--coverage` writes
+/// absolute paths and the scopes are defined against `lib/`.
 String normalizeLcovPath(String rawPath) {
   final String path = rawPath.replaceAll(r'\', '/');
   final int marker = path.lastIndexOf('/lib/');

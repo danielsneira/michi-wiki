@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Type scale (design system section 3).
+/// Type scale: Source Serif 4 for display and headline, Inter for everything else.
 ///
-/// Display and headline use Source Serif 4; everything else uses Inter.
-/// `google_fonts` falls back to the platform family when the font cannot be
-/// loaded, so the first paint never waits for a download.
+/// `google_fonts` falls back to the platform family when the font cannot be loaded,
+/// so the first paint never waits for a download.
 abstract final class AppTypography {
   static const double _rem = 16;
 

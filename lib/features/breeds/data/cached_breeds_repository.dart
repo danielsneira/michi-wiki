@@ -5,15 +5,13 @@ import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 
 /// The 1 h in-memory cache, as a decorator in front of the remote repository.
 ///
-/// **What it caches:** catalog pages, keyed by `(page, limit)`, and details,
-/// keyed by `id`. **What it never caches:** searches — every `q` is unique, so
-/// a map keyed by free text grows without a ceiling — and failures: only a
-/// successful answer is stored, so `Reintentar` after a `429` or a
-/// `NetworkException` really leaves for the network.
+/// It caches catalog pages, keyed by `(page, limit)`, and details, keyed by `id`. It
+/// never caches a search — every `q` is unique, so a map keyed by free text grows
+/// without a ceiling — and never a failure, so `Reintentar` after a `429` really
+/// leaves for the network.
 ///
-/// The clock arrives by constructor ([Clock]), so the TTL boundary is a test
-/// that moves time, not one that sleeps, and this class never reads
-/// `DateTime.now()` on its own.
+/// The clock arrives by constructor, so the TTL boundary is a test that moves time
+/// instead of one that sleeps.
 class CachedBreedsRepository implements IBreedsRepository {
   CachedBreedsRepository(
     this._inner, {
@@ -56,18 +54,17 @@ class CachedBreedsRepository implements IBreedsRepository {
     return answer;
   }
 
-  /// Drops everything. Pull-to-refresh depends on this: refreshing with a warm
-  /// cache would otherwise be a silent no-op for an hour.
+  /// Drops everything: refreshing over a warm cache would otherwise be a silent
+  /// no-op for an hour.
   @override
   void clearCache() {
     _pages.clear();
     _breeds.clear();
   }
 
-  /// The stored value while it is inside the window, otherwise `null`.
-  ///
-  /// An expired entry is dropped on the way out, so the cache neither serves nor
-  /// keeps a value past [_ttl] from its write.
+  /// The stored value while it is inside the window, otherwise `null`. An expired
+  /// entry is dropped on the way out, so the cache neither serves nor keeps a value
+  /// past the TTL from its write.
   T? _fresh<T, K>(Map<K, _Entry<T>> store, K key) {
     final entry = store[key];
     if (entry == null) return null;

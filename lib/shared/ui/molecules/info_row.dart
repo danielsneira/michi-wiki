@@ -8,8 +8,7 @@ enum InfoRowLayout {
   /// Label above value: the card foot column.
   stacked,
 
-  /// Label left, value right, one [AppSpacing.dataRowHeight] row with the
-  /// data-row hairline: the detail sheet row.
+  /// Label left, value right, one [AppSpacing.dataRowHeight] row with the hairline.
   inline,
 }
 
@@ -33,10 +32,8 @@ class InfoRow extends StatelessWidget {
   /// Raw value. `null`, empty or whitespace-only draws nothing at all.
   final String? value;
 
-  /// Arrangement of label and value.
   final InfoRowLayout layout;
 
-  /// Whether [value] carries something worth drawing.
   static bool hasValue(String? value) =>
       value != null && value.trim().isNotEmpty;
 

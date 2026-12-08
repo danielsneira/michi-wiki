@@ -379,7 +379,6 @@ void main() {
       await _search(tester, 'siam');
 
       expect(_renderedNames(tester), ['Siamese']);
-      // The filter is server-side now: the query left, the page did not.
       expect(repository.lastSearchQuery, 'siam');
       expect(repository.pageCalls, 1);
     });
@@ -433,7 +432,6 @@ void main() {
       expect(find.text('No se encontraron razas para "zzz"'), findsOneWidget);
       expect(find.text(AppStrings.emptySearchHint), findsOneWidget);
       expect(find.byType(BreedCard), findsNothing);
-      // Zero results is not a failure: there is nothing to retry.
       expect(find.text(AppStrings.retryActionLabel), findsNothing);
       expect(find.byType(TextButton), findsNothing);
     });
@@ -544,8 +542,6 @@ void main() {
     testWidgets('exactly 1024 logical pixels still lays out two columns', (
       tester,
     ) async {
-      // The medium range is inclusive at its upper edge: a tablet viewport of
-      // 1024 px wide must not jump to the three column grid.
       await _pumpLanding(
         tester,
         repository: FakeBreedsRepository(breeds: _threeBreeds),
@@ -560,8 +556,6 @@ void main() {
     testWidgets('a compact phone in landscape raises the grid to two columns', (
       tester,
     ) async {
-      // 568 logical pixels is `compact`, so the width alone would say one
-      // column; on its side the same phone shows two.
       await _pumpLanding(
         tester,
         repository: FakeBreedsRepository(breeds: _threeBreeds),
@@ -602,7 +596,6 @@ void main() {
     testWidgets('a landscape tablet keeps the columns its width gives it', (
       tester,
     ) async {
-      // The floor is a minimum, not a cap: 1200 logical pixels stays at three.
       await _pumpLanding(
         tester,
         repository: FakeBreedsRepository(breeds: _threeBreeds),
@@ -766,8 +759,6 @@ void main() {
       expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
-      // The list keeps scrolling while the page is in flight: the state's
-      // `isLoadingMore` is what stops a second request.
       await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -800));
       await tester.pump();
 
@@ -827,8 +818,6 @@ void main() {
         reason: 'a failed page never empties the list',
       );
 
-      // Sitting at the end of a failed list must not hammer the endpoint: an
-      // error is not a page in flight, so the proximity trigger does not fire.
       await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -600));
       await tester.pump();
       await tester.pump();
@@ -880,13 +869,9 @@ void main() {
     testWidgets('a refresh that lands while the request is in flight spends '
         'no second request', (tester) async {
       final repository = _SlowSecondFetchRepository(_threeBreeds);
-      // Three columns: the whole fixture list fits on screen, so the card count
-      // below is not a viewport artefact.
       await _pumpLanding(tester, repository: repository);
       expect(repository.pageCalls, 1);
 
-      // The pull gesture fires this very action, taken from the grid while it
-      // is still mounted.
       final refresh = tester
           .widget<BreedGrid>(find.byType(BreedGrid))
           .onRefresh;
@@ -897,8 +882,6 @@ void main() {
       expect(repository.pageCalls, 2);
       expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
 
-      // The free plan allows 10 requests per minute: a second pull while the
-      // first one is still running must not spend another one.
       await refresh();
       expect(repository.pageCalls, 2);
 

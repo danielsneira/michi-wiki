@@ -12,8 +12,8 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 ///
 /// It waits [AppDurations.splash] and then replaces itself with the landing. No
 /// providers and no network: the illustration is a bundled asset. The entrance is
-/// shorter than the wait, so it never delays the hand-over, and with reduced
-/// motion the first frame is already the final one.
+/// shorter than the wait, so it never delays the hand-over; with reduced motion the
+/// first frame is already the final one.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -28,15 +28,13 @@ class _SplashScreenState extends State<SplashScreen>
   static const double _entranceBeginScale = 0.92;
   static const double _entranceEndScale = 1;
 
-  /// Progress the entrance ends at: the fade lands on full opacity and the
-  /// reduced-motion path jumps straight to it.
+  /// Progress the entrance ends at: the reduced-motion path jumps straight to it.
   static const double _entranceComplete = 1;
   static const Key _logoKey = Key('splash-logo');
   static const Key _titleEntranceKey = Key('splash-title-entrance');
   static const Key _logoEntranceKey = Key('splash-logo-entrance');
 
-  /// Where the illustration joins, as a fraction of the entrance: the delay
-  /// token divided by the entrance token, so both come from `AppDurations`.
+  /// Where the illustration joins, as a fraction of the entrance.
   static final double _illustrationStart =
       AppDurations.splashIllustrationDelay.inMicroseconds /
       AppDurations.splashEntrance.inMicroseconds;
@@ -82,8 +80,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // `MediaQuery` is only readable from here: the controller is started or
-    // resolved once, on the first pass, and never again.
+    // `MediaQuery` is only readable from here, and the controller is started or
+    // resolved once, on the first pass.
     if (_entranceHandled) return;
     _entranceHandled = true;
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -163,8 +161,7 @@ class _SplashEntrance extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: opacity,
-      // Keep the product name in the accessibility tree from the first frame:
-      // the screen reader announces it while it is still fading in.
+      // The product name stays in the accessibility tree from the first frame.
       alwaysIncludeSemantics: true,
       child: ScaleTransition(scale: scale, child: child),
     );

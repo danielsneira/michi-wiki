@@ -134,7 +134,6 @@ Future<GoRouter> _pumpApp(
   if (settle) {
     await tester.pumpAndSettle();
   } else {
-    // Two frames: one resolves the navigation, one paints the screen.
     await tester.pump();
     await tester.pump();
   }
@@ -190,8 +189,6 @@ void main() {
       expect(find.byType(CupertinoSearchTextField), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text(AppStrings.searchHint), findsOneWidget);
-      // The load paints the list structure, not a platform spinner: the
-      // skeleton is the same on both branches.
       expect(find.byType(BreedCardSkeleton), findsNWidgets(3));
       expect(find.byType(CupertinoActivityIndicator), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -200,8 +197,6 @@ void main() {
       repository.completer.complete(pageOf(repository.breeds));
       await tester.pumpAndSettle();
 
-      // The refresh control is a zero-extent sliver until the pull, so the
-      // scroll view's own sliver list is what proves which branch was built.
       final scroll = tester.widget<CustomScrollView>(
         find.byKey(BreedGrid.scrollKey),
       );

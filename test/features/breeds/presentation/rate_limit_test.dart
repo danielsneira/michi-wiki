@@ -102,33 +102,27 @@ void main() {
     expect(find.text(AppStrings.retryActionLabel), findsOneWidget);
     expect(repository.pageCalls, 1);
 
-    // No automatic retry: the counter runs and nothing is fetched.
     await _tick(tester);
     expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
     expect(repository.pageCalls, 1);
 
-    // Tapping while the counter is above zero is a no-op.
     await tester.tap(find.text(AppStrings.retryActionLabel));
     await tester.pump();
     expect(repository.pageCalls, 1);
 
-    // The number falls to zero, one second at a time.
     await _tick(tester, 58);
     expect(find.text(AppStrings.rateLimitMessage(1)), findsOneWidget);
     expect(repository.pageCalls, 1);
 
     await _tick(tester);
     expect(find.text(AppStrings.rateLimitMessage(0)), findsOneWidget);
-    // Reaching zero enables the action; it does not fire it.
     expect(repository.pageCalls, 1);
 
     await tester.tap(find.text(AppStrings.retryActionLabel));
-    // Loading, then the new failure, then the frame that shows its counter.
     await tester.pump();
     await tester.pump();
     await tester.pump();
 
-    // One request per user action, and a fresh cooldown for the new failure.
     expect(repository.pageCalls, 2);
     expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
   });
@@ -157,14 +151,12 @@ void main() {
       expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
 
       await tester.tap(find.text(AppStrings.backActionLabel));
-      // The route transition has to finish before the detail leaves the tree.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.byType(LandingScreen), findsOneWidget);
       expect(find.byType(BreedDetailScreen), findsNothing);
-      // The back action navigates; it never refetches on its own.
       expect(repository.pageCalls, 1);
       expect(repository.byIdCalls, 1);
     },
@@ -200,7 +192,6 @@ void main() {
       );
       expect(retry.onPressed, isNull, reason: 'the retry is disabled already');
 
-      // The live counter takes over at the same number: 60, then 59.
       await tester.pump();
       expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
 

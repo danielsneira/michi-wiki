@@ -232,7 +232,6 @@ void main() {
       await _pumpLanding(tester, repository: repository);
       expect(find.byType(BreedCard), findsNWidgets(3));
 
-      // The gesture the grid fires, taken from the grid while it is mounted.
       final refresh = tester
           .widget<BreedGrid>(find.byType(BreedGrid))
           .onRefresh;
@@ -283,7 +282,6 @@ void main() {
         reason: 'the end of the list is not the end of the catalog',
       );
 
-      // Scrolling is not a retry: the notice is a state, not a new request.
       await tester.drag(find.byKey(BreedGrid.scrollKey), const Offset(0, -600));
       await tester.pump();
       await tester.pump();

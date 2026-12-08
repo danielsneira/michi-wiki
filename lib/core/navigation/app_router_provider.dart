@@ -6,8 +6,7 @@ part 'app_router_provider.g.dart';
 
 /// The single router instance of the app.
 ///
-/// `keepAlive` reproduces the manual `Provider` this replaced: the navigation
-/// stack survives every rebuild of the widget tree above
+/// `keepAlive`: the navigation stack has to survive every rebuild of the tree above
 /// `MaterialApp.router`.
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) => createAppRouter();

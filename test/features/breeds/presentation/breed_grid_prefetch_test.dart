@@ -117,7 +117,6 @@ void main() {
 
       final cards = _paintedCards(tester);
       expect(cards, greaterThan(0));
-      // Exactly one request per painted card, and nothing else: no prefetch.
       expect(factory.callCount, cards);
       expect(find.byType(Image), findsNWidgets(cards));
       expect(tester.takeException(), isNull);
@@ -136,7 +135,6 @@ void main() {
 
     final cards = _paintedCards(tester);
     expect(cards, greaterThan(0));
-    // The painted cards plus at least one warmer request.
     expect(factory.callCount, greaterThan(cards));
     expect(find.byType(Image), findsNWidgets(cards));
     expect(tester.takeException(), isNull);

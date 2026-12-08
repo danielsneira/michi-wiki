@@ -330,7 +330,6 @@ void main() {
         await tester.tap(find.byKey(_clearKey));
         await tester.pumpAndSettle();
 
-        // Design system §5: `selección al tocar el botón de limpiar`.
         expect(haptics.calls, <String>[
           'HapticFeedbackType.selectionClick',
         ], reason: 'feedback on $platform');
@@ -364,7 +363,6 @@ void main() {
           reason: 'focus after tapping the input on $platform',
         );
 
-        // Inside the page and outside the input: the keyboard goes away.
         await tester.tapAt(const Offset(200, 700));
         await tester.pump();
 

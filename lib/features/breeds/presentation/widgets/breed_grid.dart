@@ -11,20 +11,13 @@ import 'package:michi_wiki/shared/ui/atoms/breed_card_skeleton.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
-/// The scrollable breed grid: 1, 2 or 3 columns depending on the logical width
-/// (FR-9 breakpoints) and the orientation, each card keeping the design system
-/// `3:2` photo.
+/// The scrollable breed grid: 1, 2 or 3 columns by logical width and orientation,
+/// each card keeping the `3:2` photo. Rows are laid out at their intrinsic height:
+/// a fixed `mainAxisExtent` overflows as soon as a name wraps or the text scale grows.
 ///
-/// Rows are laid out at their intrinsic height: a fixed `mainAxisExtent` would
-/// be a guess that overflows as soon as a name wraps or the text scale grows.
-///
-/// Pagination is driven from the row builder: when the last built row leaves
-/// [loadMoreThreshold] items or fewer behind, [onLoadMore] runs once the frame is
-/// done. The guard is the **state** ([hasMore] and [isLoadingMore]), never a
-/// local flag: two sources of truth is how a list asks for the same page twice.
-///
-/// While the platform reports power save, or until it answers at all, the cards
-/// paint their photo and stop warming the next one.
+/// Pagination is driven from the row builder, and the guard is the **state**, never a
+/// local flag: two sources of truth is how a list asks for the same page twice. Under
+/// power save, or until the platform answers, the cards stop warming the next photo.
 class BreedGrid extends ConsumerWidget {
   const BreedGrid({
     required this.breeds,
@@ -41,9 +34,8 @@ class BreedGrid extends ConsumerWidget {
   /// The scroll view, addressed by tests that need to scroll the list.
   static const Key scrollKey = Key('landing-breed-grid');
 
-  /// How many items may be left behind the built row before the next page is
-  /// asked for. Three is roughly a screen of one column cards away from the
-  /// end: enough to have the page by the time the reader gets there.
+  /// How many items may be left behind the built row before the next page is asked
+  /// for: roughly a screen of one-column cards from the end.
   static const int loadMoreThreshold = 3;
 
   /// Breeds in repository order.
@@ -52,28 +44,22 @@ class BreedGrid extends ConsumerWidget {
   /// Whether the server reported at least one more page.
   final bool hasMore;
 
-  /// Whether a page is already in flight: a second request would spend one of
-  /// the ten the free plan allows per minute for nothing.
+  /// Whether a page is already in flight: a second request would waste one of the ten
+  /// the free plan allows per minute.
   final bool isLoadingMore;
 
-  /// Asks for the next page. The notifier guards it too, so a stray call is a
-  /// no-op.
+  /// Asks for the next page; the notifier guards it too, so a stray call is a no-op.
   final Future<void> Function() onLoadMore;
 
-  /// Image factory read from `networkImageFactoryProvider` by the screen.
   final NetworkImageFactory imageFactory;
 
-  /// Called when a card is tapped.
   final void Function(Breed breed) onOpen;
 
-  /// Called when `Más...` is tapped.
   final void Function(Breed breed) onMore;
 
-  /// Pull to refresh. The screen wires it to the same single load.
   final Future<void> Function() onRefresh;
 
-  /// Columns for a portrait viewport of [logicalWidth]. The orientation floor
-  /// lives in [AppSpacing.listColumns], which `build` applies.
+  /// Columns for a portrait viewport of [logicalWidth].
   static int columnsFor(double logicalWidth) => AppSpacing.listColumns(
     logicalWidth: logicalWidth,
     orientation: Orientation.portrait,
@@ -124,8 +110,8 @@ class BreedGrid extends ConsumerWidget {
                 },
               ),
             ),
-            // The page in flight: the list keeps its structure with three
-            // skeleton cards instead of a spinner that hides it.
+            // The page in flight: the list keeps its structure with skeleton cards
+            // instead of a spinner that hides it.
             if (isLoadingMore && hasMore)
               SliverToBoxAdapter(child: _SkeletonFooter(spacing: spacing)),
           ],
@@ -134,11 +120,9 @@ class BreedGrid extends ConsumerWidget {
     );
   }
 
-  /// Asks for the next page when the row being built leaves
-  /// [loadMoreThreshold] items or fewer behind.
-  ///
-  /// The write happens after the frame: the build that discovered the proximity
-  /// must not mutate the state it is reading.
+  /// Asks for the next page when the row being built leaves [loadMoreThreshold] items
+  /// or fewer behind. The write happens after the frame: the build that discovered the
+  /// proximity must not mutate the state it is reading.
   void _requestNextPageIfNearEnd(
     BuildContext context,
     int rowIndex,
@@ -185,11 +169,9 @@ class _SkeletonFooter extends StatelessWidget {
   }
 }
 
-/// Whether the warmer may run, given the power-save state.
-///
-/// Only a resolved `false` turns it on: a `precacheImage` cannot be cancelled, so
-/// warming before the platform answers spends the device's data even under power
-/// save.
+/// Whether the warmer may run. Only a resolved `false` turns it on: a
+/// `precacheImage` cannot be cancelled, so warming before the platform answers
+/// spends the device's data even under power save.
 bool _allowsPrefetch(AsyncValue<bool> powerSaveMode) {
   if (powerSaveMode.isLoading) return false;
   return !(powerSaveMode.value ?? false);
@@ -235,8 +217,7 @@ class _BreedRow extends StatelessWidget {
                 ? BreedCard(
                     breed: rowBreeds[column],
                     imageFactory: imageFactory,
-                    // The next card in reading order, whether it sits in this
-                    // row or opens the next one.
+                    // The next card in reading order, in this row or opening the next.
                     nextImageUrl: _nextImageUrl(start + column),
                     prefetchNext: prefetchNext,
                     onOpen: onOpen,
@@ -249,7 +230,6 @@ class _BreedRow extends StatelessWidget {
     );
   }
 
-  /// Photo of the breed after the one at [index], or null at the last one.
   String? _nextImageUrl(int index) {
     final next = index + 1;
     if (next >= breeds.length) return null;

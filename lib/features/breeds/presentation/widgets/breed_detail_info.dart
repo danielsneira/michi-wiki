@@ -12,22 +12,21 @@ final RegExp _corruptedDescriptionTail = RegExp(
   r'(,\d+(\.\d+)?-\d+(\.\d+)?)+$',
 );
 
-/// The description as the reader should see it: without the corrupted tail.
+/// The description as the reader should see it, without the corrupted tail.
 ///
-/// Only this field is repaired. Every other field is either right or missing,
-/// never shifted, so the rest of the payload stays exactly as it arrives.
+/// Only this field is repaired: every other one is either right or missing, never
+/// shifted, so the rest of the payload stays exactly as it arrives.
 String _descriptionOf(Breed breed) =>
     breed.description.replaceFirst(_corruptedDescriptionTail, '').trimRight();
 
 /// The scrollable zone of the detail: the full description, then the data rows.
 ///
-/// Nothing without a value is drawn (design system §6): the description block
-/// disappears with its `space3xl` separator, and a row without a value does not
-/// exist, label included. `lifeSpan` is shown exactly as the payload carries it.
+/// Nothing without a value is drawn: the description block disappears with its
+/// separator, and a row without a value does not exist, label included. `lifeSpan`
+/// is shown exactly as the payload carries it.
 class BreedDetailInfo extends StatelessWidget {
   const BreedDetailInfo({required this.breed, super.key});
 
-  /// The breed rendered by this sheet.
   final Breed breed;
 
   @override

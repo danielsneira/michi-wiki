@@ -8,8 +8,8 @@ import 'package:michi_wiki/shared/ui/molecules/empty_view.dart';
 /// Zero results: no cards, the query quoted back and the hint line, which never
 /// promises a country search because the filter only looks at the breed name.
 ///
-/// The hint line belongs to a query that found no match. An empty payload with
-/// an empty query is not a search result, so that branch shows the title alone.
+/// The hint line belongs to a query that found no match: an empty payload with an
+/// empty query is not a search result, so that branch shows the title alone.
 class BreedsEmptyState extends StatelessWidget {
   const BreedsEmptyState({required this.query, super.key});
 

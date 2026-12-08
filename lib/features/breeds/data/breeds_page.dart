@@ -6,14 +6,12 @@ part 'breeds_page.freezed.dart';
 /// One read of the catalog: the breeds plus the counts the server reported.
 ///
 /// It lives in `data/` because it is the shape the repository hands upward, and
-/// `lib/core/network/breeds_api.dart` returns it: that import is the single
-/// documented exception to "`core/` never imports a feature".
+/// `breeds_api.dart` returns it — the single documented exception to "`core/` never
+/// imports a feature".
 ///
-/// [totalCount] comes from the `pagination-count` header and is `null` when the
-/// response does not carry it — the measured behaviour of `/v1/breeds/search`,
-/// which sends no `pagination-*` header at all. With an unknown count the end of
-/// the list is a page that came back short (`items.length < limit`), never a
-/// guess.
+/// [totalCount] comes from `pagination-count` and is `null` when the response does not
+/// carry it: the measured behaviour of the search. With an unknown count the end of the
+/// list is a page that came back short, never a guess.
 @freezed
 abstract class BreedsPage with _$BreedsPage {
   const factory BreedsPage({

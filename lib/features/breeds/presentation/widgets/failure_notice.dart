@@ -8,24 +8,20 @@ import 'package:michi_wiki/shared/ui/molecules/error_view.dart';
 
 /// The copy of a failure, as a notice over data the user can still read.
 ///
-/// It is the same copy and the same rules as [ErrorView] — an [AppException]
-/// decides the message, a `403` offers no action, a `429` renders the seconds
-/// left and keeps its action disabled — with one difference: it is not a
-/// dialog, so whatever is on screen stays on screen behind it.
-///
-/// It owns no decision about *when* a failure is a notice: the caller decides
-/// that by rendering it.
+/// The same copy and rules as [ErrorView] — an [AppException] decides the message,
+/// a `403` offers no action, a `429` renders the seconds left and keeps its action
+/// disabled — with one difference: it is not a dialog, so whatever is on screen
+/// stays on screen behind it. The caller decides when a failure is a notice.
 class FailureNotice extends ConsumerWidget {
   const FailureNotice({required this.error, this.onRetry, super.key});
 
   /// The value the failed read resolved to. Anything that is not an
-  /// [AppException] is reported as a server failure instead of being swallowed,
-  /// exactly as [ErrorView] would.
+  /// [AppException] is reported as a server failure instead of being swallowed.
   final Object error;
 
-  /// What retrying re-runs. `null` draws no action: the list's failed page, for
-  /// example, is retried with the pull gesture, never with a second request
-  /// fired from the same scroll position.
+  /// What retrying re-runs. `null` draws no action: a failed page is retried with
+  /// the pull gesture, never with a second request fired from the same scroll
+  /// position.
   final VoidCallback? onRetry;
 
   /// Status reported for an error that is not an [AppException].

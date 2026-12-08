@@ -14,12 +14,11 @@ abstract final class AppDurations {
   /// Motion token `motion_slow`: screen transitions.
   static const Duration motionSlow = Duration(milliseconds: 320);
 
-  /// Wordmark entrance on the splash: `motion_slow`, well inside [splash], so
-  /// the animation finishes before the hand-over and never delays it.
+  /// Wordmark entrance on the splash: inside [splash], so it never delays the
+  /// hand-over.
   static const Duration splashEntrance = motionSlow;
 
-  /// Delay before the illustration joins the wordmark: `motion_fast`, a
-  /// fraction of [splashEntrance].
+  /// Delay before the illustration joins the wordmark.
   static const Duration splashIllustrationDelay = motionFast;
 
   /// Motion token `easing_decelerate`: quick start, gentle stop.
@@ -28,9 +27,9 @@ abstract final class AppDurations {
   /// Quiet window before a search keystroke becomes a query.
   ///
   /// Every stabilized query costs one request, so the window is a **tuning
-  /// parameter** measured on device, not a constant: shorter feels instant but
-  /// spends the free plan's ten requests per minute, longer feels frozen. 600 ms
-  /// is the starting point and the tests read this token, never a literal.
+  /// parameter** measured on device: shorter feels instant but spends the free
+  /// plan's ten requests per minute, longer feels frozen. The tests read this
+  /// token, never a literal.
   static const Duration searchDebounce = Duration(milliseconds: 600);
 
   /// Penalty after a `429`: the free plan allows 10 requests per minute, so the

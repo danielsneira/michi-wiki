@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Guards the atomic layering rules from `plans/design_system.md` section 6.
+/// Guards the atomic layering rules: `shared/ui/` is the only place Atomic Design
+/// applies, and no widget file sits outside a known layer.
 List<File> _dartFiles(String path) => Directory(path)
     .listSync(recursive: true)
     .whereType<File>()

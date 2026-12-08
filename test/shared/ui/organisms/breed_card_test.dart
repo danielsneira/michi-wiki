@@ -86,7 +86,6 @@ void main() {
     expect(find.text('Egypt'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
 
-    // The card label is `País de origen`, never the detail label.
     expect(find.text(AppStrings.detailCountryLabel), findsNothing);
 
     final nameTop = tester.getTopLeft(find.text('Egyptian Mau')).dy;
@@ -158,7 +157,6 @@ void main() {
     });
 
     test('draws no cell for a missing value', () async {
-      // The row without a value is not drawn at all: no label, no filler.
       expect(InfoRow.hasValue(null), isFalse);
       expect(InfoRow.hasValue(''), isFalse);
       expect(InfoRow.hasValue('   '), isFalse);
@@ -344,7 +342,6 @@ void main() {
       await tester.tap(find.text('Egyptian Mau'));
       await tester.pumpAndSettle();
 
-      // Design system §5: `impacto liviano al abrir una tarjeta`.
       expect(haptics.calls, <String>['HapticFeedbackType.lightImpact']);
       expect(opened, <Breed>[breed]);
     });
@@ -370,7 +367,6 @@ void main() {
       await tester.tap(find.text(AppStrings.moreActionLabel));
       await tester.pumpAndSettle();
 
-      // Design system §5: `impacto liviano al presionar Más...`.
       expect(haptics.calls, <String>['HapticFeedbackType.lightImpact']);
       expect(more, <Breed>[breed]);
       expect(opened, isEmpty);

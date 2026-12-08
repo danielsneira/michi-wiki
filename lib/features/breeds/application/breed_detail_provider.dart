@@ -13,15 +13,12 @@ Duration? _noRetry(int retryCount, Object error) => null;
 
 /// The breed behind `/breeds/:id`, read from the endpoint.
 ///
-/// It is the confirmation the screen shows on top of the record the list already
-/// loaded, and nothing else: the seed is a **screen** decision, because the seed
-/// is a record the list holds and this provider only knows the endpoint. That is
-/// why a failure is never swallowed here — it resolves as an error, which is how
-/// the screen learns that the refresh it asked for did not land.
+/// It is only the confirmation shown on top of the record the list already loaded:
+/// the seed is a **screen** decision, so a failure is never swallowed here — it
+/// resolves as an error, which is how the screen learns the refresh did not land.
 ///
-/// A `429` opens the shared cooldown before leaving: the penalty belongs to the
-/// read that spent the request. Automatic retry is off for the same reason as in
-/// the list, since Riverpod would retry a `429` the free plan cannot afford.
+/// A `429` opens the shared cooldown before leaving, and automatic retry is off
+/// because Riverpod would retry a status the free plan cannot afford.
 @Riverpod(retry: _noRetry)
 Future<Breed> breedDetail(Ref ref, String id) async {
   final repository = ref.watch(breedsRepositoryProvider);

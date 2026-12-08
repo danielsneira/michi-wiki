@@ -2,8 +2,8 @@
 /// `--dart-define-from-file=.env`.
 const String catApiKey = String.fromEnvironment('THECATAPIKEY');
 
-/// Thrown at bootstrap when the key is missing. Not an [AppException]: it is
-/// a configuration error, not a runtime failure.
+/// Thrown at bootstrap when the key is missing: a configuration error, not a
+/// runtime failure.
 class EnvConfigException implements Exception {
   const EnvConfigException([
     this.message =

@@ -12,11 +12,9 @@ import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
-/// The breed card: header with the name and `Más...`, the photo, then the
-/// origin and intelligence columns.
-///
-/// Everything arrives by constructor — the card reads no provider, so it mounts
-/// without a `ProviderScope`.
+/// The breed card: header with the name and `Más...`, the photo, then the origin
+/// and intelligence columns. Everything arrives by constructor — the card reads no
+/// provider, so it mounts without a `ProviderScope`.
 class BreedCard extends StatelessWidget {
   const BreedCard({
     required this.breed,
@@ -28,19 +26,14 @@ class BreedCard extends StatelessWidget {
     super.key,
   });
 
-  /// The breed rendered by this card.
   final Breed breed;
 
-  /// Injected image factory, propagated to the photo atom.
   final NetworkImageFactory imageFactory;
 
-  /// Called when the card itself is tapped.
   final void Function(Breed breed) onOpen;
 
-  /// Called when the `Más...` action is tapped.
   final void Function(Breed breed) onMore;
 
-  /// Photo of the next card in reading order, forwarded to the atom.
   final String? nextImageUrl;
 
   /// Whether the atom may warm [nextImageUrl]; the grid decides.
@@ -58,8 +51,7 @@ class BreedCard extends StatelessWidget {
         Theme.of(context).extension<AppTypographyExtension>() ??
         AppTypographyExtension.standard();
 
-    // A cell without a value is not drawn (design system §6): the empty column
-    // disappears and the surviving one takes the full width.
+    // A cell without a value is not drawn: the surviving one takes the full width.
     final footRows = <Widget>[
       if (InfoRow.hasValue(breed.origin))
         InfoRow(label: AppStrings.originLabel, value: breed.origin),
@@ -76,8 +68,7 @@ class BreedCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          // Design system §5: `impacto liviano al abrir una tarjeta`. Fired
-          // before the action, so the feedback confirms the touch itself and
+          // Fired before the action: the feedback confirms the touch itself and
           // never depends on what the screen does next.
           unawaited(HapticFeedback.lightImpact());
           onOpen(breed);
@@ -111,18 +102,16 @@ class BreedCard extends StatelessWidget {
                           color: colors.onSurface,
                         ),
                         // The skeleton measures its header against this same
-                        // count, so the stand-in and the card stay the same
-                        // height.
+                        // count.
                         maxLines: AppSpacing.cardNameMaxLines,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
-                  // The text button already exposes the button role and the
-                  // `Más...` label; it is never merged into the card's node.
+                  // The text button exposes its own role and label; it is never
+                  // merged into the card's node.
                   TextButton(
                     onPressed: () {
-                      // Design system §5: `impacto liviano… al presionar Más...`.
                       unawaited(HapticFeedback.lightImpact());
                       onMore(breed);
                     },
@@ -155,9 +144,8 @@ class BreedCard extends StatelessWidget {
             SizedBox(height: spacing.space16),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: spacing.space16),
-              // No cell means no foot row at all, but the space a full row
-              // takes is reserved: the card keeps the grid height it has next
-              // to a card that does carry data.
+              // No cell means no foot row at all, but the space a full row takes is
+              // reserved: the card keeps the grid height of the card beside it.
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: _footHeight(context, typography, spacing),
@@ -190,9 +178,8 @@ class BreedCard extends StatelessWidget {
   /// [AppSpacing.dataRowHeight] when those two lines fit inside it.
   ///
   /// Measured with the engine instead of multiplying `fontSize` by `height`,
-  /// because line boxes are the engine's call. Reserving it keeps a card with no
-  /// `origin` and no `intelligence` at the same height as the cards beside it, at
-  /// any text scale.
+  /// because line boxes are the engine's call; reserving it keeps a card with no
+  /// data at the height of the cards beside it, at any text scale.
   static double _footHeight(
     BuildContext context,
     AppTypographyExtension typography,

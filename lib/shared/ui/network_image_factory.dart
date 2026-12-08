@@ -12,11 +12,9 @@ part 'network_image_factory.g.dart';
 /// without this cap a three column grid decodes three origin-sized bitmaps.
 const int networkImageMaxCacheWidth = 1080;
 
-/// Builds the [ImageProvider] for a remote photo.
-///
-/// [memCacheWidth] is the decoded width in physical pixels; the caller derives
-/// it from the logical width it paints. Tests replace this with a
-/// [MemoryImage] factory so no widget test opens a socket.
+/// Builds the [ImageProvider] for a remote photo. [memCacheWidth] is the decoded
+/// width in physical pixels; tests replace this with a [MemoryImage] factory so no
+/// widget test opens a socket.
 typedef NetworkImageFactory =
     ImageProvider Function(String url, {int? memCacheWidth});
 
@@ -31,7 +29,7 @@ ImageProvider defaultNetworkImageFactory(String url, {int? memCacheWidth}) {
   );
 }
 
-/// The image loading injection point. Only screens read it; widgets receive the
+/// The image loading injection point: only screens read it, widgets receive the
 /// factory by constructor.
 ///
 /// `keepAlive`: the choice is a constant, not a resource, and a screen rebuilt by

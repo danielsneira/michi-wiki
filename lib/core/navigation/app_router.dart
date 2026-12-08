@@ -7,10 +7,8 @@ import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/features/splash/presentation/splash_screen.dart';
 
-/// Builds the app's route table.
-///
-/// This is the only place in the repo where a route is declared: adding a
-/// destination touches this file and `app_routes.dart`, nothing else.
+/// Builds the app's route table: the only place where a route is declared, with
+/// `app_routes.dart` holding the paths.
 GoRouter createAppRouter() {
   return GoRouter(
     initialLocation: AppRoutes.splash,
@@ -38,13 +36,11 @@ GoRouter createAppRouter() {
   );
 }
 
-/// The platform's own page transition: [CupertinoPage] on iOS, so the edge
-/// swipe that goes back is the native one, and [MaterialPage] otherwise.
+/// The platform's own page transition: [CupertinoPage] on iOS, so the edge swipe
+/// that goes back is the native one, and [MaterialPage] otherwise.
 ///
-/// This file is the one documented exception to the `adaptive.dart` rule: the
-/// transition belongs to the page, which is built here and nowhere else. The
-/// platform is read from the theme, so a test can override it without touching
-/// the host, and the paths in `app_routes.dart` do not change.
+/// The platform is read from the theme, so a test can override it without touching
+/// the host.
 Page<void> _platformPage(
   BuildContext context,
   GoRouterState state,

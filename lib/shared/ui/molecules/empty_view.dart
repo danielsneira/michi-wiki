@@ -5,9 +5,8 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 
 /// Empty state: a title, the message explaining it and an optional action.
 ///
-/// The whole state is one live region, so a screen reader announces the new
-/// message each time the query changes. It offers no retry action: zero results
-/// is not a failure.
+/// The whole state is one live region, so a reader is told the new message each time
+/// the query changes. It offers no retry action: zero results is not a failure.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     required this.title,
@@ -17,7 +16,6 @@ class EmptyView extends StatelessWidget {
     super.key,
   });
 
-  /// Short heading of the state.
   final String title;
 
   /// Detail line, such as the search message with the current query.
@@ -26,7 +24,6 @@ class EmptyView extends StatelessWidget {
   /// Optional action copy; drawn only when both it and [onAction] exist.
   final String? actionLabel;
 
-  /// Optional action callback.
   final VoidCallback? onAction;
 
   @override
@@ -50,9 +47,9 @@ class EmptyView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Title and message are one live region, so the announcement covers
-          // the whole state in one go. The optional action stays outside it:
-          // merging a button into a text node would make it unreadable.
+          // Title and message are one live region, so one announcement covers the
+          // whole state; the action stays outside it, since a button merged into a
+          // text node is unreadable.
           MergeSemantics(
             child: Semantics(
               liveRegion: true,

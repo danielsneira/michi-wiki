@@ -9,11 +9,10 @@ import 'package:michi_wiki/core/network/api_headers.dart';
 import 'package:michi_wiki/core/network/error_mapper.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 
-/// The three reads of TheCatAPI. Every failure leaves as an [AppException].
+/// The three reads of TheCatAPI; every failure leaves as an [AppException].
 ///
-/// The pagination headers are parsed here and nowhere else: the caller receives
-/// a [BreedsPage], so no screen and no notifier knows `limit`, `page` or that
-/// `/v1/breeds/search` sends no `pagination-*` header at all.
+/// The pagination headers are parsed here and nowhere else, so no screen and no
+/// notifier knows `limit`, `page` or that the search sends no `pagination-*`.
 class BreedsApi {
   BreedsApi(this._client, {required String apiKey}) : _apiKey = apiKey.trim() {
     if (_apiKey.isEmpty) throw const EnvConfigException();
@@ -32,8 +31,7 @@ class BreedsApi {
 
   /// `GET /v1/breeds/search?q=&limit=&page=`.
   ///
-  /// The search must never leave without a `q`: without it the endpoint answers
-  /// `200` with ten arbitrary breeds, which is not a result.
+  /// Never without a `q`: the endpoint then answers ten arbitrary breeds.
   Future<BreedsPage> search({
     required String query,
     required int page,
@@ -45,10 +43,9 @@ class BreedsApi {
     limit: limit,
   );
 
-  /// `GET /v1/breeds/{id}`: the body is a **single object**, not an array.
-  ///
-  /// An unknown id is `404` with `'Breed not found'`; it leaves as
-  /// `ServerException(404)` like any other rejected status.
+  /// `GET /v1/breeds/{id}`: the body is a **single object**, not an array. An
+  /// unknown id is `404 Breed not found` and leaves as `ServerException(404)`
+  /// like any other rejected status.
   Future<Breed> fetchById(String id) async {
     try {
       final response = await _send(
@@ -92,11 +89,10 @@ class BreedsApi {
     return response;
   }
 
-  /// The only place that names the pagination headers.
-  ///
-  /// An absent header degrades instead of throwing: `page` and `limit` fall
-  /// back to what was requested, and `totalCount` stays `null` because the
-  /// client cannot invent a count the server did not send.
+  /// The only place that names the pagination headers. An absent header degrades
+  /// instead of throwing: `page` and `limit` fall back to what was requested, and
+  /// `totalCount` stays `null` because the client cannot invent a count the server
+  /// did not send.
   BreedsPage _pageFrom(
     http.Response response, {
     required int page,
