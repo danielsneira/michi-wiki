@@ -44,27 +44,11 @@ class BreedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors =
-        Theme.of(context).extension<AppColorsExtension>() ??
-        AppColorsExtension.light;
-    final spacing =
-        Theme.of(context).extension<AppSpacingExtension>() ??
-        AppSpacingExtension.standard;
-    final typography =
-        Theme.of(context).extension<AppTypographyExtension>() ??
-        AppTypographyExtension.standard();
-
-    // A cell without a value is not drawn: the surviving one takes the full width.
-    final footRows = <Widget>[
-      if (InfoRow.hasValue(breed.origin))
-        InfoRow(label: AppStrings.originLabel, value: breed.origin),
-      if (InfoRow.hasValue(breed.temperament))
-        InfoRow(label: AppStrings.temperamentLabel, value: breed.temperament),
-    ];
+    final style = _styleOf(context);
 
     return Material(
-      color: colors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(spacing.radiusMedium),
+      color: style.colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(style.spacing.radiusMedium),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -74,103 +58,180 @@ class BreedCard extends StatelessWidget {
           onOpen(breed);
         },
         splashFactory: NoSplash.splashFactory,
-        overlayColor: WidgetStatePropertyAll(colors.surfaceContainerHighest),
+        overlayColor: WidgetStatePropertyAll(
+          style.colors.surfaceContainerHighest,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                spacing.space16,
-                spacing.space16,
-                spacing.space8,
-                0,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    // One node for the name, marked as the card's heading: the
-                    // screen reader reads the breed, not a word at a time.
-                    child: Semantics(
-                      container: true,
-                      header: true,
-                      label: breed.name,
-                      excludeSemantics: true,
-                      child: Text(
-                        breed.name,
-                        style: typography.title.copyWith(
-                          color: colors.onSurface,
-                        ),
-                        // The skeleton measures its header against this same
-                        // count.
-                        maxLines: AppSpacing.cardNameMaxLines,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  // The text button exposes its own role and label; it is never
-                  // merged into the card's node.
-                  TextButton(
-                    onPressed: () {
-                      unawaited(HapticFeedback.lightImpact());
-                      onMore(breed);
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.onSurfaceVariant,
-                      minimumSize: const Size(0, AppSpacing.touchTargetMin),
-                      padding: EdgeInsets.symmetric(horizontal: spacing.space8),
-                      textStyle: typography.action,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          spacing.radiusSmall,
-                        ),
-                      ),
-                    ),
-                    child: const Text(AppStrings.moreActionLabel),
-                  ),
-                ],
-              ),
+            _CardHeader(breed: breed, onMore: onMore),
+            SizedBox(height: style.spacing.space8),
+            _CardPhoto(
+              imageUrl: breed.imageUrl,
+              imageFactory: imageFactory,
+              nextImageUrl: nextImageUrl,
+              prefetchNext: prefetchNext,
             ),
-            SizedBox(height: spacing.space8),
-            AspectRatio(
-              aspectRatio: AppSpacing.cardPhotoAspect,
-              child: AppNetworkImage(
-                imageUrl: breed.imageUrl,
-                imageFactory: imageFactory,
-                nextImageUrl: nextImageUrl,
-                prefetchNext: prefetchNext,
-              ),
-            ),
-            SizedBox(height: spacing.space16),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: spacing.space16),
-              // No cell means no foot row at all, but the space a full row takes is
-              // reserved: the card keeps the grid height of the card beside it.
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: CardFoot.height(context),
-                ),
-                child: footRows.isEmpty
-                    ? const SizedBox(width: double.infinity)
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (
-                            var index = 0;
-                            index < footRows.length;
-                            index++
-                          ) ...[
-                            if (index > 0) SizedBox(width: spacing.space16),
-                            Expanded(child: footRows[index]),
-                          ],
-                        ],
-                      ),
-              ),
-            ),
-            SizedBox(height: spacing.space16),
+            SizedBox(height: style.spacing.space16),
+            _CardFootRow(breed: breed),
+            SizedBox(height: style.spacing.space16),
           ],
         ),
       ),
     );
   }
 }
+
+/// Name and `More...`: the row above the photo.
+class _CardHeader extends StatelessWidget {
+  const _CardHeader({required this.breed, required this.onMore});
+
+  final Breed breed;
+
+  final void Function(Breed breed) onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _styleOf(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        style.spacing.space16,
+        style.spacing.space16,
+        style.spacing.space8,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            // One node for the name, marked as the card's heading: the
+            // screen reader reads the breed, not a word at a time.
+            child: Semantics(
+              container: true,
+              header: true,
+              label: breed.name,
+              excludeSemantics: true,
+              child: Text(
+                breed.name,
+                style: style.typography.title.copyWith(
+                  color: style.colors.onSurface,
+                ),
+                // The skeleton measures its header against this same count.
+                maxLines: AppSpacing.cardNameMaxLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          // The text button exposes its own role and label; it is never
+          // merged into the card's node.
+          TextButton(
+            onPressed: () {
+              unawaited(HapticFeedback.lightImpact());
+              onMore(breed);
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: style.colors.onSurfaceVariant,
+              minimumSize: const Size(0, AppSpacing.touchTargetMin),
+              padding: EdgeInsets.symmetric(horizontal: style.spacing.space8),
+              textStyle: style.typography.action,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(style.spacing.radiusSmall),
+              ),
+            ),
+            child: const Text(AppStrings.moreActionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The fixed photo box: a breed without an image keeps the same height.
+class _CardPhoto extends StatelessWidget {
+  const _CardPhoto({
+    required this.imageUrl,
+    required this.imageFactory,
+    required this.prefetchNext,
+    this.nextImageUrl,
+  });
+
+  final String? imageUrl;
+
+  final NetworkImageFactory imageFactory;
+
+  final String? nextImageUrl;
+
+  final bool prefetchNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: AppSpacing.cardPhotoAspect,
+      child: AppNetworkImage(
+        imageUrl: imageUrl,
+        imageFactory: imageFactory,
+        nextImageUrl: nextImageUrl,
+        prefetchNext: prefetchNext,
+      ),
+    );
+  }
+}
+
+/// The foot cells. A cell without a value is not drawn, but the space a full row
+/// takes is reserved, so the card keeps the grid height of the card beside it.
+class _CardFootRow extends StatelessWidget {
+  const _CardFootRow({required this.breed});
+
+  final Breed breed;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = _styleOf(context).spacing;
+
+    // A cell without a value is not drawn: the surviving one takes the full width.
+    final cells = <Widget>[
+      if (InfoRow.hasValue(breed.origin))
+        InfoRow(label: AppStrings.originLabel, value: breed.origin),
+      if (InfoRow.hasValue(breed.temperament))
+        InfoRow(label: AppStrings.temperamentLabel, value: breed.temperament),
+    ];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: spacing.space16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: CardFoot.height(context)),
+        child: cells.isEmpty
+            ? const SizedBox(width: double.infinity)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var index = 0; index < cells.length; index++) ...[
+                    if (index > 0) SizedBox(width: spacing.space16),
+                    Expanded(child: cells[index]),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// The three token sets the card draws with, resolved once per build.
+typedef _CardStyle = ({
+  AppColorsExtension colors,
+  AppSpacingExtension spacing,
+  AppTypographyExtension typography,
+});
+
+_CardStyle _styleOf(BuildContext context) => (
+  colors:
+      Theme.of(context).extension<AppColorsExtension>() ??
+      AppColorsExtension.light,
+  spacing:
+      Theme.of(context).extension<AppSpacingExtension>() ??
+      AppSpacingExtension.standard,
+  typography:
+      Theme.of(context).extension<AppTypographyExtension>() ??
+      AppTypographyExtension.standard(),
+);

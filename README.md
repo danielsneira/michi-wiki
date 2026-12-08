@@ -50,14 +50,14 @@ fvm flutter build ios --dart-define-from-file=.env
 
 Every command is prefixed with `fvm`: a bare `flutter` uses the machine's global SDK, which may not be the project's.
 
-`.env.example` is versioned and documents the variable name with an empty value; `.env` is git-ignored and never printed. The key enters the build through `--dart-define-from-file=.env` and exists in one line of Dart. Without it the app compiles and starts, but `EnvKeys.ensureConfigured()` stops in `main()` with `EnvConfigException` before the first request.
+`.env.example` is versioned and documents the variable name with an empty value; `.env` is git-ignored and never printed. The key enters the build through `--dart-define-from-file=.env` and exists in one line of Dart. Without it the app compiles, but `EnvKeys.ensureConfigured()` throws `EnvConfigException` in `main()`, before `runApp` and before the first frame.
 
 Generated files (`*.g.dart`, `*.freezed.dart`) are committed, so a clean clone compiles without an extra step; run `build_runner` after touching a model or a provider.
 
 ## Tests and coverage
 
 ```bash
-fvm flutter test                                   # 353 cases
+fvm flutter test                                   # 365 cases
 fvm flutter test --coverage                        # writes coverage/lcov.info
 fvm dart run cover check --min-coverage 80 --exclude-generated
 fvm dart run tool/coverage_scope_check.dart
@@ -66,9 +66,9 @@ genhtml --output-directory coverage/html coverage/lcov.info   # browsable report
 
 | Scope | Minimum | Current |
 | --- | --- | --- |
-| Global (`lib/`) | 80 % of lines | 98.14 % (1162/1184) |
-| `lib/core/` | 90 % | 98.11 % (259/264) |
-| `lib/features/breeds/{data,application}/` | 90 % | 97.66 % (125/128) |
+| Global (`lib/`) | 80 % of lines | 98.35 % (1191/1211) |
+| `lib/core/` | 90 % | 98.15 % (265/270) |
+| `lib/features/breeds/{data,application}/` | 90 % | 97.89 % (139/142) |
 
 `cover check` accepts no per-directory minimums, which is why the 90 % scopes live in `tool/coverage_scope_check.dart`: it reads the same `lcov.info`, groups by prefix, skips generated files and exits non-zero if a scope is short. Thresholds are not lowered to make a change pass.
 
@@ -151,3 +151,12 @@ Docs: <https://developers.thecatapi.com/>. Everything below is measured over the
 **https://github.com/danielsneira/michi-wiki**
 
 A complete Flutter project at the root (`pubspec.yaml`, `analysis_options.yaml`, `.fvmrc`) with `android/` and `ios/` included. It is not published on the App Store or Google Play: the delivery channel is the repository.
+
+## Build notes
+
+- **Android release builds are signed with the debug key** (`android/app/build.gradle.kts`, `signingConfig = signingConfigs.getByName("debug")`): that is enough to install and run a release build, and it is not meant for a store. A store build needs its own `signingConfig`.
+- **CI** (`.github/workflows/ci.yml`) runs on every push and pull request to `main` and `develop`: `flutter analyze`, `flutter test --coverage`, and then both coverage gates (`cover check --min-coverage 80 --exclude-generated` and `tool/coverage_scope_check.dart`).
+
+## License
+
+MIT — see [LICENSE](LICENSE).

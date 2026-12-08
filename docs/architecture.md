@@ -238,11 +238,11 @@ The countdown lives in `rateLimitCooldownProvider` (60 seconds, one timer, one t
 
 - Text is read with `json['x']?.toString()`.
 - Numeric fields go through a file-local `_toInt` helper that accepts `num` and numeric `String` and returns `null` for anything else. Never `as int?`: a single `5.0` would throw, and one record that throws drops all 107.
-- `image` is read as `Map?` and chained (`image?['url']`), because the key is absent in 41 of 107 breeds.
+- `image` is read as a `Map` and then chained (`imageMap?['url']`); the key is absent in 41 of 107 breeds, and a record whose `image` is not a map at all is read the same way — no photo, no throw — because one bad row must not fail the whole page.
 - `origin` stays `String?`; a missing country is `null`, never `''`.
 - `life_span` stays raw text: `"14-17"` and the bare `"1"` are both shown as they arrive.
 
-A changed type (`name: 42`) does throw, and turning that into a `ParseException` is `BreedsApi`'s job, not the model's.
+A changed type is absorbed, not thrown: `name: 42` becomes `"42"` through `toString()`, and a score that is neither `num` nor numeric `String` becomes `null` through `_toInt`. Rejecting a body that is not even a JSON object or array is `BreedsApi`'s job (`ParseException`), not the model's.
 
 ## Navigation
 
@@ -306,6 +306,6 @@ Three token files expose colors, type scale and spacing as `ThemeExtension`s, an
 
 ## Configuration and secrets
 
-- `EnvKeys.ensureConfigured()` runs in `main()` before `runApp`: an empty key throws `EnvConfigException` and the app does not start. The app still compiles without the flag; it just cannot authenticate.
+- `EnvKeys.ensureConfigured()` runs in `main()` before `runApp`: an empty key throws `EnvConfigException`, so the app compiles but never reaches its first frame.
 - `String.fromEnvironment('THECATAPIKEY')` exists in exactly one file. `BreedsApi` receives the key through its constructor and `api_headers.dart` is the only place that names the `x-api-key` header.
 - No file is read at runtime: the key is a build-time value. Nothing logs it, the URL or a payload.

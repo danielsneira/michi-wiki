@@ -9,8 +9,9 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 /// Failure state of the list: the message of the [AppException] plus the `Retry`
 /// action, which re-runs the single read that failed.
 ///
-/// A `429` opens the shared cooldown here too: a detail failure that keeps a seeded
-/// breed and never mounts this widget still pays it.
+/// The `429` cooldown belongs to `application/` and is only watched here: the read
+/// opens it before this widget mounts, and a second writer would reset a window
+/// that is already running.
 class BreedsErrorState extends ConsumerStatefulWidget {
   const BreedsErrorState({
     required this.error,
@@ -35,25 +36,16 @@ class BreedsErrorState extends ConsumerStatefulWidget {
 }
 
 class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
-  /// Whether the countdown for the current failure already took over the number shown
-  /// to the user: the counter starts idle and is written from a post-frame callback, so
-  /// the first painted frame of a `429` would otherwise read `0 s`.
-  bool _cooldownStarted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _startCooldownIfRateLimited();
-  }
+  /// Whether the shared counter has been seen running since this failure arrived.
+  /// Before that its `0` means "never opened" and after it `0` means "window over",
+  /// and the two must not paint the same number.
+  bool _counterSeen = false;
 
   @override
   void didUpdateWidget(BreedsErrorState oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.error, widget.error)) {
-      // A new failure gets its own first frame, and a fresh window.
-      _cooldownStarted = false;
-      _startCooldownIfRateLimited();
-    }
+    // A new failure gets its own first frame.
+    if (!identical(oldWidget.error, widget.error)) _counterSeen = false;
   }
 
   AppException get _exception => switch (widget.error) {
@@ -61,21 +53,11 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
     _ => const ServerException(BreedsErrorState._unexpectedStatus),
   };
 
-  /// A `429` opens the cooldown once. The write waits for the frame: doing it during
-  /// the build that mounts this widget would rebuild a watching widget mid-frame.
-  void _startCooldownIfRateLimited() {
-    if (!ErrorView.isRateLimited(_exception)) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // The counter owns the number from the write on.
-      _cooldownStarted = true;
-      ref.read(rateLimitCooldownProvider.notifier).start();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final cooldown = ref.watch(rateLimitCooldownProvider);
+    // Read only, and no rebuild of its own: it feeds this same frame.
+    if (cooldown > 0) _counterSeen = true;
     final exception = _exception;
 
     return Center(
@@ -89,11 +71,10 @@ class _BreedsErrorStateState extends ConsumerState<BreedsErrorState> {
     );
   }
 
-  /// The seconds the `429` state renders: the full window until the counter owns the
-  /// number, so the visible value never starts at zero or jumps.
+  /// The seconds the `429` state renders: the counter's value once it has run, and
+  /// the full window until then, so the first frame never paints `0 s`.
   int _secondsFor(AppException exception, int cooldown) {
     if (!ErrorView.isRateLimited(exception)) return 0;
-    if (_cooldownStarted) return cooldown;
-    return cooldown > 0 ? cooldown : AppDurations.rateLimitCooldown.inSeconds;
+    return _counterSeen ? cooldown : AppDurations.rateLimitCooldown.inSeconds;
   }
 }

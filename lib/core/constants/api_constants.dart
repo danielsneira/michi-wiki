@@ -13,7 +13,8 @@ abstract final class ApiConstants {
   /// not a consequence of that header.
   static const Duration breedsCacheTtl = Duration(hours: 1);
 
-  static const Duration connectTimeout = Duration(seconds: 10);
+  /// Deadline for a whole request (`Future.timeout`), not a receive phase:
+  /// `http` exposes no separate connect timeout to set.
   static const Duration receiveTimeout = Duration(seconds: 15);
 
   /// The free plan's rate-limit status; a `429` is never retried automatically.

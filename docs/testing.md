@@ -31,10 +31,10 @@ Every command is prefixed with `fvm`: a bare `flutter` uses the machine's global
 
 | Fact | Value |
 | --- | --- |
-| Cases | **353** (`fvm flutter test` → `All tests passed!`) |
-| Global line coverage of `lib/` | **98.14 %** (1162 of 1184), minimum 80 % |
-| `lib/core/` | **98.11 %** (259 of 264), minimum 90 % |
-| `lib/features/breeds/{data,application}/` | **97.66 %** (125 of 128), minimum 90 % |
+| Cases | **365** (`fvm flutter test` → `All tests passed!`) |
+| Global line coverage of `lib/` | **98.35 %** (1191 of 1211), minimum 80 % |
+| `lib/core/` | **98.15 %** (265 of 270), minimum 90 % |
+| `lib/features/breeds/{data,application}/` | **97.89 %** (139 of 142), minimum 90 % |
 | Generated files skipped by the gate | 10 |
 
 The case count is informative; the coverage percentages and a green run are what is enforced.
@@ -100,7 +100,7 @@ test/
 | A failed page does not empty the list | The failing page keeps the items and exposes the failure |
 | `hasMore` comes from the server count | 25 of 25 closes, 26 opens; a response without `pagination-count` falls back to "full page"; the reported `pagination-limit` does not decide |
 | Manual retry only | A failure is published once and never retried automatically; providers survive their last listener |
-| `429` cooldown | A `429` opens the 60-second window from the list, the pagination and the detail; the counter reaches zero and only re-enables the action; the first frame shows the full window, not `0 s` |
+| `429` cooldown | A `429` opens the 60-second window from the list, the pagination and the detail; the counter reaches zero and only re-enables the action; the first frame shows the full window, not `0 s`; the error state only watches the counter (a spy proves it never calls `start()`), so a window already running keeps the seconds it had |
 | Detail seeded from the list | The endpoint confirms the record; on failure the list record is kept with no error screen; without a seed a `404` is "not found"; a `429` opens the cooldown the same way |
 | The empty is not drawn | A row without a value does not exist (no label, no reserved height); the card keeps its full foot-row height without drawing it; an empty description draws neither its block nor its separator |
 | Card and foot row | Header with name and `More...`, photo at 3:2, `Origin` and `Temperament` cells, one cell at full width when the other is empty; a long temperament ellipsized at two lines without growing the card; the skeleton matches the card's height; no prefetch of a photo that does not exist; haptics fire where they should |

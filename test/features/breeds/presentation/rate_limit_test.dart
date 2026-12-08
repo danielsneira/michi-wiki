@@ -162,41 +162,40 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the first painted frame of a 429 already shows the full window',
-    (tester) async {
-      GoogleFonts.config.allowRuntimeFetching = false;
+  testWidgets('the first painted frame of a 429 already shows the full window', (
+    tester,
+  ) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
 
-      // A single frame: the post frame callback that starts the counter has not
-      // run yet, so this is what the user sees before anything else.
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(
-              body: BreedsErrorState(
-                error: ServerException(ApiConstants.rateLimitStatus),
-              ),
+    // A single frame over a counter nobody opened: the widget only reads the
+    // cooldown, so nothing has ticked yet and this is what the user sees before
+    // anything else.
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(
+            body: BreedsErrorState(
+              error: ServerException(ApiConstants.rateLimitStatus),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(
-        find.text(AppStrings.rateLimitMessage(60)),
-        findsOneWidget,
-        reason: 'the first frame never shows a 0 second window',
-      );
-      final retry = tester.widget<TextButton>(
-        find.widgetWithText(TextButton, AppStrings.retryActionLabel),
-      );
-      expect(retry.onPressed, isNull, reason: 'the retry is disabled already');
+    expect(
+      find.text(AppStrings.rateLimitMessage(60)),
+      findsOneWidget,
+      reason: 'the first frame never shows a 0 second window',
+    );
+    final retry = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, AppStrings.retryActionLabel),
+    );
+    expect(retry.onPressed, isNull, reason: 'the retry is disabled already');
 
-      await tester.pump();
-      expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
-
-      await _tick(tester);
-      expect(find.text(AppStrings.rateLimitMessage(59)), findsOneWidget);
-    },
-  );
+    await tester.pump();
+    expect(find.text(AppStrings.rateLimitMessage(60)), findsOneWidget);
+    // The ticks themselves belong to `application/`; the landing and detail
+    // tests above follow the real counter from 60 to 0.
+  });
 }

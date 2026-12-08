@@ -239,7 +239,7 @@ Notes:
 
 - Always use the `fvm` prefix. The Flutter version is pinned to `3.50.2` in `.fvmrc`; a global `flutter` may be different. `fvm use` is what writes that pin (do not hand-edit `.fvmrc` to `stable`), `fvm install` is what downloads the SDK, and `fvm flutter --version` is how you verify you are in the declared stack.
 - Codegen is part of the loop: change a model or a provider, run `build_runner`, and commit the regenerated `*.g.dart`/`*.freezed.dart`. Analyze and the coverage gate exclude them.
-- `--dart-define-from-file=.env` supplies `THECATAPIKEY` at build time. It is required for authenticated runs and builds. Without it the app starts but cannot fetch.
+- `--dart-define-from-file=.env` supplies `THECATAPIKEY` at build time. It is required for authenticated runs and builds. Without it the app still compiles, but `EnvKeys.ensureConfigured()` in `main()` throws `EnvConfigException` before `runApp`, so it never reaches a first frame.
 - When you need the key for a shell command (a measurement, a `curl`), load it with `set -a; . ./.env; set +a` inside that command. Never read the file with a tool, never `echo` it, never paste it into docs, fixtures, logs or commits.
 - `.env.example` shows the expected key name. Copy it to the local secret file and fill the value; never commit that file.
 - The API key comes from the build only: there is no settings screen, no in-app key entry and no secure storage. If a task asks for one, it is a scope change — stop and report it.
