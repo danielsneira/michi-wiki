@@ -22,8 +22,7 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// The search leaves once the debounce window closes; the window comes from the
-/// token, so tuning it never breaks this file.
+/// The window comes from the token, so tuning it never breaks this file.
 final Duration _afterDebounce =
     AppDurations.searchDebounce + const Duration(milliseconds: 1);
 
@@ -39,17 +38,15 @@ Breed _breed(int index, {String? name}) {
   );
 }
 
-/// Three breeds whose names make the name-only search observably different from
-/// the whole list.
+/// Three breeds whose names make the name-only search observably different from the
+/// whole list.
 final List<Breed> _threeBreeds = [
   _breed(1, name: 'Persian'),
   _breed(2, name: 'Siamese'),
   _breed(3, name: 'Sphynx'),
 ];
 
-/// Answers the catalog and lets a test fail the search on its own: losing the
-/// connection while a query is on screen must not look like a list that simply
-/// ignores what the user typed.
+/// Losing the connection with a query on screen must not look like a list that ignores it.
 final class _SearchFailingRepository extends BreedsRepositoryStub {
   _SearchFailingRepository(this.breeds);
 
@@ -123,7 +120,6 @@ Future<GoRouter> _pumpLanding(
   return router;
 }
 
-/// Types [query] in the search field and waits out the debounce.
 Future<void> _search(WidgetTester tester, String query) async {
   await tester.enterText(find.byKey(LandingSearchField.fieldKey), query);
   await tester.pump(_afterDebounce);

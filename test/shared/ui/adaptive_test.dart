@@ -11,9 +11,7 @@ const Key _fieldKey = Key('search-field');
 const Key _clearKey = Key('search-clear');
 const Key _scrollKey = Key('refresh-scroll');
 
-/// Records the haptic feedback the framework sends over the platform channel,
-/// so a test asserts the exact feedback of an action, not just that something
-/// happened.
+/// Asserts the exact feedback of an action, not just that something happened.
 final class HapticRecorder {
   HapticRecorder() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -24,7 +22,6 @@ final class HapticRecorder {
     );
   }
 
-  /// Arguments of every `HapticFeedback.vibrate` call, in order.
   final List<String> calls = <String>[];
 
   Future<Object?> _record(MethodCall call) async {
@@ -35,8 +32,8 @@ final class HapticRecorder {
   }
 }
 
-/// Hosts [AppSearchField] the way the landing does: the screen owns the
-/// controller, the focus node and the clear-visibility flag.
+/// Hosts [AppSearchField] the way the landing does: the screen owns the controller, the
+/// focus node and the clear-visibility flag.
 class _SearchHarness extends StatefulWidget {
   const _SearchHarness({required this.changes, required this.cleared});
 
@@ -92,8 +89,8 @@ class _SearchHarnessState extends State<_SearchHarness> {
   }
 }
 
-/// Hosts the field over a page-sized tap target: an outside tap lands below
-/// the field, which is what dismisses the keyboard.
+/// Hosts the field over a page-sized tap target: an outside tap lands below the field,
+/// which is what dismisses the keyboard.
 class _TapOutsideHarness extends StatefulWidget {
   const _TapOutsideHarness({required this.focusNode});
 
@@ -128,9 +125,7 @@ class _TapOutsideHarnessState extends State<_TapOutsideHarness> {
   );
 }
 
-/// A pull down slow enough that both refresh branches arm their threshold: a
-/// single synthetic move is not always enough for the scroll view to accept the
-/// drag.
+/// A single synthetic move is not always enough for the scroll view to accept the drag.
 Future<void> pullDown(WidgetTester tester, Finder finder) async {
   final rect = tester.getRect(finder);
   final gesture = await tester.startGesture(
@@ -144,8 +139,8 @@ Future<void> pullDown(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Enough rows that the sliver list overflows the 800 px test surface, so the
-/// pull gesture really overscrolls.
+/// Enough rows that the sliver list overflows the test surface, so the pull gesture really
+/// overscrolls.
 List<Widget> _rows() => [
   SliverList.builder(
     itemCount: 40,
@@ -154,8 +149,7 @@ List<Widget> _rows() => [
   ),
 ];
 
-/// A back action for the const [AppErrorDialog] below: a top level function is
-/// the only callback a const expression can reference.
+/// A top level function is the only callback a const expression can reference.
 void _noop() {}
 
 void main() {

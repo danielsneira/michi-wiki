@@ -4,7 +4,6 @@ import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/navigation/app_router_provider.dart';
 import 'package:michi_wiki/core/theme/app_theme.dart';
 
-/// The only place that wires the router and the theme.
 class MichiWikiApp extends ConsumerWidget {
   const MichiWikiApp({super.key});
 

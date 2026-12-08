@@ -21,11 +21,7 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 import '../../fakes/fake_breeds_repository.dart';
 import '../../helpers/ui_test_helpers.dart';
 
-/// One failure per [AppException] variant, with the copy the UI must render.
-///
-/// [AppException] is sealed, so a new variant is a compile error in the
-/// production `switch`; this table is the expectation that switch is checked
-/// against, one row per branch.
+/// One failure per [AppException] variant: the table the production `switch` must honour.
 final List<(AppException, String)> _failureMessages = [
   (const NetworkException(), AppStrings.errorNetworkMessage),
   (const ServerException(403), AppStrings.errorAuthMessage),
@@ -64,12 +60,9 @@ Iterable<File> _libSources() => Directory('lib')
     .whereType<File>()
     .where((file) => file.path.endsWith('.dart'));
 
-/// Whether [exception] is the invalid or missing key answer: the one failure
-/// that no amount of retrying can fix.
 bool _isAuthFailure(AppException exception) =>
     exception is ServerException && exception.statusCode == 403;
 
-/// Always fails with [failure], and counts the requests it spent.
 final class _FailingRepository extends BreedsRepositoryStub {
   _FailingRepository(this.failure);
 
@@ -83,8 +76,7 @@ final class _FailingRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Mounts the real landing over the failing repository, without a router: the
-/// failure states offer no navigation.
+/// Mounts the real landing over the failing repository, without a router.
 Future<void> _pumpLanding(
   WidgetTester tester,
   IBreedsRepository repository,
@@ -147,8 +139,8 @@ void main() {
       tester,
     ) async {
       for (final (exception, _) in _failureMessages) {
-        // A 403 is the missing or invalid key: retrying spends another request
-        // of the ten per minute and cannot change the answer.
+        // A 403 is the missing or invalid key: retrying spends another request of the
+        // ten per minute and cannot change the answer.
         if (_isAuthFailure(exception)) continue;
 
         await pumpSharedUi(
@@ -370,8 +362,8 @@ void main() {
 
   group('state rendering audit', () {
     test('no when( error branch is empty or throws', () {
-      // An empty or throwing error branch is a state the user cannot read and
-      // cannot act on: the branch must render a value.
+      // An empty or throwing error branch is a state the user can neither read nor
+      // act on: the branch must render a value.
       final branch = RegExp(r'error:\s*\([^)]*\)\s*=>\s*(.*)$');
       final offenders = <String>[];
 

@@ -5,14 +5,9 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 
-/// Height a full card foot takes: a label, `space4`, and the value lines
-/// [InfoRow.stackedValueMaxLines] keeps — or [AppSpacing.dataRowHeight] when
-/// those two blocks fit inside it.
-///
-/// Measured with the engine instead of multiplying `fontSize` by `height`,
-/// because line boxes are the engine's call. A foot with nothing to draw reserves
-/// this height, and the skeleton draws its foot block at the same one, so a grid
-/// row keeps one height at any text scale.
+/// Measured with the engine instead of multiplying `fontSize` by `height`, because
+/// line boxes are the engine's call. A foot with nothing to draw reserves this height,
+/// and the skeleton draws its foot block at the same one.
 abstract final class CardFoot {
   static double height(BuildContext context) {
     final spacing =
@@ -45,6 +40,6 @@ abstract final class CardFoot {
   }
 }
 
-/// Two words: a zero-width layout forces one per line, so the painter returns
-/// exactly the line boxes a value can take.
+/// A zero-width layout forces one word per line, so the painter returns exactly the
+/// line boxes a value can take.
 const String _probeText = 'Breed Breed';

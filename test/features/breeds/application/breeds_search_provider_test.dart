@@ -33,8 +33,8 @@ final List<Breed> _catalog = [
   _breed('Siamese'),
 ];
 
-/// Answers page `0` of the list and the search at once, and keeps every later
-/// list page in flight: the only way to have a page land after the query moved.
+/// Keeps every later list page in flight: the only way to have a page land after the
+/// query moved.
 final class _SlowSecondPageRepository extends BreedsRepositoryStub {
   _SlowSecondPageRepository(this.breeds);
 
@@ -82,7 +82,6 @@ ProviderContainer _container(IBreedsRepository repository) {
   return container;
 }
 
-/// Mounts the state machine the way the screen does, keeping it listened to.
 Future<BreedsState> _start(
   WidgetTester tester,
   ProviderContainer container,
@@ -93,8 +92,7 @@ Future<BreedsState> _start(
   return container.read(breedsNotifierProvider).requireValue;
 }
 
-/// Types [text] and waits out the debounce window. The window comes from the
-/// token, never from a literal, so tuning the value does not break the suite.
+/// Types [text] and waits out the debounce window, which comes from the token.
 Future<void> _type(
   WidgetTester tester,
   ProviderContainer container,
@@ -172,8 +170,6 @@ void main() {
     tester,
   ) async {
     final inner = PagedBreedsRepository(_catalog);
-    // The cache is what makes coming back from the search free: it is the
-    // decorator the app itself reads.
     final repository = CachedBreedsRepository(
       inner,
       clock: () => DateTime.utc(2026, 12, 7),
@@ -224,10 +220,8 @@ void main() {
     });
 
     test('cutting at the limit never leaves half a surrogate pair', () {
-      // 29 ASCII characters plus one astral character, then one more: 31 code
-      // points and 32 UTF-16 code units. Cutting by code units would keep the
-      // high surrogate of the emoji alone, and a lone surrogate is not a
-      // character the endpoint can match.
+      // 31 code points but 32 UTF-16 units: cutting by code units would keep the high
+      // surrogate of the emoji alone, which the endpoint cannot match.
       final query = '${'a' * 29}😀b';
 
       final normalized = normalizeBreedsQuery(query);
@@ -253,30 +247,30 @@ void main() {
     expect(container.read(breedsNotifierProvider).requireValue.query, 'beng');
   });
 
-  testWidgets('the state shows what the search answered, with no local filter', (
-    tester,
-  ) async {
-    // A server that answers something the query does not contain: the app must
-    // render it instead of filtering it out in memory.
-    final repository = PagedBreedsRepository(
-      _catalog,
-      searchResults: [_breed('Abyssinian')],
-      filterSearchResults: false,
-    );
-    final container = _container(repository);
-    await _start(tester, container);
+  testWidgets(
+    'the state shows what the search answered, with no local filter',
+    (tester) async {
+      // The app renders the answer instead of filtering it out in memory.
+      final repository = PagedBreedsRepository(
+        _catalog,
+        searchResults: [_breed('Abyssinian')],
+        filterSearchResults: false,
+      );
+      final container = _container(repository);
+      await _start(tester, container);
 
-    await _type(tester, container, 'zzz');
+      await _type(tester, container, 'zzz');
 
-    expect(
-      container
-          .read(breedsNotifierProvider)
-          .requireValue
-          .items
-          .map((b) => b.id),
-      ['abyssinian'],
-    );
-  });
+      expect(
+        container
+            .read(breedsNotifierProvider)
+            .requireValue
+            .items
+            .map((b) => b.id),
+        ['abyssinian'],
+      );
+    },
+  );
 
   testWidgets('a full search page keeps hasMore, a short one closes it', (
     tester,
@@ -286,8 +280,7 @@ void main() {
       searchResults: [
         for (var index = 1; index <= 25; index++) _numbered(index),
       ],
-      // A `pagination-limit` the server reports instead of the one requested:
-      // `hasMore` must not be computed from it.
+      // `hasMore` must not be computed from the reported `pagination-limit`.
       reportedLimit: 10,
     );
     final fullContainer = _container(full);

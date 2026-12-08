@@ -13,7 +13,6 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
 
-/// Hand-written double: reports a fixed power-save state, no channel involved.
 final class _FixedPowerSaveService extends PowerSaveService {
   const _FixedPowerSaveService(this.mode);
 
@@ -23,7 +22,6 @@ final class _FixedPowerSaveService extends PowerSaveService {
   Future<bool> isPowerSaveMode() async => mode;
 }
 
-/// Hand-written double: the platform has not answered yet.
 final class _PendingPowerSaveService extends PowerSaveService {
   final Completer<bool> completer = Completer<bool>();
 
@@ -43,14 +41,12 @@ Breed _breed(int index) => Breed(
 
 final List<Breed> _nineBreeds = [for (var i = 1; i <= 9; i++) _breed(i)];
 
-/// Enough breeds that the next photo of the last visible card is off screen:
-/// a warmed url can be told apart from a painted one.
+/// Enough breeds that the next photo of the last visible card is off screen, so a
+/// warmed url can be told apart from a painted one.
 final List<Breed> _manyBreeds = [for (var i = 1; i <= 30; i++) _breed(i)];
 
-/// Mounts the grid over a scope the test owns, with a recording factory.
-///
-/// [resolved] waits for the power-save answer before the first card is built,
-/// so the measurement is not polluted by the "unknown" frame.
+/// [resolved] waits for the power-save answer before the first card is built, so the
+/// measurement is not polluted by the "unknown" frame.
 Future<void> _pumpGrid(
   WidgetTester tester, {
   required List<Breed> breeds,
@@ -97,7 +93,6 @@ Future<void> _pumpGrid(
   await tester.pumpAndSettle();
 }
 
-/// Cards actually built: the lazy list only mounts the rows on screen.
 Finder get _cards => find.byType(AppNetworkImage);
 
 int _paintedCards(WidgetTester tester) => _cards.evaluate().length;

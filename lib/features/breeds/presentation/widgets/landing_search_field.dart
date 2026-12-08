@@ -4,18 +4,13 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_search_provider.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 
-/// The fixed header of the landing: the search field and its clear action.
-///
 /// Typing only writes the raw query; the debounce lives in
-/// `breedsSearchDebouncedProvider`, so this widget never spends a request of the
-/// free plan's ten per minute.
+/// `breedsSearchDebouncedProvider`, so this widget never spends a request.
 class LandingSearchField extends ConsumerStatefulWidget {
   const LandingSearchField({super.key});
 
-  /// The editable field, addressed by tests and by the clear action.
   static const Key fieldKey = Key('landing-search-field');
 
-  /// The clear button, drawn only while the field holds text.
   static const Key clearButtonKey = Key('landing-search-clear');
 
   @override

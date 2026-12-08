@@ -30,8 +30,8 @@ List<Breed> _breeds(int count) => [
   for (var index = 1; index <= count; index++) _breed(index),
 ];
 
-/// Answers page `0` at once and keeps every later page in flight, which is the
-/// only way to observe a second `loadMore()` landing on a page already loading.
+/// Keeps every later page in flight, the only way to observe a second `loadMore()`
+/// landing on a page already loading.
 final class _SlowNextPageRepository extends BreedsRepositoryStub {
   _SlowNextPageRepository(this.breeds);
 
@@ -66,7 +66,6 @@ final class _SlowNextPageRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Never answers: the first load stays in flight.
 final class _PendingFirstPageRepository extends BreedsRepositoryStub {
   _PendingFirstPageRepository(this.breeds);
 
@@ -81,8 +80,8 @@ final class _PendingFirstPageRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Answers the first page `0` read at once and keeps every later read in
-/// [pending]: the shape of a refresh stranded while the applied query changes.
+/// Keeps every later read in [pending]: a refresh stranded while the applied query
+/// changes.
 final class _SlowRefreshRepository extends BreedsRepositoryStub {
   _SlowRefreshRepository(this.breeds, {this.searchResults});
 
@@ -124,8 +123,7 @@ final class _SlowRefreshRepository extends BreedsRepositoryStub {
   }
 }
 
-/// The applied query, switchable by the test: changing it rebuilds the state
-/// machine without waiting for the debounce.
+/// Changing the query rebuilds the state machine without waiting for the debounce.
 final class _SwitchableAppliedQuery extends BreedsAppliedQuery {
   @override
   String build() => '';
@@ -135,8 +133,7 @@ final class _SwitchableAppliedQuery extends BreedsAppliedQuery {
   set query(String value) => state = value;
 }
 
-/// Paginates but reports no `pagination-count`, the shape `/breeds` would have
-/// if the header ever stopped arriving.
+/// Reports no `pagination-count`, as `/breeds` would if the header stopped arriving.
 final class _CountlessRepository extends BreedsRepositoryStub {
   _CountlessRepository(this.breeds);
 
@@ -163,7 +160,6 @@ ProviderContainer _container(IBreedsRepository repository) {
   return container;
 }
 
-/// Reads the state the way the screen does, keeping the notifier listened to.
 Future<BreedsState> _start(ProviderContainer container) {
   final subscription = container.listen(breedsNotifierProvider, (_, _) {});
   addTearDown(subscription.close);
@@ -353,8 +349,7 @@ void main() {
     );
 
     test('a response without a count falls back to a full page', () async {
-      // `pagination-count` absent: the end of the list is a short page, never a
-      // guess of 107.
+      // `pagination-count` absent: the end of the list is a short page, never a guess.
       final repository = _CountlessRepository(_breeds(30));
       final container = _container(repository);
       final first = await _start(container);
@@ -463,38 +458,35 @@ void main() {
       expect(reloaded.page, 1);
     });
 
-    test(
-      'a refresh while a next page is in flight spends no request',
-      () async {
-        final repository = _SlowNextPageRepository(_breeds(30));
-        final container = _container(repository);
-        await _start(container);
-        final notifier = container.read(breedsNotifierProvider.notifier);
+    test('a refresh while a next page is in flight spends no request', () async {
+      final repository = _SlowNextPageRepository(_breeds(30));
+      final container = _container(repository);
+      await _start(container);
+      final notifier = container.read(breedsNotifierProvider.notifier);
 
-        final inFlight = notifier.loadMore();
-        await notifier.refresh();
+      final inFlight = notifier.loadMore();
+      await notifier.refresh();
 
-        expect(
-          repository.pageCalls,
-          2,
-          reason: 'page 0 plus the one page already in flight',
-        );
+      expect(
+        repository.pageCalls,
+        2,
+        reason: 'page 0 plus the one page already in flight',
+      );
 
-        // A scroll during the gesture cannot re-read the page it dropped: the
-        // request would be thrown away, and the plan allows ten per minute.
-        final scroll = notifier.loadMore();
-        expect(repository.pageCalls, 2);
+      // A scroll during the gesture cannot re-read the dropped page: ten requests per
+      // minute is the whole budget.
+      final scroll = notifier.loadMore();
+      expect(repository.pageCalls, 2);
 
-        repository.pending.complete(
-          repository._page(1, ApiConstants.breedsPageSize),
-        );
-        await Future.wait([inFlight, scroll]);
+      repository.pending.complete(
+        repository._page(1, ApiConstants.breedsPageSize),
+      );
+      await Future.wait([inFlight, scroll]);
 
-        final state = container.read(breedsNotifierProvider).requireValue;
-        expect(state.items, _breeds(25));
-        expect(state.isLoadingMore, isFalse);
-      },
-    );
+      final state = container.read(breedsNotifierProvider).requireValue;
+      expect(state.items, _breeds(25));
+      expect(state.isLoadingMore, isFalse);
+    });
 
     test('a failed next page after a refresh does not surface', () async {
       final repository = _SlowNextPageRepository(_breeds(30));

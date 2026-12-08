@@ -29,8 +29,7 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// The landing asks the endpoint once the window in `AppDurations` closes. The
-/// window comes from the token, so tuning it never breaks this file.
+/// The window comes from the token, so tuning it never breaks this file.
 const Duration _debounce = AppDurations.searchDebounce;
 final Duration _afterDebounce =
     AppDurations.searchDebounce + const Duration(milliseconds: 1);
@@ -61,7 +60,6 @@ final List<Breed> _threeBreeds = [
   _breed(3, name: 'Sphynx', origin: 'Egypt'),
 ];
 
-/// Completes only when the test says so: the loading state stays observable.
 final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
@@ -76,7 +74,6 @@ final class _PendingRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Fails until [failure] is cleared, which is exactly what a retry needs.
 final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
@@ -93,8 +90,7 @@ final class _RetryRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Answers the first call at once and keeps every later one in flight, so the
-/// loading state stays observable while the list is still on screen.
+/// Keeps every later call in flight, so the loading state stays observable over the list.
 final class _SlowSecondFetchRepository extends BreedsRepositoryStub {
   _SlowSecondFetchRepository(this.breeds);
 
@@ -114,9 +110,8 @@ final class _SlowSecondFetchRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Paginates like the endpoint and keeps every page after the first in flight:
-/// the footer skeleton and the double-trigger guard are both observable, and no
-/// second read can sneak in while the first one is unanswered.
+/// Keeps every page after the first in flight: the skeleton footer and the double-trigger
+/// guard are both observable, and no second read sneaks in.
 final class _PendingNextPageRepository extends BreedsRepositoryStub {
   _PendingNextPageRepository(this.breeds);
 
@@ -140,7 +135,6 @@ final class _PendingNextPageRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Mounts the real router and theme over a scope the test owns.
 Future<GoRouter> _pumpLanding(
   WidgetTester tester, {
   required IBreedsRepository repository,

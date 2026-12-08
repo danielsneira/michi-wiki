@@ -3,12 +3,6 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 
-/// Non-blocking notice: one line of copy and an optional action, on its own tonal plane.
-///
-/// It exists for failures that arrive while there is still something worth reading on
-/// screen, so the user learns what happened without losing the data they were looking at.
-/// It reads no provider: the caller resolves the copy and decides whether the action is
-/// enabled.
 class AppNoticeBar extends StatelessWidget {
   const AppNoticeBar({
     required this.message,
@@ -18,18 +12,16 @@ class AppNoticeBar extends StatelessWidget {
     super.key,
   });
 
-  /// Copy of the notice, already resolved by the caller.
   final String message;
 
-  /// Action copy; drawn only when both it and [onAction] exist.
   final String? actionLabel;
 
-  /// Action callback. `null` draws no control at all, which keeps a failure that
-  /// cannot improve by retrying silent about it.
+  /// `null` draws no control at all: a failure that retrying cannot improve stays
+  /// silent about it.
   final VoidCallback? onAction;
 
-  /// Whether the action is tappable. `false` keeps the control visible and inert, which
-  /// is what a rate limit penalty needs: the action exists, the penalty is still running.
+  /// `false` keeps the control visible and inert, which is what a rate limit penalty
+  /// needs: the action exists, the penalty is still running.
   final bool actionEnabled;
 
   @override

@@ -6,24 +6,17 @@ import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 
-/// Tail the API appends to six real rows: comma-separated numeric ranges, the
-/// columns that follow `description` in the payload shifted into it.
+/// Tail the API appends to six real rows: comma-separated numeric ranges, the columns
+/// that follow `description` in the payload shifted into it.
 final RegExp _corruptedDescriptionTail = RegExp(
   r'(,\d+(\.\d+)?-\d+(\.\d+)?)+$',
 );
 
-/// The description as the reader should see it, without the corrupted tail.
-///
 /// Only this field is repaired: every other one is either right or missing, never
 /// shifted, so the rest of the payload stays exactly as it arrives.
 String _descriptionOf(Breed breed) =>
     breed.description.replaceFirst(_corruptedDescriptionTail, '').trimRight();
 
-/// The scrollable zone of the detail: the full description, then the data rows.
-///
-/// Nothing without a value is drawn: the description block disappears with its
-/// separator, and a row without a value does not exist, label included. `lifeSpan`
-/// is shown exactly as the payload carries it.
 class BreedDetailInfo extends StatelessWidget {
   const BreedDetailInfo({required this.breed, super.key});
 
@@ -72,8 +65,8 @@ class BreedDetailInfo extends StatelessWidget {
               style: typography.body.copyWith(color: colors.onSurface),
             ),
           ),
-        // The separator belongs to the pair: with no description to separate
-        // from, it is not reserved either.
+        // The separator belongs to the pair: with no description to separate from,
+        // it is not reserved either.
         if (description.isNotEmpty && rows.isNotEmpty)
           const SizedBox(height: AppSpacing.space32),
         if (description.isEmpty && rows.isNotEmpty)

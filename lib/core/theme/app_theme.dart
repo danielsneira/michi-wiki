@@ -4,7 +4,6 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 
-/// Single light theme built from the three token files.
 abstract final class AppTheme {
   static const AppColorsExtension _colors = AppColorsExtension.light;
 

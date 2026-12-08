@@ -1,4 +1,3 @@
-/// Every user-visible string of the product (English copy).
 abstract final class AppStrings {
   static const String appTitle = 'Michi Wiki';
   static const String moreActionLabel = 'More...';
@@ -29,7 +28,6 @@ abstract final class AppStrings {
   static String emptySearchMessage(String query) =>
       'No breeds found for "$query"';
 
-  /// Screen reader label of the breed photo in the detail.
   static String photoSemanticsLabel(String name) => 'Photo of the $name breed';
 
   static String rateLimitMessage(int seconds) =>

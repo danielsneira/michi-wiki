@@ -12,12 +12,6 @@ import 'package:michi_wiki/shared/ui/molecules/card_foot.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
-/// The breed card: header with the name and `More...`, the photo, then the origin
-/// and temperament columns. Everything arrives by constructor — the card reads no
-/// provider, so it mounts without a `ProviderScope`.
-///
-/// Temperament is the second foot cell because it is present in every breed the
-/// free plan returns, while the 1–5 scores are not; intelligence stays detail data.
 class BreedCard extends StatelessWidget {
   const BreedCard({
     required this.breed,
@@ -39,7 +33,6 @@ class BreedCard extends StatelessWidget {
 
   final String? nextImageUrl;
 
-  /// Whether the atom may warm [nextImageUrl]; the grid decides.
   final bool prefetchNext;
 
   @override
@@ -52,8 +45,8 @@ class BreedCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          // Fired before the action: the feedback confirms the touch itself and
-          // never depends on what the screen does next.
+          // Fired before the action: the feedback confirms the touch itself, not
+          // what the screen does next.
           unawaited(HapticFeedback.lightImpact());
           onOpen(breed);
         },
@@ -83,7 +76,6 @@ class BreedCard extends StatelessWidget {
   }
 }
 
-/// Name and `More...`: the row above the photo.
 class _CardHeader extends StatelessWidget {
   const _CardHeader({required this.breed, required this.onMore});
 
@@ -105,8 +97,8 @@ class _CardHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            // One node for the name, marked as the card's heading: the
-            // screen reader reads the breed, not a word at a time.
+            // One node, marked as the card's heading: the reader hears the breed,
+            // not a word at a time.
             child: Semantics(
               container: true,
               header: true,
@@ -123,8 +115,8 @@ class _CardHeader extends StatelessWidget {
               ),
             ),
           ),
-          // The text button exposes its own role and label; it is never
-          // merged into the card's node.
+          // The text button keeps its own role and label: never merged into the
+          // card's node.
           TextButton(
             onPressed: () {
               unawaited(HapticFeedback.lightImpact());
@@ -147,7 +139,6 @@ class _CardHeader extends StatelessWidget {
   }
 }
 
-/// The fixed photo box: a breed without an image keeps the same height.
 class _CardPhoto extends StatelessWidget {
   const _CardPhoto({
     required this.imageUrl,
@@ -178,8 +169,6 @@ class _CardPhoto extends StatelessWidget {
   }
 }
 
-/// The foot cells. A cell without a value is not drawn, but the space a full row
-/// takes is reserved, so the card keeps the grid height of the card beside it.
 class _CardFootRow extends StatelessWidget {
   const _CardFootRow({required this.breed});
 
@@ -189,7 +178,6 @@ class _CardFootRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = _styleOf(context).spacing;
 
-    // A cell without a value is not drawn: the surviving one takes the full width.
     final cells = <Widget>[
       if (InfoRow.hasValue(breed.origin))
         InfoRow(label: AppStrings.originLabel, value: breed.origin),
@@ -217,7 +205,6 @@ class _CardFootRow extends StatelessWidget {
   }
 }
 
-/// The three token sets the card draws with, resolved once per build.
 typedef _CardStyle = ({
   AppColorsExtension colors,
   AppSpacingExtension spacing,

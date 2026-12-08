@@ -13,9 +13,7 @@ import '../../../helpers/ui_test_helpers.dart';
 
 const String _imageUrl = 'https://example.test/cat.jpg';
 
-/// Records the haptic feedback the framework sends over the platform channel,
-/// so a test asserts the exact feedback of an action, not just that something
-/// happened.
+/// Asserts the exact feedback of an action, not just that something happened.
 final class HapticRecorder {
   HapticRecorder() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -26,7 +24,6 @@ final class HapticRecorder {
     );
   }
 
-  /// Arguments of every `HapticFeedback.vibrate` call, in order.
   final List<String> calls = <String>[];
 
   Future<Object?> _record(MethodCall call) async {
@@ -87,7 +84,7 @@ void main() {
     expect(find.text(AppStrings.temperamentLabel), findsOneWidget);
     expect(find.text('Egypt'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
-    // Intelligence is detail data: the card foot no longer shows it.
+    // The card foot carries no intelligence: it is detail data, and 0 of 107 carry it.
     expect(find.text(AppStrings.intelligenceLabel), findsNothing);
 
     expect(find.text(AppStrings.detailCountryLabel), findsNothing);
@@ -250,8 +247,8 @@ void main() {
         await pumpSharedUi(
           tester,
           _card(
-            // The reserved box models a full foot row: a label plus the value
-            // lines `InfoRow` keeps.
+            // The reserved box models a full foot row: a label plus the value lines `InfoRow`
+            // keeps.
             _breed(origin: 'Iran'),
             imageFactory: FakeNetworkImageFactory().call,
           ),

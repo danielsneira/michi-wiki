@@ -9,12 +9,8 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
-/// First screen: the app name and the cat illustration over a white surface.
-///
-/// It waits [AppDurations.splash] and then replaces itself with the landing. No
-/// providers and no network: the illustration is a bundled asset. The entrance is
-/// shorter than the wait, so it never delays the hand-over; with reduced motion the
-/// first frame is already the final one.
+/// No providers and no network: the illustration is a bundled asset. The entrance is
+/// shorter than the wait, so it never delays the hand-over.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -28,13 +24,11 @@ class _SplashScreenState extends State<SplashScreen>
   static const double _entranceBeginScale = 0.92;
   static const double _entranceEndScale = 1;
 
-  /// Progress the entrance ends at: the reduced-motion path jumps straight to it.
   static const double _entranceComplete = 1;
   static const Key _logoKey = Key('splash-logo');
   static const Key _titleEntranceKey = Key('splash-title-entrance');
   static const Key _logoEntranceKey = Key('splash-logo-entrance');
 
-  /// Where the illustration joins, as a fraction of the entrance.
   static final double _illustrationStart =
       AppDurations.splashIllustrationDelay.inMicroseconds /
       AppDurations.splashEntrance.inMicroseconds;
@@ -85,7 +79,6 @@ class _SplashScreenState extends State<SplashScreen>
     if (_entranceHandled) return;
     _entranceHandled = true;
     if (MediaQuery.disableAnimationsOf(context)) {
-      // Reduced motion: the first frame is the final one, with no delay.
       _controller.value = _entranceComplete;
       return;
     }
@@ -131,8 +124,7 @@ class _SplashScreenState extends State<SplashScreen>
                   key: _logoKey,
                   width: _logoWidth,
                   fit: BoxFit.contain,
-                  // Decorative: the screen reader reads the product name above,
-                  // not an asset path.
+                  // Decorative: the screen reader reads the product name above.
                   excludeFromSemantics: true,
                 ),
               ),
@@ -144,7 +136,6 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Fades and scales one splash element into place.
 class _SplashEntrance extends StatelessWidget {
   const _SplashEntrance({
     super.key,
@@ -161,7 +152,7 @@ class _SplashEntrance extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: opacity,
-      // The product name stays in the accessibility tree from the first frame.
+      // The name stays in the accessibility tree from the first frame.
       alwaysIncludeSemantics: true,
       child: ScaleTransition(scale: scale, child: child),
     );

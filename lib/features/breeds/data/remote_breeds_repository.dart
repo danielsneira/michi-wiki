@@ -3,8 +3,6 @@ import 'package:michi_wiki/core/network/breeds_api.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 
-/// Thin pass-through to [BreedsApi]: no logic of its own, no cache, and every
-/// error propagates untouched.
 class RemoteBreedsRepository implements IBreedsRepository {
   const RemoteBreedsRepository(this._api);
 

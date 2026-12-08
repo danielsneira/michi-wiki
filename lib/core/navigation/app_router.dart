@@ -7,8 +7,6 @@ import 'package:michi_wiki/features/breeds/presentation/breed_detail_screen.dart
 import 'package:michi_wiki/features/breeds/presentation/landing_screen.dart';
 import 'package:michi_wiki/features/splash/presentation/splash_screen.dart';
 
-/// Builds the app's route table: the only place where a route is declared, with
-/// `app_routes.dart` holding the paths.
 GoRouter createAppRouter() {
   return GoRouter(
     initialLocation: AppRoutes.splash,
@@ -36,8 +34,7 @@ GoRouter createAppRouter() {
   );
 }
 
-/// The platform's own page transition: [CupertinoPage] on iOS, so the edge swipe
-/// that goes back is the native one, and [MaterialPage] otherwise.
+/// The native page transition, so the iOS edge swipe that goes back works.
 ///
 /// The platform is read from the theme, so a test can override it without touching
 /// the host.
@@ -52,7 +49,6 @@ Page<void> _platformPage(
   return MaterialPage<void>(key: state.pageKey, child: child);
 }
 
-/// Shown for any location that matches no route: never a blank screen.
 class _RouteErrorView extends StatelessWidget {
   const _RouteErrorView();
 

@@ -3,8 +3,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'http_client_provider.g.dart';
 
-/// One `http.Client` per app, closed when the container is disposed.
-///
 /// `keepAlive`: the client and its connection pool must outlive every rebuild that
 /// stops listening.
 @Riverpod(keepAlive: true)

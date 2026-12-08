@@ -8,13 +8,10 @@ part 'breeds_search_provider.g.dart';
 /// The longest `q` the search accepts; 31 characters is a `400` (measured).
 const int breedsSearchQueryMaxLength = 30;
 
-/// The text the search is really sent with.
-///
 /// The guard lives here, not in the field: an empty box would become a search
 /// without `q` — answered with ten arbitrary breeds — and 31+ characters a `400`.
-/// A longer query is **cut** instead of rejected, because a rejected keystroke would
-/// look like a broken search. The cut counts code points: half a surrogate pair could
-/// not match anything.
+/// Cut rather than rejected, by code point, so a keystroke never looks broken and
+/// half a surrogate pair never reaches the API.
 String normalizeBreedsQuery(String raw) {
   final trimmed = raw.trim();
   final runes = trimmed.runes;
@@ -33,9 +30,8 @@ class BreedsSearchQuery extends _$BreedsSearchQuery {
   void set(String value) => state = value;
 }
 
-/// Hand-made debounce: each new raw query rebuilds the stream and the previous timer
-/// is cancelled on dispose, so only the last value is emitted. Every emission costs a
-/// request, so typing is free and searching is not.
+/// Each new raw query cancels the previous timer on dispose, so only the last value is
+/// emitted: typing is free, and every emission costs a request.
 @Riverpod(keepAlive: true)
 Stream<String> breedsSearchDebounced(Ref ref) {
   final query = ref.watch(breedsSearchQueryProvider);
@@ -48,9 +44,8 @@ Stream<String> breedsSearchDebounced(Ref ref) {
   return controller.stream;
 }
 
-/// The query the catalog state is built for: the input of the single state machine
-/// that serves the list and the search alike. Only a **stabilized** text is applied,
-/// so the app opens with `''` and typing does not flicker the list.
+/// Only a **stabilized** text is applied, so the app opens with `''` and typing does
+/// not flicker the list.
 @Riverpod(keepAlive: true)
 class BreedsAppliedQuery extends _$BreedsAppliedQuery {
   @override

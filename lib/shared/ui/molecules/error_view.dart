@@ -5,12 +5,6 @@ import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/shared/ui/adaptive.dart';
 
-/// Failure state: the message that belongs to the [AppException] and a
-/// `Retry` action where retrying can change the answer; the caller decides
-/// what a retry means.
-///
-/// The surface is the platform's alert from [adaptive.dart]; this file reads no
-/// provider, so the molecule mounts without a `ProviderScope`.
 class ErrorView extends StatelessWidget {
   const ErrorView({
     required this.exception,
@@ -22,20 +16,15 @@ class ErrorView extends StatelessWidget {
 
   final AppException exception;
 
-  /// Invoked once per tap on `Retry`, and only while it is enabled. Ignored
-  /// for the failures that carry no action: see [offersRetry].
   final VoidCallback onRetry;
 
-  /// Seconds left of the rate limit penalty. `0` leaves the action enabled.
   final int retryCooldownSeconds;
 
-  /// Optional secondary action: the detail offers a way out of a failure.
   final VoidCallback? onBack;
 
-  /// Status of the invalid or missing API key; the contract answers 403.
+  /// The contract answers a missing or invalid key with `403`, not `401`.
   static const int authStatus = 403;
 
-  /// Whether [exception] is the rate limit answer, whose retry is penalised.
   static bool isRateLimited(AppException exception) =>
       exception is ServerException &&
       exception.statusCode == ApiConstants.rateLimitStatus;
@@ -43,15 +32,10 @@ class ErrorView extends StatelessWidget {
   static bool isAuthFailure(AppException exception) =>
       exception is ServerException && exception.statusCode == authStatus;
 
-  /// Whether the failure draws a retry action at all.
-  ///
-  /// A 403 means the key is absent or invalid, and every tap would spend one of
-  /// the ten requests per minute on the same answer: the action is not drawn,
-  /// instead of drawn and disabled.
+  /// Not drawn at all rather than drawn and disabled: every tap would spend one of
+  /// the ten requests per minute on the same `403` answer.
   static bool offersRetry(AppException exception) => !isAuthFailure(exception);
 
-  /// Copy for the failure, exhaustive over the sealed [AppException]. A 429
-  /// carries the seconds left, so the user reads the number the action waits on.
   static String messageFor(
     AppException exception, {
     int retryCooldownSeconds = 0,
@@ -64,7 +48,6 @@ class ErrorView extends StatelessWidget {
     ParseException() => AppStrings.errorParseMessage,
   };
 
-  /// The retry is disabled only while a rate limit penalty is still running.
   bool get retryEnabled =>
       !isRateLimited(exception) || retryCooldownSeconds <= 0;
 
@@ -82,7 +65,6 @@ class ErrorView extends StatelessWidget {
             exception,
             retryCooldownSeconds: retryCooldownSeconds,
           ),
-          // A 403 passes none: the platform alert drops the action entirely.
           onRetry: offersRetry(exception) ? onRetry : null,
           retryEnabled: retryEnabled,
           onBack: onBack,

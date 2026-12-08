@@ -3,21 +3,11 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 
-/// How an [InfoRow] arranges its label and value.
-enum InfoRowLayout {
-  /// Label above value: the card foot column.
-  stacked,
+enum InfoRowLayout { stacked, inline }
 
-  /// Label left, value right, one [AppSpacing.dataRowHeight] row with the hairline.
-  inline,
-}
-
-/// A `label: value` pair. A row without a value does not exist.
-///
 /// A missing value hides the whole row —label included— instead of degrading the
-/// value to a filler glyph: `Intelligence —` said "there is no data" while
-/// occupying a row to say it. [hasValue] is the single definition of "there is
-/// something to draw", shared by the row, the card foot and the detail sheet.
+/// value to a filler glyph: `Intelligence —` occupied a row to say there is no data.
+/// [hasValue] is the single definition of "there is something to draw".
 class InfoRow extends StatelessWidget {
   const InfoRow({
     required this.label,
@@ -26,16 +16,14 @@ class InfoRow extends StatelessWidget {
     super.key,
   });
 
-  /// Field label, already localized by the caller.
   final String label;
 
-  /// Raw value. `null`, empty or whitespace-only draws nothing at all.
   final String? value;
 
   final InfoRowLayout layout;
 
-  /// Lines a stacked value keeps before it ellipsizes. The card foot reserves a
-  /// full row against this count, so a long value never resizes the grid row.
+  /// The card foot reserves a full row against this count, so a long value never
+  /// resizes the grid row.
   static const int stackedValueMaxLines = 2;
 
   static bool hasValue(String? value) =>

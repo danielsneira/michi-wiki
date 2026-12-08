@@ -7,13 +7,6 @@ import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/ui/molecules/card_foot.dart';
 
-/// The card's shape with no data in it: header bar, photo block and foot bar on
-/// the card plane, all of them static.
-///
-/// Its height matches a real card carrying a two-line name — the tallest a card
-/// gets — so the grid does not jump when the data lands. Static on purpose: a
-/// pulsing shimmer is forbidden, and the photo block carries the same cat the
-/// empty-photo placeholder uses.
 class BreedCardSkeleton extends StatelessWidget {
   const BreedCardSkeleton({super.key});
 
@@ -80,15 +73,12 @@ class BreedCardSkeleton extends StatelessWidget {
     );
   }
 
-  /// Height of the header block: the engine's own measurement of an
-  /// [AppSpacing.cardNameMaxLines] title, or the touch target when that is taller.
-  ///
   /// Measured with a [TextPainter] instead of multiplying `fontSize` by `height`,
-  /// because line boxes are the layout engine's call.
+  /// because line boxes are the layout engine's call, and scaled by the text scale.
   static double _headerHeight(BuildContext context, TextStyle title) {
     final painter = TextPainter(
-      // An overflowing box forces every word onto its own line, and `maxLines`
-      // keeps exactly the count the header shows; only line boxes matter.
+      // An overflowing box puts every word on its own line, so only line boxes are
+      // measured, and `maxLines` keeps the count the header shows.
       text: TextSpan(text: _headerProbeText, style: title),
       maxLines: AppSpacing.cardNameMaxLines,
       textDirection: TextDirection.ltr,
@@ -100,9 +90,6 @@ class BreedCardSkeleton extends StatelessWidget {
   }
 }
 
-/// Text whose wrapping is irrelevant: only its line boxes are measured.
 const String _headerProbeText = 'Breed';
 
-/// Width of the header bar, as a multiple of `space16`: never the full width of the
-/// card.
 const double _headerBarWidthRatio = 4.5;

@@ -5,7 +5,6 @@ import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 
-/// A page that carries [breeds] whole: for stand-ins that do not paginate.
 BreedsPage pageOf(List<Breed> breeds, {int page = 0, int limit = 1000}) =>
     BreedsPage(
       items: breeds,
@@ -19,7 +18,6 @@ BreedsPage pageOf(List<Breed> breeds, {int page = 0, int limit = 1000}) =>
 abstract class BreedsRepositoryStub implements IBreedsRepository {
   const BreedsRepositoryStub();
 
-  /// The breeds this stand-in serves.
   List<Breed> get servedBreeds => const [];
 
   @override
@@ -45,12 +43,9 @@ abstract class BreedsRepositoryStub implements IBreedsRepository {
   void clearCache() {}
 }
 
-/// Deterministic repository: fixed list, optional injected error, and one
-/// counter per read, so a test can prove which read was called.
-///
-/// Its `search` mimics the measured endpoint — case-insensitive substring on the
-/// breed name, sliced by `page`/`limit` — so no test depends on the app filtering
-/// anything in memory.
+/// Deterministic repository: fixed list, optional injected error, and one counter per
+/// read, so a test can prove which read was called. Its `search` mimics the measured
+/// endpoint, so no test depends on the app filtering anything in memory.
 class FakeBreedsRepository extends BreedsRepositoryStub {
   FakeBreedsRepository({this.breeds = const [], this.error});
 
@@ -65,7 +60,6 @@ class FakeBreedsRepository extends BreedsRepositoryStub {
   int byIdCalls = 0;
   int clearCalls = 0;
 
-  /// The query of the last `search`, so a test can prove what left.
   String? lastSearchQuery;
 
   @override
@@ -118,13 +112,12 @@ class FakeBreedsRepository extends BreedsRepositoryStub {
   }
 }
 
-/// A repository that really paginates, with the measured `/breeds` semantics:
-/// `page` is zero-based, a page past the end is an empty page, and
-/// `pagination-count` reports the whole catalog. Every request is recorded.
+/// A repository that really paginates, with the measured `/breeds` semantics: `page`
+/// is zero-based, a page past the end is empty, and `pagination-count` reports the whole
+/// catalog. Every request is recorded.
 ///
-/// [reportedLimit] exists for the one rule that cannot be proven otherwise: the
-/// server may answer a `pagination-limit` different from the limit requested, and
-/// `hasMore` must not be computed from it.
+/// [reportedLimit] exists for the one rule that cannot be proven otherwise: the server
+/// may answer a `pagination-limit` different from the limit requested.
 final class PagedBreedsRepository extends BreedsRepositoryStub {
   PagedBreedsRepository(
     this.breeds, {
@@ -140,11 +133,9 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
   /// The catalog `/breeds` serves.
   final List<Breed> breeds;
 
-  /// What the search endpoint answers, before the name match.
   final List<Breed> searchResults;
 
-  /// Fails every read while set. Mutable on purpose: a test fails the page
-  /// after the one that already succeeded.
+  /// Mutable on purpose: a test can fail the page after the one that succeeded.
   AppException? error;
 
   /// The `pagination-limit` each page reports; `null` echoes the request.
@@ -153,20 +144,16 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
   /// The `pagination-count` each page reports; `null` reports the catalog size.
   final int? totalCount;
 
-  /// Whether `search` applies the measured name match. Off, it answers
-  /// [searchResults] whole, which is how a test proves the app renders what the
-  /// server sent instead of filtering it again in memory.
+  /// Off, the search answers [searchResults] whole: how a test proves the app renders
+  /// what the server sent instead of filtering it again in memory.
   final bool filterSearchResults;
 
   final List<({int page, int limit})> pageRequests = [];
   final List<({String query, int page, int limit})> searchRequests = [];
 
-  /// What `getById` answers for an id, ahead of the catalog record: a test can
-  /// prove the endpoint refresh wins over the seed the list already showed.
+  /// What `getById` answers for an id, ahead of the catalog record.
   final Map<String, Breed> byIdAnswers;
 
-  /// Fails every `getById` while set, with the catalog still intact: the read a
-  /// detail screen refreshes with can fail on its own.
   AppException? byIdError;
 
   int byIdCalls = 0;
@@ -221,10 +208,7 @@ final class PagedBreedsRepository extends BreedsRepositoryStub {
     if (failure != null) throw failure;
   }
 
-  /// One page of [all].
-  ///
-  /// The search reports no `pagination-count` because the endpoint sends none
-  /// (measured), which is exactly the degradation `hasMore` must survive.
+  /// The search reports no `pagination-count` because the endpoint sends none.
   BreedsPage _slice(
     List<Breed> all, {
     required int page,

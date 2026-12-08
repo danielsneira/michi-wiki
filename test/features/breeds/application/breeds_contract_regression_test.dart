@@ -17,9 +17,7 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 import '../../../fakes/fake_breeds_repository.dart';
 
-/// The window the search waits for, plus a millisecond: the point where the
-/// debounced stream has emitted and the state machine may or may not spend a
-/// request on the same query it already had.
+/// The point where the debounced stream has emitted and a request may or may not be spent.
 final Duration _afterDebounce =
     AppDurations.searchDebounce + const Duration(milliseconds: 1);
 
@@ -40,10 +38,8 @@ List<Breed> _breeds(int count) => [
   for (var index = 1; index <= count; index++) _breed(index),
 ];
 
-/// The applied query the state machine is built for, fixed by the test.
-///
-/// Overriding the notifier — instead of typing and waiting — is what keeps these
-/// cases about the contract of the request and not about the debounce.
+/// Overriding the notifier — instead of typing and waiting — keeps these cases about the
+/// contract of the request and not about the debounce.
 final class _FixedAppliedQuery extends BreedsAppliedQuery {
   _FixedAppliedQuery(this.value);
 
@@ -70,15 +66,13 @@ ProviderContainer _container(
   return container;
 }
 
-/// Reads the state the way the screen does, keeping the notifier listened to.
 Future<BreedsState> _start(ProviderContainer container) {
   final subscription = container.listen(breedsNotifierProvider, (_, _) {});
   addTearDown(subscription.close);
   return container.read(breedsNotifierProvider.future);
 }
 
-/// Reads the detail the way the screen does: watched, so the family does not
-/// dispose itself while the read is in flight.
+/// Watched, so the family does not dispose itself while the read is in flight.
 Future<Breed> _detail(ProviderContainer container, String id) {
   final provider = breedDetailProvider(id);
   final subscription = container.listen(provider, (_, _) {});
@@ -96,9 +90,8 @@ void main() {
     addTearDown(subscription.close);
 
     await tester.pump();
-    // The untouched field emits `''` when the window closes. Applying the query
-    // the state was already built for must not rebuild it: a second read would
-    // cost one of the ten requests the free plan allows per minute.
+    // Applying the query the state was already built for must not rebuild it: a second
+    // read costs one of the ten requests per minute.
     await tester.pump(_afterDebounce);
     await tester.pump();
 
@@ -226,8 +219,6 @@ void main() {
     final container = _container(repository);
     await _start(container);
 
-    // The read reports what the endpoint answered; the screen decides that a
-    // breed which no longer exists keeps the record it already had.
     await expectLater(
       _detail(container, 'abys'),
       throwsA(

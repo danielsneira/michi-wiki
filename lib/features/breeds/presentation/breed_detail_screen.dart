@@ -19,12 +19,8 @@ import 'package:michi_wiki/shared/ui/adaptive.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
-/// The breed detail: a fixed photo on top, only the data scrolls.
-///
-/// The breed comes from [breedDetailProvider], which asks `GET /breeds/{id}`; the record
-/// the list already loaded is painted while that read is in flight and if it fails,
-/// because it is the breed the user tapped. A failure that finds a seed becomes a
-/// [FailureNotice] under the sheet instead of taking the data away.
+/// The record the list already loaded is painted while that read is in flight and
+/// if it fails, because it is the breed the user tapped.
 class BreedDetailScreen extends ConsumerWidget {
   const BreedDetailScreen({super.key, required this.id});
 
@@ -40,17 +36,13 @@ class BreedDetailScreen extends ConsumerWidget {
     final seeded = _seededBreed(ref, id);
 
     return detail.when(
-      // A retry must show the indicator again instead of the stale error.
+      // Without it a retry would paint the stale error over the indicator.
       skipLoadingOnRefresh: false,
       loading: () => seeded == null
           ? _stateShell(const AppLoadingIndicator())
-          // Paint the breed already known in the layout the answer will use, so
-          // nothing jumps when it lands.
           : _loaded(context, seeded, imageFactory),
       error: (error, stackTrace) {
-        // A failed refresh keeps the record the list already had: an error screen would
-        // take it away, and swallowing the failure would hide that the data is the
-        // list's. A breed the server deleted cannot be fixed by a retry.
+        // A failure must not take away the breed the user just tapped.
         if (seeded != null) {
           if (_isNotFound(error)) return _loaded(context, seeded, imageFactory);
           return _loaded(
@@ -59,8 +51,7 @@ class BreedDetailScreen extends ConsumerWidget {
             imageFactory,
             notice: FailureNotice(
               error: error,
-              // The retry re-runs this read, never on its own: a `429` keeps it
-              // disabled until its window ends.
+              // Never on its own: a `429` keeps it disabled until its window ends.
               onRetry: () => ref.invalidate(breedDetailProvider(id)),
             ),
           );
@@ -92,8 +83,8 @@ class BreedDetailScreen extends ConsumerWidget {
     onBack: () => _goBack(context),
   );
 
-  /// The record the list already holds for [id], or `null` when it has none. Watched
-  /// here and not in the provider: a deep link can mount before the list lands.
+  /// Watched here and not in the provider: a deep link can mount before the list
+  /// lands.
   static Breed? _seededBreed(WidgetRef ref, String id) {
     final state = ref.watch(breedsNotifierProvider).value;
     for (final breed in state?.items ?? const <Breed>[]) {
@@ -105,8 +96,6 @@ class BreedDetailScreen extends ConsumerWidget {
   static bool _isNotFound(Object error) =>
       error is ServerException && error.statusCode == notFoundStatus;
 
-  /// `min(fraction, cap)` clipped so the info zone always keeps
-  /// [AppSpacing.detailInfoMin]: the photo gives way, never the information.
   static double photoHeightFor(
     double availableHeight,
     Orientation orientation,
@@ -137,9 +126,6 @@ class BreedDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The loaded layout: bar, fixed photo, scrollable sheet and, under it, the
-/// notice of a refresh that did not land.
-///
 /// The notice is a child **after** the sheet, never a replacement for it, so the
 /// photo keeps its height and the rows keep their offsets.
 class _DetailLayout extends StatelessWidget {
@@ -154,7 +140,6 @@ class _DetailLayout extends StatelessWidget {
   final NetworkImageFactory imageFactory;
   final VoidCallback onBack;
 
-  /// Notice of a failed refresh, or `null`.
   final Widget? notice;
 
   @override
@@ -209,14 +194,13 @@ class _DetailLayout extends StatelessWidget {
   }
 }
 
-/// Surface, safe area and a centred child: the states that are not the sheet.
 Widget _stateShell(Widget child) => Scaffold(
   body: SafeArea(child: Center(child: child)),
 );
 
-/// The fixed photo zone. With no url the placeholder leaves the semantics tree
-/// instead of being described: a reader told "photo of breed X" would look for a
-/// photo that does not exist.
+/// With no url the placeholder leaves the semantics tree instead of being
+/// described: a reader told "photo of breed X" would look for a photo that is not
+/// there.
 class _DetailPhoto extends StatelessWidget {
   const _DetailPhoto({required this.breed, required this.imageFactory});
 
@@ -238,7 +222,6 @@ class _DetailPhoto extends StatelessWidget {
   }
 }
 
-/// The loaded list has no breed with the requested id.
 class _NotFoundView extends StatelessWidget {
   const _NotFoundView({required this.onBack});
 

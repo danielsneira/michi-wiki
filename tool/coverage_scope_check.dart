@@ -1,33 +1,21 @@
-// Per-scope coverage gate. `cover check --min-coverage 80 --exclude-generated` only
+// Per-scope coverage gate: `cover check --min-coverage 80 --exclude-generated` only
 // takes one global threshold, so the stricter 90 % rule for `lib/core/` and
-// `lib/features/breeds/{data,application}/` lives here: it reads `coverage/lcov.info`,
-// sums the lines per scope prefix and exits non-zero when a scope is below its minimum.
-//
-// Usage:
-//   fvm flutter test --coverage
-//   fvm dart run tool/coverage_scope_check.dart [path/to/lcov.info]
+// `lib/features/breeds/{data,application}/` lives here.
 
 import 'dart:io';
 
-/// Exit code when every scope meets its minimum.
 const int exitCodeOk = 0;
 
-/// Exit code when at least one scope is below its minimum.
 const int exitCodeBelowMinimum = 1;
 
-/// Exit code when the lcov input is missing or unreadable.
 const int exitCodeInputMissing = 2;
 
-/// Default input path, as written by `fvm flutter test --coverage`.
 const String defaultLcovPath = 'coverage/lcov.info';
 
-/// Global line-coverage minimum, matching the `cover check` gate.
 const int globalMinimumPercent = 80;
 
-/// Strict line-coverage minimum for the critical scopes.
 const int strictMinimumPercent = 90;
 
-/// A coverage scope: a label, one or more path prefixes and its minimum.
 final class CoverageScope {
   const CoverageScope({
     required this.label,
@@ -35,21 +23,16 @@ final class CoverageScope {
     required this.minimumPercent,
   });
 
-  /// Label used in the printed table.
   final String label;
 
-  /// Repository-relative path prefixes that belong to this scope.
   final List<String> prefixes;
 
-  /// Minimum line coverage, in percent.
   final int minimumPercent;
 
-  /// Whether [relativePath] belongs to this scope.
   bool contains(String relativePath) =>
       prefixes.any((prefix) => relativePath.startsWith(prefix));
 }
 
-/// The scopes checked on every run.
 const List<CoverageScope> coverageScopes = <CoverageScope>[
   CoverageScope(
     label: 'global (lib/)',
@@ -71,7 +54,6 @@ const List<CoverageScope> coverageScopes = <CoverageScope>[
   ),
 ];
 
-/// Line coverage of a single source file, as reported by lcov.
 final class FileLineCoverage {
   const FileLineCoverage({
     required this.path,
@@ -88,23 +70,18 @@ final class FileLineCoverage {
   final int linesHit;
 }
 
-/// Every record parsed from an lcov file.
 final class CoverageReport {
   const CoverageReport(this.files);
 
-  /// Every file in the report, generated files included.
   final List<FileLineCoverage> files;
 
-  /// Files that are excluded from every scope.
   List<FileLineCoverage> get measuredFiles => files
       .where((file) => !isGeneratedPath(file.path))
       .toList(growable: false);
 
-  /// How many generated files the report carries.
   int get generatedFilesSkipped => files.length - measuredFiles.length;
 }
 
-/// Aggregated coverage of one scope.
 final class ScopeCoverage {
   const ScopeCoverage({
     required this.scope,
@@ -112,35 +89,28 @@ final class ScopeCoverage {
     required this.linesHit,
   });
 
-  /// The scope these numbers belong to.
   final CoverageScope scope;
 
-  /// Sum of the instrumented lines of every file in the scope.
   final int linesFound;
 
-  /// Sum of the covered lines of every file in the scope.
   final int linesHit;
 
   String get label => scope.label;
 
   int get minimumPercent => scope.minimumPercent;
 
-  /// Line coverage in percent; zero when the scope has no lines at all.
   double get percent => linesFound == 0 ? 0 : linesHit / linesFound * 100;
 
-  /// Two-decimal rendering of [percent].
+  /// Two decimals, so a 0.004 % miss is visible as such.
   String get formattedPercent => '${percent.toStringAsFixed(2)}%';
 
-  /// Whether the scope has measurable lines and reaches its minimum.
   bool get passes => linesFound > 0 && percent >= scope.minimumPercent;
 }
 
-/// Whether [path] is a generated file, which no scope ever counts.
 bool isGeneratedPath(String path) =>
     path.endsWith('.g.dart') || path.endsWith('.freezed.dart');
 
-/// Turns an lcov `SF:` value into a repository-relative path: `--coverage` writes
-/// absolute paths and the scopes are defined against `lib/`.
+/// `--coverage` writes absolute paths, while the scopes are defined against `lib/`.
 String normalizeLcovPath(String rawPath) {
   final String path = rawPath.replaceAll(r'\', '/');
   final int marker = path.lastIndexOf('/lib/');
@@ -150,7 +120,6 @@ String normalizeLcovPath(String rawPath) {
   return path;
 }
 
-/// Parses lcov contents into one record per source file.
 CoverageReport parseLcov(String contents) {
   final List<FileLineCoverage> files = <FileLineCoverage>[];
   String? currentPath;
@@ -199,7 +168,6 @@ CoverageReport parseLcov(String contents) {
   return CoverageReport(files);
 }
 
-/// Aggregates [report] for a single [scope].
 ScopeCoverage evaluateScope(CoverageReport report, CoverageScope scope) {
   int linesFound = 0;
   int linesHit = 0;
@@ -216,12 +184,10 @@ ScopeCoverage evaluateScope(CoverageReport report, CoverageScope scope) {
   );
 }
 
-/// Aggregates [report] for every scope in [coverageScopes].
 List<ScopeCoverage> evaluateAllScopes(CoverageReport report) => coverageScopes
     .map((scope) => evaluateScope(report, scope))
     .toList(growable: false);
 
-/// Renders the per-scope table printed by the script.
 String renderScopeTable(List<ScopeCoverage> results, {required String source}) {
   final int labelWidth =
       results

@@ -11,17 +11,12 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 import '../../core/navigation/test_app.dart';
 import '../../fakes/fake_breeds_repository.dart';
 
-/// The illustration this screen must render, verified as an asset and not
-/// only as text.
 const String splashLogoAsset = 'assets/images/cat-splash.png';
 
-/// The wordmark entrance wrapper the screen animates.
 const Key splashTitleEntranceKey = Key('splash-title-entrance');
 
-/// The illustration entrance wrapper the screen animates.
 const Key splashLogoEntranceKey = Key('splash-logo-entrance');
 
-/// The fade the screen applies to [key], read from the live animation.
 Animation<double> _opacityOf(WidgetTester tester, Key key) => tester
     .widget<FadeTransition>(
       find.descendant(
@@ -31,7 +26,6 @@ Animation<double> _opacityOf(WidgetTester tester, Key key) => tester
     )
     .opacity;
 
-/// The scale the screen applies to [key], read from the live animation.
 Animation<double> _scaleOf(WidgetTester tester, Key key) => tester
     .widget<ScaleTransition>(
       find.descendant(
@@ -41,8 +35,8 @@ Animation<double> _scaleOf(WidgetTester tester, Key key) => tester
     )
     .scale;
 
-/// Advances past the navigation timer and settles the route transition, so no
-/// timer or frame outlives the test.
+/// Advances past the navigation timer and settles the transition, so no timer or frame
+/// outlives the test.
 Future<void> _drainSplash(WidgetTester tester) async {
   await tester.pump(AppDurations.splash);
   await tester.pumpAndSettle();

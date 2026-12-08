@@ -48,12 +48,10 @@ List<Breed> _breeds(int count) => [
   for (var index = 1; index <= count; index++) _breed(index),
 ];
 
-/// The endpoint `/breeds` paginates like the measured contract and records every
-/// read: which `page` left, which `q` left, and which read is still in flight.
+/// The endpoint `/breeds` paginates like the measured contract and records every read.
 ///
-/// It can fail a read with a given [AppException] and hold every page after the
-/// first in a [Completer], which is what makes the edge cases of the scroll
-/// trigger observable.
+/// It can hold every page after the first in a [Completer], which is what makes the
+/// edge cases of the scroll trigger observable.
 final class _PagedRepository extends BreedsRepositoryStub {
   _PagedRepository({required this.breeds, List<Breed>? searchResults})
     : searchResults = searchResults ?? breeds;
@@ -61,20 +59,16 @@ final class _PagedRepository extends BreedsRepositoryStub {
   final List<Breed> breeds;
   final List<Breed> searchResults;
 
-  /// Pages the catalog was asked for, in order.
   final List<int> pages = <int>[];
 
-  /// Queries the search was asked for, in order.
   final List<String> queries = <String>[];
 
-  /// Fails every read while set. Mutable on purpose: a test fails the page
-  /// after the one that already succeeded.
+  /// Mutable on purpose: a test can fail the page after the one that succeeded.
   AppException? error;
 
   /// Keeps every page after the first in flight until [pending] completes.
   bool holdNextPage = false;
 
-  /// The page in flight, once [holdNextPage] held one.
   Completer<BreedsPage>? pending;
 
   @override
@@ -109,8 +103,7 @@ final class _PagedRepository extends BreedsRepositoryStub {
     );
   }
 
-  /// One page of [all]. The search carries no `pagination-count` because the
-  /// endpoint sends none (measured).
+  /// The search carries no `pagination-count` because the endpoint sends none.
   BreedsPage _slice(
     List<Breed> all, {
     required int page,
@@ -132,7 +125,6 @@ final class _PagedRepository extends BreedsRepositoryStub {
   }
 }
 
-/// A late page of the catalog, shaped as the endpoint answers it.
 BreedsPage _latePage() => BreedsPage(
   items: [for (var index = 26; index <= 30; index++) _breed(index)],
   page: 1,
@@ -140,9 +132,8 @@ BreedsPage _latePage() => BreedsPage(
   totalCount: 30,
 );
 
-/// Mounts the real router and theme over a scope the test owns, so a case can
-/// read a provider the screen is watching (the cooldown) without a second
-/// source of truth.
+/// Mounts the real router and theme over a scope the test owns, so a case can read a
+/// provider the screen is watching without a second source of truth.
 Future<ProviderContainer> _pumpLanding(
   WidgetTester tester, {
   required IBreedsRepository repository,
@@ -240,8 +231,8 @@ void main() {
     final pending = repository.pending;
     expect(pending, isNotNull);
 
-    // The page lands after the screen is gone: the frame callback must not
-    // touch a state that no longer has a widget.
+    // The page lands after the screen is gone: the frame callback must not touch a
+    // state that no longer has a widget.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(tester.takeException(), isNull);

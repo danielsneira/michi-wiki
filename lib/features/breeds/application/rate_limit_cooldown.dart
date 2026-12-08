@@ -5,11 +5,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'rate_limit_cooldown.g.dart';
 
-/// Seconds left of the `429` cooldown; `0` means the retry is enabled.
-///
-/// It is the single source of the counter: the screen and the error view read the
-/// value and nobody else keeps a timer. Reaching `0` only enables the action, the
-/// request leaves when the user taps.
+/// The single source of the counter: the screen and the error view read the value and
+/// nobody else keeps a timer. Reaching `0` only enables the action, the request leaves
+/// when the user taps.
 @Riverpod(keepAlive: true)
 class RateLimitCooldown extends _$RateLimitCooldown {
   Timer? _timer;
@@ -20,8 +18,8 @@ class RateLimitCooldown extends _$RateLimitCooldown {
     return 0;
   }
 
-  /// Opens the full cooldown, or restarts it when one is already running: the
-  /// previous periodic timer is cancelled, so the counter keeps one tick per second.
+  /// Restarts a running cooldown: the previous timer is cancelled, so the counter keeps
+  /// one tick per second.
   void start() {
     _cancel();
     state = AppDurations.rateLimitCooldown.inSeconds;

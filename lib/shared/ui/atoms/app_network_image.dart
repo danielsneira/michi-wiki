@@ -6,13 +6,8 @@ import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
-/// The breed photo: reserves its box, draws the placeholder when there is no url
-/// and asks the injected [NetworkImageFactory] for the [ImageProvider], so a widget
-/// test mounts it with a fake factory and never opens the network.
-///
-/// No url paints the placeholder, a download in progress paints the static cat, and a
-/// failed download paints that same cat at full emphasis — a breed without a photo is
-/// not a photo that failed. [prefetchNext] also warms [nextImageUrl].
+/// No url paints the placeholder, a failed download paints the same illustration at
+/// full emphasis: a breed without a photo is not a photo that failed.
 class AppNetworkImage extends StatefulWidget {
   const AppNetworkImage({
     required this.imageUrl,
@@ -23,31 +18,23 @@ class AppNetworkImage extends StatefulWidget {
     super.key,
   });
 
-  /// Remote url, or null when the payload carried no `image` object.
   final String? imageUrl;
 
-  /// Injected provider factory; the widget never builds one on its own.
   final NetworkImageFactory imageFactory;
 
   final BoxFit fit;
 
-  /// Photo of the next breed in reading order, warmed ahead by this widget.
   final String? nextImageUrl;
 
-  /// Whether the next photo may be warmed ahead: off by default, the grid turns it on.
   final bool prefetchNext;
 
-  /// Key of the placeholder drawn when there is no url.
   static const Key placeholderKey = Key('app-network-image-placeholder');
 
-  /// Key of the fallback drawn when the url exists and its download failed.
   static const Key failedImageKey = Key('app-network-image-failed');
 
-  /// Key of the static skeleton drawn while the photo downloads.
   static const Key loadingKey = Key('app-network-image-loading');
 
-  /// The splash artwork, drawn in the box when no url exists: 41 of the 107 breeds
-  /// carry no `image`, and a flat plane read as a broken photo.
+  /// 41 of the 107 breeds carry no `image`, and a flat plane reads as a broken photo.
   static const String placeholderIllustration = photoIllustrationAsset;
 
   @override
@@ -94,8 +81,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     );
   }
 
-  /// Warms the next photo at most once per url. A failure is swallowed on purpose: the
-  /// warmer is only an optimisation.
+  /// Warms the next photo at most once per url. A failure is swallowed on purpose:
+  /// the warmer is only an optimisation.
   void _warmNextPhoto(
     BuildContext context,
     String visibleUrl,
@@ -114,8 +101,8 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
     );
   }
 
-  /// Decodes at the painted size, not the origin size: 320 logical pixels on a
-  /// 3x screen request 960 physical pixels (capped at 1080).
+  /// A 320 logical pixel box on a 3x screen requests 960 physical pixels, never the
+  /// 3114 pixel original.
   static int _decodedWidth(BuildContext context, double? logicalWidth) {
     if (logicalWidth == null) return networkImageMaxCacheWidth;
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
@@ -124,8 +111,6 @@ class _AppNetworkImageState extends State<AppNetworkImage> {
   }
 }
 
-/// What the photo paints around its first frame: a cache hit at once; otherwise the
-/// static illustration until the frame arrives, then a fade over `motion_fast`.
 Widget _framedPhoto({
   required Widget child,
   required int? frame,
@@ -149,12 +134,9 @@ Widget _framedPhoto({
   );
 }
 
-/// Opacity of the photo before and after its first frame.
 const double _hiddenOpacity = 0;
 const double _visibleOpacity = 1;
 
-/// A photo still downloading: the plane carrying the splash cat, no spinner and no
-/// shimmer, so an empty box never reads as a loaded photo.
 const Widget _loadingSkeleton = PhotoIllustration(
   planeKey: AppNetworkImage.loadingKey,
 );

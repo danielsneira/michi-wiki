@@ -3,15 +3,9 @@ import 'package:michi_wiki/core/time/clock.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
 import 'package:michi_wiki/features/breeds/data/i_breeds_repository.dart';
 
-/// The 1 h in-memory cache, as a decorator in front of the remote repository.
-///
-/// It caches catalog pages, keyed by `(page, limit)`, and details, keyed by `id`. It
-/// never caches a search — every `q` is unique, so a map keyed by free text grows
-/// without a ceiling — and never a failure, so `Retry` after a `429` really
-/// leaves for the network.
-///
-/// The clock arrives by constructor, so the TTL boundary is a test that moves time
-/// instead of one that sleeps.
+/// Never caches a search — every `q` is unique, so a map keyed by free text grows
+/// without a ceiling — and never a failure, so `Retry` after a `429` really leaves
+/// for the network.
 class CachedBreedsRepository implements IBreedsRepository {
   CachedBreedsRepository(
     this._inner, {
@@ -54,17 +48,14 @@ class CachedBreedsRepository implements IBreedsRepository {
     return answer;
   }
 
-  /// Drops everything: refreshing over a warm cache would otherwise be a silent
-  /// no-op for an hour.
+  /// Refreshing over a warm cache would otherwise be a silent no-op for an hour.
   @override
   void clearCache() {
     _pages.clear();
     _breeds.clear();
   }
 
-  /// The stored value while it is inside the window, otherwise `null`. An expired
-  /// entry is dropped on the way out, so the cache neither serves nor keeps a value
-  /// past the TTL from its write.
+  /// An expired entry is dropped on the way out, so it is neither served nor kept.
   T? _fresh<T, K>(Map<K, _Entry<T>> store, K key) {
     final entry = store[key];
     if (entry == null) return null;
@@ -74,7 +65,6 @@ class CachedBreedsRepository implements IBreedsRepository {
   }
 }
 
-/// A cached value and the instant it was written.
 final class _Entry<T> {
   const _Entry(this.value, this.storedAt);
 

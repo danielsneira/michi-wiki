@@ -6,19 +6,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'network_image_factory.g.dart';
 
-/// Hard cap for a decoded photo width, in physical pixels.
-///
-/// The CDN accepts no size parameters and a real breed photo is 3114 px wide:
-/// without this cap a three column grid decodes three origin-sized bitmaps.
+/// The CDN accepts no size parameters and a real breed photo is 3114 px wide: a
+/// three column grid would decode three origin-sized bitmaps.
 const int networkImageMaxCacheWidth = 1080;
 
-/// Builds the [ImageProvider] for a remote photo. [memCacheWidth] is the decoded
-/// width in physical pixels; tests replace this with a [MemoryImage] factory so no
-/// widget test opens a socket.
+/// Tests replace this with a `MemoryImage` factory so no widget test opens a socket.
 typedef NetworkImageFactory =
     ImageProvider Function(String url, {int? memCacheWidth});
 
-/// Default factory: decodes through the disk cache at the requested width.
 ImageProvider defaultNetworkImageFactory(String url, {int? memCacheWidth}) {
   final requested = memCacheWidth;
   return CachedNetworkImageProvider(
@@ -29,10 +24,5 @@ ImageProvider defaultNetworkImageFactory(String url, {int? memCacheWidth}) {
   );
 }
 
-/// The image loading injection point: only screens read it, widgets receive the
-/// factory by constructor.
-///
-/// `keepAlive`: the choice is a constant, not a resource, and a screen rebuilt by
-/// a search must not rebuild it.
 @Riverpod(keepAlive: true)
 NetworkImageFactory networkImageFactory(Ref ref) => defaultNetworkImageFactory;

@@ -10,17 +10,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breeds_repository_provider.g.dart';
 
-/// `keepAlive`: the API object is a pass-through over the shared client and holds
-/// no per-screen state.
 @Riverpod(keepAlive: true)
 BreedsApi breedsApi(Ref ref) =>
     BreedsApi(ref.watch(httpClientProvider), apiKey: EnvKeys.theCatApiKey);
 
-/// The repository the UI reads: the remote one behind the 1 h cache.
-///
-/// Not autoDispose: the cache and the connection pool outlive rebuilds, and a
-/// rebuilt cache would spend requests the free plan does not have. The clock
-/// comes from [clockProvider], so the decorator stays free of `DateTime.now()`.
+/// Not autoDispose: a rebuilt cache would spend requests the free plan does not have,
+/// and the clock arrives from [clockProvider] so the decorator never calls `now()`.
 @Riverpod(keepAlive: true)
 IBreedsRepository breedsRepository(Ref ref) => CachedBreedsRepository(
   RemoteBreedsRepository(ref.watch(breedsApiProvider)),

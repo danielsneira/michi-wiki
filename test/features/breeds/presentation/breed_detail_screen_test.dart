@@ -79,10 +79,8 @@ Breed _bare() {
   );
 }
 
-/// Completes only when the test says so: the loading state stays observable.
-///
-/// The list read and the detail read are separate completers on purpose: the
-/// detail seeds itself from the list and still asks for the breed by id.
+/// The list read and the detail read are separate completers on purpose: the detail
+/// seeds itself from the list and still asks for the breed by id.
 final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
@@ -105,8 +103,7 @@ final class _PendingRepository extends BreedsRepositoryStub {
   }
 }
 
-/// The list answers at once and the detail read stays in flight: the state a
-/// seeded detail has to paint through.
+/// The list answers at once and the detail read stays in flight.
 final class _SeededPendingDetailRepository extends BreedsRepositoryStub {
   _SeededPendingDetailRepository(this.breeds);
 
@@ -131,8 +128,7 @@ final class _SeededPendingDetailRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Fails every read until [failure] is cleared, which is what a retry needs:
-/// the detail screen retries its own read, not the list behind it.
+/// The detail screen retries its own read, not the list behind it.
 final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
@@ -164,8 +160,8 @@ final class _RetryRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Mounts the detail behind a router that also declares the landing, so a
-/// back action has somewhere real to go.
+/// Mounts the detail behind a router that also declares the landing, so a back action
+/// has somewhere real to go.
 Future<GoRouter> _pumpDetail(
   WidgetTester tester, {
   required IBreedsRepository repository,
@@ -702,8 +698,7 @@ void main() {
       await _pumpDetail(tester, repository: repository);
       await tester.pumpAndSettle();
 
-      // What the user tapped is still on screen: the failed refresh never takes
-      // the breed away, and the full error view is not a replacement for it.
+      // The failed refresh never takes away the breed the user tapped.
       expect(find.text('Siamese'), findsNWidgets(2));
       expect(find.text(_longDescription), findsOneWidget);
       expect(find.byType(InfoRow), findsNWidgets(5));
@@ -730,8 +725,7 @@ void main() {
       await _pumpDetail(tester, repository: repository);
       await tester.pumpAndSettle();
 
-      // A breed the server no longer knows is not a connection problem, and its
-      // retry cannot change the answer: the record stays as it was.
+      // A `404` cannot be fixed by a retry: the seeded record stays as it was.
       expect(find.text('Siamese'), findsNWidgets(2));
       expect(find.text(_longDescription), findsOneWidget);
       expect(find.byType(AppNoticeBar), findsNothing);
@@ -890,8 +884,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Nothing to describe: a label here announces a photo that is not on
-        // the screen, which is 41 of the 107 real breeds.
+        // A label here would announce a photo that is not on screen: 41 of 107 breeds.
         expect(
           find.bySemanticsLabel(AppStrings.photoSemanticsLabel('Siamese')),
           findsNothing,
@@ -902,7 +895,6 @@ void main() {
           findsNothing,
           reason: 'no photo label at all for imageUrl <$url>',
         );
-        // The placeholder itself is excluded from the tree.
         expect(
           tester
               .renderObject(find.byKey(AppNetworkImage.placeholderKey))

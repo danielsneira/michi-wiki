@@ -15,12 +15,9 @@ import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 import '../../../fakes/fake_breeds_repository.dart';
 
-/// Every provider the widget tree reads across a rebuild.
-///
-/// An autoDispose one would be thrown away when its last listener leaves — a
-/// navigation, a search — and the next read would rebuild it: another /breeds
-/// request, another router instance, another platform call. This is the one
-/// rule the list pins, name by name.
+/// An autoDispose one would be thrown away when its last listener leaves — a navigation,
+/// a search — and the next read would rebuild it: another `/breeds` request, another
+/// router instance, another platform call.
 final List<(String, ProviderBase<Object?>, bool)> _providers = [
   ('appRouterProvider', appRouterProvider, false),
   ('httpClientProvider', httpClientProvider, false),
@@ -37,7 +34,6 @@ final List<(String, ProviderBase<Object?>, bool)> _providers = [
   ('networkImageFactoryProvider', networkImageFactoryProvider, false),
 ];
 
-/// Fails with a plain [Exception] — not an [Error] — on every page read.
 final class _BoomRepository extends BreedsRepositoryStub {
   int pageCalls = 0;
 
@@ -49,8 +45,7 @@ final class _BoomRepository extends BreedsRepositoryStub {
 }
 
 void main() {
-  // The control proves the assertion can fail: an autoDispose provider is
-  // reported as such, so a green table means something.
+  // The control proves the table can fail: an autoDispose provider is reported as such.
   test('the autoDispose check is not vacuous', () {
     final control = Provider.autoDispose<int>((ref) => 1);
     expect(control.isAutoDispose, isTrue);
@@ -75,8 +70,7 @@ void main() {
       container.read(breedsNotifierProvider.future),
       throwsA(isA<Exception>()),
     );
-    // Riverpod's own retry backoff starts at a few hundred milliseconds; this
-    // window is far longer than the first one, so a retry would be visible.
+    // Longer than Riverpod's first retry backoff, so a retry would be visible.
     await Future<void>.delayed(const Duration(milliseconds: 1400));
 
     expect(

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Spacing, radii, layout sizes and breakpoints.
 abstract final class AppSpacing {
   static const double space4 = 4;
   static const double space8 = 8;
@@ -21,13 +20,8 @@ abstract final class AppSpacing {
   static const double dataRowHeight = 48;
   static const double cardPhotoAspect = 3 / 2;
 
-  /// Lines the card title keeps before it ellipsizes. The skeleton measures its
-  /// header against this many lines, which is what keeps the two in step.
   static const int cardNameMaxLines = 2;
 
-  /// Columns of the breed list, lowest first: width decides the grid and landscape
-  /// raises the floor to [landscapeColumnsFloor], so a tablet keeps the count its
-  /// width already gave it.
   static const int portraitColumnsFloor = 1;
   static const int landscapeColumnsFloor = 2;
 
@@ -45,14 +39,10 @@ abstract final class AppSpacing {
   static const double shadowBlur = 24;
   static const double shadowOpacity = 0.04;
 
-  /// Close glyph of the search field's clear control.
   static const double clearIconSize = 16;
 
-  /// Columns of the list for a viewport of [logicalWidth] in [orientation].
-  ///
-  /// The rule is `max(width, orientation floor)`: a landscape phone of 568
-  /// logical pixels is still `compact`, so without the floor it would fall back
-  /// to a single very wide card.
+  /// The rule is `max(width, orientation floor)`: a landscape phone of 568 logical
+  /// pixels is still `compact`, so without the floor it falls back to one wide card.
   static int listColumns({
     required double logicalWidth,
     required Orientation orientation,
@@ -63,8 +53,6 @@ abstract final class AppSpacing {
     return math.max(columnsForWidth(logicalWidth), floor);
   }
 
-  /// `compact` (<600) → 1 column, `medium` (600–1024 inclusive) → 2,
-  /// `expanded` (>1024) → 3. Both edges of the medium range are inclusive.
   static int columnsForWidth(double logicalWidth) {
     if (logicalWidth < breakpointCompactMax) return 1;
     if (logicalWidth <= breakpointMediumMax) return 2;
@@ -72,7 +60,6 @@ abstract final class AppSpacing {
   }
 }
 
-/// Publishes the spacing tokens so widgets can respect theme overrides.
 @immutable
 class AppSpacingExtension extends ThemeExtension<AppSpacingExtension> {
   const AppSpacingExtension({

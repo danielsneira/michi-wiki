@@ -13,8 +13,7 @@ import 'package:michi_wiki/shared/ui/organisms/breed_card.dart';
 
 import '../../../helpers/ui_test_helpers.dart';
 
-/// Wide enough at 320 logical pixels that the title needs its two lines, which
-/// is the tallest a real card gets and the height the skeleton has to match.
+/// 320 logical pixels wide: the title needs its two lines, the tallest a real card gets.
 const String _longName =
     'Norwegian Forest Cat of the Northern Fjords and Beyond';
 
@@ -123,11 +122,10 @@ void main() {
       photoIllustrationLowEmphasis,
       reason: 'low emphasis: the cat never competes with a real photo',
     );
-    // DecorationImage is not an Image widget, so the photo count of every
-    // other test of the card stays what it was.
+    // DecorationImage is not an Image widget, so the photo count of the other card
+    // tests stays what it was.
     expect(find.byType(Image), findsNothing);
 
-    // The illustrated plane is exactly the photo block: full card width, 3:2.
     final photo = tester.getSize(find.byKey(BreedCardSkeleton.photoKey));
     expect(photo.width, 320);
     expect(
@@ -139,8 +137,8 @@ void main() {
   testWidgets(
     'the cat fits whole in the narrowest grid photo, even at text scale 2',
     (tester) async {
-      // The narrowest compact phone the grid serves: one column and `space16`
-      // of padding on each side (`BreedGrid`).
+      // The narrowest compact phone the grid serves: one column, `space16` of padding
+      // on each side.
       const viewportWidth = 320.0;
       const cardWidth = viewportWidth - AppSpacing.space16 * 2;
 
@@ -161,8 +159,8 @@ void main() {
         reason: 'the measurement only means something if the cat is painted',
       );
       final intrinsic = await _illustrationSize(tester);
-      // The exact fit the decoration uses: scaleDown never upscales and never
-      // crops, so the destination has to stay inside the reserved photo box.
+      // scaleDown never upscales and never crops, so the destination stays inside the
+      // reserved photo box.
       final fitted = applyBoxFit(BoxFit.scaleDown, intrinsic, photo);
 
       expect(
@@ -206,7 +204,6 @@ void main() {
   });
 }
 
-/// Natural size of the splash cat, decoded from the bundled asset.
 Future<Size> _illustrationSize(WidgetTester tester) async {
   Size? size;
   await tester.runAsync(() async {

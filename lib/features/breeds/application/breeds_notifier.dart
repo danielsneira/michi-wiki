@@ -9,42 +9,32 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'breeds_notifier.g.dart';
 
-/// Automatic retries are off: a failure must reach the UI as `AsyncError`, and a
-/// 429 must not be hammered. Retry is manual, via `invalidate`.
+/// Retries off: a `429` must not be hammered, and a failure must reach the UI as
+/// `AsyncError`.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// The single state machine of the catalog: the paginated list and the search are
-/// the same state, with the query as its input.
-///
 /// `name:` keeps the identifier widgets already read: the generator strips a
 /// trailing `Notifier` and would publish this as `breedsProvider`.
 @Riverpod(keepAlive: true, retry: _noRetry, name: 'breedsNotifierProvider')
 class BreedsNotifier extends _$BreedsNotifier {
-  /// The count `/breeds` reported; `null` on the search, whose response carries
-  /// no `pagination-count`. It is the only source of `hasMore` on the list.
+  /// `null` on the search: its response carries no `pagination-count`.
   int? _totalCount;
 
-  /// Bumped whenever the list starts over (a rebuild or a refresh), so a read that
-  /// left before it can tell its result is stale and drop it instead of landing on
-  /// a state it never asked for.
+  /// Bumped when the list starts over, so a read that left before it drops its
+  /// stale result.
   int _generation = 0;
 
   @override
   Future<BreedsState> build() {
-    // Watched, not read: a repository override (a test, a scope) has to rebuild
-    // this state instead of leaving the previous one in place.
+    // Watched, not read: a repository override must rebuild this state.
     ref.watch(breedsRepositoryProvider);
     _totalCount = null;
     _generation++;
     return _firstPage(ref.watch(breedsAppliedQueryProvider));
   }
 
-  /// Appends the next page. A no-op while a page is in flight, when `hasMore` is
-  /// false, or when the list restarted (a new query, a refresh) after it left.
-  ///
-  /// A failure keeps every item on screen and exposes itself as
-  /// [BreedsState.loadMoreError]; it also closes `hasMore`, because scrolling is
-  /// not a retry.
+  /// A failure keeps every item on screen and closes `hasMore`: scrolling is not
+  /// a retry.
   Future<void> loadMore() async {
     final current = state.value;
     if (current == null || current.isLoadingMore || !current.hasMore) return;
@@ -78,8 +68,6 @@ class BreedsNotifier extends _$BreedsNotifier {
       final latest = state.value;
       if (latest == null || latest.query != query) return;
       if (generation != _generation) return _dropStaleRead();
-      // The items are still on screen, so the failure is data for a notice, not a
-      // state that replaces them.
       state = AsyncData(
         latest.copyWith(
           isLoadingMore: false,
@@ -90,18 +78,13 @@ class BreedsNotifier extends _$BreedsNotifier {
     }
   }
 
-  /// Pull to refresh: drops the cached pages and reads page `0` again.
-  ///
-  /// Ignored while a request is in flight (the free plan allows ten per minute),
-  /// and `ref.invalidate` alone would re-read the warm cache for an hour. A next
-  /// page already in flight is dropped rather than flushed: the gesture spends no
-  /// request, and the scroll reads that page again once it lands.
+  /// Ignored while a request is in flight; `ref.invalidate` alone would re-read
+  /// the warm cache for an hour.
   Future<void> refresh() async {
     if (state.isLoading) return;
     final current = state.value;
     if (current != null && current.isLoadingMore) {
-      // The page in flight belongs to the list this gesture restarts: dropping
-      // it keeps page 0 whole instead of appending a page read before it.
+      // The page in flight is dropped, not flushed: page 0 stays whole.
       _generation++;
       return;
     }
@@ -111,14 +94,12 @@ class BreedsNotifier extends _$BreedsNotifier {
     _totalCount = null;
     state = const AsyncLoading<BreedsState>();
     final refreshed = await AsyncValue.guard(() => _firstPage(query));
-    // A query applied while the read was in flight already owns the state.
     if (generation != _generation) return;
     state = refreshed;
   }
 
-  /// Drops the flag of a read whose result is going nowhere, so the scroll can ask
-  /// for that page again. Skipped while a newer build is loading, because that
-  /// state owns the flag.
+  /// Clears the in-flight flag of a dropped read so the scroll can ask again;
+  /// skipped while a build owns the flag.
   void _dropStaleRead() {
     final latest = state.value;
     if (latest == null || !latest.isLoadingMore || state.isLoading) return;
@@ -140,9 +121,8 @@ class BreedsNotifier extends _$BreedsNotifier {
     );
   }
 
-  /// One read of [page] for [query]: `/breeds` while the query is empty, the search
-  /// endpoint otherwise. A `429` opens the shared cooldown here, so it fires from
-  /// the list, the search and the pagination alike.
+  /// A `429` opens the shared cooldown here, so it fires from the list, the search
+  /// and the pagination alike.
   Future<BreedsPage> _read({required String query, required int page}) async {
     final repository = ref.read(breedsRepositoryProvider);
     try {
@@ -162,10 +142,9 @@ class BreedsNotifier extends _$BreedsNotifier {
     }
   }
 
-  /// `/breeds` sends `pagination-count`, so its end is `items.length < totalCount`;
-  /// the search sends no such header, so its end is a short page. Both compare
-  /// against the limit **this app requested**, not the `pagination-limit` the server
-  /// reports.
+  /// The measured end of each read: `/breeds` sends `pagination-count`, the search
+  /// sends no such header. Compare against the limit **this app requested**, never
+  /// the `pagination-limit` the server reports.
   bool _hasMore({
     required BreedsPage page,
     required String query,
@@ -176,8 +155,6 @@ class BreedsNotifier extends _$BreedsNotifier {
     return page.items.length == ApiConstants.breedsPageSize;
   }
 
-  /// A `429` opens the shared cooldown once; reaching `0` only re-enables the
-  /// action, so nothing here retries on its own.
   void _openCooldownOnRateLimit(AppException error) {
     if (error is! ServerException) return;
     if (error.statusCode != ApiConstants.rateLimitStatus) return;

@@ -13,8 +13,8 @@ import '../../../helpers/ui_test_helpers.dart';
 const String _url = 'https://example.test/cat.jpg';
 const String _nextUrl = 'https://example.test/next-cat.jpg';
 
-/// Hand-written provider that always fails, so the fallback of a photo the
-/// user asked for but could not download is observable without a socket.
+/// Never opens a socket: the fallback of a photo the user could not download stays
+/// observable.
 final class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
   const _FailingImageProvider();
 
@@ -31,9 +31,8 @@ final class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
   );
 }
 
-/// Hand-written provider that never delivers a frame: the download stays in
-/// flight, which is the only deterministic way to observe the placeholder (the
-/// shared fake decodes its 1x1 PNG, so its frame is ready at once).
+/// Never delivers a frame: the only deterministic way to observe the placeholder, since
+/// the shared fake decodes its 1x1 PNG at once.
 final class _PendingImageProvider extends ImageProvider<_PendingImageProvider> {
   final Completer<ImageInfo> _never = Completer<ImageInfo>();
 
@@ -129,8 +128,8 @@ void main() {
     );
 
     expect(find.byKey(AppNetworkImage.placeholderKey), findsOneWidget);
-    // The plane carries the illustration of the splash instead of being flat,
-    // and it never asks the factory for a provider.
+    // The plane carries the splash illustration instead of being flat, and it never
+    // asks the factory for a provider.
     final plane = tester.widget<DecoratedBox>(
       find.byKey(AppNetworkImage.placeholderKey),
     );

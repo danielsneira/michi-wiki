@@ -27,13 +27,12 @@ import 'package:michi_wiki/shared/utils/app_durations.dart';
 import '../../../fakes/fake_breeds_repository.dart';
 import '../../../helpers/ui_test_helpers.dart';
 
-/// The landing asks the endpoint once the debounce window closes; the window
-/// comes from the token, so tuning it never breaks this file.
+/// The debounce window comes from the token, so tuning it never breaks this file.
 final Duration _afterDebounce =
     AppDurations.searchDebounce + const Duration(milliseconds: 1);
 
-/// Three columns wide: every breed of the fixture list fits on one row, so a
-/// card count is not a viewport artefact.
+/// Three columns wide: every breed fits on one row, so a card count is not a viewport
+/// artefact.
 const Size _wideSurface = Size(1200, 900);
 
 Breed _breed(
@@ -63,11 +62,9 @@ final List<Breed> _threeBreeds = [
   _breed(3, name: 'Sphynx', origin: 'Egypt', intelligence: 5),
 ];
 
-/// Twenty breeds: the grid overflows the 800 px surface, so the pull gesture
-/// really overscrolls the list.
+/// Twenty breeds: the grid overflows the surface, so the pull gesture really overscrolls.
 final List<Breed> _manyBreeds = [for (var i = 1; i <= 20; i++) _breed(i)];
 
-/// Completes only when the test says so: the loading state stays observable.
 final class _PendingRepository extends BreedsRepositoryStub {
   _PendingRepository(this.breeds);
 
@@ -82,7 +79,6 @@ final class _PendingRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Fails until [failure] is cleared, which is exactly what a retry needs.
 final class _RetryRepository extends BreedsRepositoryStub {
   _RetryRepository(this.breeds);
 
@@ -99,7 +95,6 @@ final class _RetryRepository extends BreedsRepositoryStub {
   }
 }
 
-/// Mounts the real router and the real theme with the platform under test.
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
   required IBreedsRepository repository,
@@ -140,9 +135,6 @@ Future<GoRouter> _pumpApp(
   return router;
 }
 
-/// A pull down slow enough that both refresh branches arm their threshold: a
-/// single synthetic move is not always enough for the scroll view to accept the
-/// drag.
 Future<void> _pullDown(WidgetTester tester) async {
   final rect = tester.getRect(find.byKey(BreedGrid.scrollKey));
   final gesture = await tester.startGesture(
@@ -156,12 +148,11 @@ Future<void> _pullDown(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The [Page] objects the router handed to the navigator.
 List<Page<dynamic>> _pages(WidgetTester tester) =>
     tester.widget<Navigator>(find.byType(Navigator).first).pages;
 
-/// Every string the cards paint, in tree order: equal lists on both platforms
-/// prove the adaptive layer changes the look, never the data.
+/// Every string the cards paint, in tree order: equal lists on both platforms prove
+/// the adaptive layer changes the look, never the data.
 List<String> _cardTexts(WidgetTester tester) => tester
     .widgetList<Text>(
       find.descendant(of: find.byType(BreedCard), matching: find.byType(Text)),
@@ -481,9 +472,8 @@ void main() {
         );
         expect(repository.pageCalls, 1, reason: '$platform');
 
-        // The scope outlives the pump between the two platforms, so the search
-        // text is cleared here: the next iteration must start from the list,
-        // not from the previous platform's query.
+        // The scope outlives the pump between platforms: clear the text, or the next
+        // iteration starts from the previous query.
         await tester.tap(find.byKey(LandingSearchField.clearButtonKey));
         await tester.pump(_afterDebounce);
         await tester.pump();
