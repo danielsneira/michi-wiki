@@ -6,6 +6,7 @@ import 'package:michi_wiki/core/constants/app_strings.dart';
 import 'package:michi_wiki/core/navigation/app_routes.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
+import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
 import 'package:michi_wiki/shared/utils/app_durations.dart';
 
 /// First screen: the app name and the cat illustration over a white surface.
@@ -23,7 +24,6 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  static const String _logoAsset = 'assets/images/gato-splash.png';
   static const double _logoWidth = 120;
   static const double _entranceBeginScale = 0.92;
   static const double _entranceEndScale = 1;
@@ -127,7 +127,7 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _logoOpacity,
                 scale: _logoScale,
                 child: Image.asset(
-                  _logoAsset,
+                  photoIllustrationAsset,
                   key: _logoKey,
                   width: _logoWidth,
                   fit: BoxFit.contain,

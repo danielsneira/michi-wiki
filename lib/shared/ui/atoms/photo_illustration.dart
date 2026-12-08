@@ -4,7 +4,7 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 /// The product's own illustration: the cat the splash screen draws, used by every
 /// box that has no cat photo — a breed without an `image`, a photo still
 /// downloading and the card skeleton — so the artwork changes in one place.
-const String photoIllustrationAsset = 'assets/images/gato-splash.png';
+const String photoIllustrationAsset = 'assets/images/cat-splash.png';
 
 /// Emphasis of the illustration when it marks an empty box: it must never compete
 /// with a real photo of the card next to it.

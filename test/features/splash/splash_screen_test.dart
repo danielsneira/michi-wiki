@@ -13,7 +13,7 @@ import '../../fakes/fake_breeds_repository.dart';
 
 /// The illustration this screen must render, verified as an asset and not
 /// only as text.
-const String splashLogoAsset = 'assets/images/gato-splash.png';
+const String splashLogoAsset = 'assets/images/cat-splash.png';
 
 /// The wordmark entrance wrapper the screen animates.
 const Key splashTitleEntranceKey = Key('splash-title-entrance');
