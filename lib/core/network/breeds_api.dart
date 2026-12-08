@@ -48,11 +48,7 @@ class BreedsApi {
   /// like any other rejected status.
   Future<Breed> fetchById(String id) async {
     try {
-      final response = await _send(
-        Uri.parse(
-          '${ApiConstants.catApiBaseUrl}${ApiConstants.breedsPath}/$id',
-        ),
-      );
+      final response = await _send(_breedUri(id));
       final body = jsonDecode(response.body);
       if (body is! Map<String, dynamic>) {
         throw const ParseException('Expected a JSON object');
@@ -61,6 +57,19 @@ class BreedsApi {
     } on Object catch (error) {
       throw mapTransportError(error);
     }
+  }
+
+  /// Built from path segments, so an id carrying `/` or `?` is one encoded
+  /// segment and cannot rewrite the path or the query of the request.
+  Uri _breedUri(String id) {
+    final base = Uri.parse(ApiConstants.catApiBaseUrl);
+    return base.replace(
+      pathSegments: [
+        ...base.pathSegments.where((segment) => segment.isNotEmpty),
+        ...ApiConstants.breedsPath.split('/').where((s) => s.isNotEmpty),
+        id,
+      ],
+    );
   }
 
   Future<BreedsPage> _paged({

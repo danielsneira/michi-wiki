@@ -55,6 +55,15 @@ void main() {
     }
   });
 
+  test('a non-map image is absent instead of a throw', () {
+    for (final image in <Object>['x', <Object>[]]) {
+      final b = Breed.fromJson(base({'image': image}));
+      expect(b.imageUrl, isNull, reason: '$image');
+      expect(b.imageWidth, isNull, reason: '$image');
+      expect(b.imageHeight, isNull, reason: '$image');
+    }
+  });
+
   test('missing scores stay null instead of 0', () {
     final b = Breed.fromJson(base());
     expect(b.intelligence, isNull);

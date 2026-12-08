@@ -181,6 +181,28 @@ void main() {
       expect(breed.name, 'Abyssinian');
     });
 
+    test('an id with reserved characters stays one path segment', () async {
+      late http.Request captured;
+      final api = apiWith((request) async {
+        captured = request;
+        return http.Response(
+          '{"id":"a/b?c","name":"N","description":"d","temperament":"t",'
+          '"life_span":"1"}',
+          200,
+        );
+      });
+
+      await api.fetchById('a/b?c');
+
+      expect(captured.url.pathSegments, ['v1', 'breeds', 'a/b?c']);
+      expect(
+        captured.url.path,
+        '/v1/breeds/a%2Fb%3Fc',
+        reason: 'an id cannot add a segment or rewrite the query',
+      );
+      expect(captured.url.queryParameters, isEmpty);
+    });
+
     test('an unknown id is ServerException(404)', () async {
       final api = apiWith(
         (_) async => http.Response(

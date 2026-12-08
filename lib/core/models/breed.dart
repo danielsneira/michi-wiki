@@ -26,8 +26,11 @@ abstract class Breed with _$Breed {
   /// numeric `String` and returns `null` otherwise) stays visible and outside
   /// codegen. A single `5.0` read as `as int?` kills all 107 rows.
   factory Breed.fromJson(Map<String, dynamic> json) {
-    // `image` is absent (not null) in 41 of 107 real breeds.
-    final image = json['image'] as Map<String, dynamic>?;
+    // `image` is absent (not null) in 41 of 107 real breeds, and an odd record may
+    // carry something that is not a map at all: both are simply no image, because
+    // one bad row must never fail the whole page.
+    final image = json['image'];
+    final imageMap = image is Map<String, dynamic> ? image : null;
     return Breed(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
@@ -37,9 +40,9 @@ abstract class Breed with _$Breed {
       lifeSpan: json['life_span']?.toString() ?? '',
       intelligence: _toInt(json['intelligence']),
       adaptability: _toInt(json['adaptability']),
-      imageUrl: image?['url']?.toString(),
-      imageWidth: _toInt(image?['width']),
-      imageHeight: _toInt(image?['height']),
+      imageUrl: imageMap?['url']?.toString(),
+      imageWidth: _toInt(imageMap?['width']),
+      imageHeight: _toInt(imageMap?['height']),
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:michi_wiki/core/constants/api_constants.dart';
 import 'package:michi_wiki/core/exceptions/app_exceptions.dart';
 import 'package:michi_wiki/core/models/breed.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_notifier.dart';
+import 'package:michi_wiki/features/breeds/application/breeds_search_provider.dart';
 import 'package:michi_wiki/features/breeds/application/breeds_state.dart';
 import 'package:michi_wiki/features/breeds/application/rate_limit_cooldown.dart';
 import 'package:michi_wiki/features/breeds/data/breeds_page.dart';
@@ -78,6 +79,60 @@ final class _PendingFirstPageRepository extends BreedsRepositoryStub {
     pageCalls++;
     return completer.future;
   }
+}
+
+/// Answers the first page `0` read at once and keeps every later read in
+/// [pending]: the shape of a refresh stranded while the applied query changes.
+final class _SlowRefreshRepository extends BreedsRepositoryStub {
+  _SlowRefreshRepository(this.breeds, {this.searchResults});
+
+  final List<Breed> breeds;
+  final List<Breed>? searchResults;
+  final Completer<BreedsPage> pending = Completer<BreedsPage>();
+  int pageCalls = 0;
+  int searchCalls = 0;
+
+  @override
+  Future<BreedsPage> getPage({required int page, required int limit}) {
+    pageCalls++;
+    if (pageCalls > 1) return pending.future;
+    return Future<BreedsPage>.syncValue(
+      _page(breeds, page: page, limit: limit),
+    );
+  }
+
+  @override
+  Future<BreedsPage> search({
+    required String query,
+    required int page,
+    required int limit,
+  }) async {
+    searchCalls++;
+    return _page(searchResults ?? breeds, page: page, limit: limit);
+  }
+
+  BreedsPage _page(List<Breed> all, {required int page, required int limit}) {
+    final start = page * limit;
+    return BreedsPage(
+      items: start >= all.length
+          ? const <Breed>[]
+          : all.sublist(start, (start + limit).clamp(0, all.length)),
+      page: page,
+      limit: limit,
+      totalCount: all.length,
+    );
+  }
+}
+
+/// The applied query, switchable by the test: changing it rebuilds the state
+/// machine without waiting for the debounce.
+final class _SwitchableAppliedQuery extends BreedsAppliedQuery {
+  @override
+  String build() => '';
+
+  String get query => state;
+
+  set query(String value) => state = value;
 }
 
 /// Paginates but reports no `pagination-count`, the shape `/breeds` would have
@@ -368,6 +423,139 @@ void main() {
       );
       await container.read(breedsNotifierProvider.future);
       expect(repository.pageCalls, 1);
+    });
+  });
+
+  group('refresh races', () {
+    test('a next page that lands after a refresh is discarded', () async {
+      final repository = _SlowNextPageRepository(_breeds(30));
+      final container = _container(repository);
+      await _start(container);
+      final notifier = container.read(breedsNotifierProvider.notifier);
+
+      final inFlight = notifier.loadMore();
+      await notifier.refresh();
+
+      repository.pending.complete(
+        repository._page(1, ApiConstants.breedsPageSize),
+      );
+      await inFlight;
+
+      final state = container.read(breedsNotifierProvider).requireValue;
+      expect(
+        state.items,
+        _breeds(25),
+        reason: 'a page read for the list the gesture restarted cannot land',
+      );
+      expect(state.page, 0);
+      expect(state.isLoadingMore, isFalse);
+      expect(
+        state.hasMore,
+        isTrue,
+        reason: 'page 1 is still unread, so the scroll can read it',
+      );
+
+      // Nothing is skipped: the scroll reads page 1 again on its own.
+      await notifier.loadMore();
+      final reloaded = container.read(breedsNotifierProvider).requireValue;
+      expect(repository.pageCalls, 3);
+      expect(reloaded.items, _breeds(30));
+      expect(reloaded.page, 1);
+    });
+
+    test(
+      'a refresh while a next page is in flight spends no request',
+      () async {
+        final repository = _SlowNextPageRepository(_breeds(30));
+        final container = _container(repository);
+        await _start(container);
+        final notifier = container.read(breedsNotifierProvider.notifier);
+
+        final inFlight = notifier.loadMore();
+        await notifier.refresh();
+
+        expect(
+          repository.pageCalls,
+          2,
+          reason: 'page 0 plus the one page already in flight',
+        );
+
+        // A scroll during the gesture cannot re-read the page it dropped: the
+        // request would be thrown away, and the plan allows ten per minute.
+        final scroll = notifier.loadMore();
+        expect(repository.pageCalls, 2);
+
+        repository.pending.complete(
+          repository._page(1, ApiConstants.breedsPageSize),
+        );
+        await Future.wait([inFlight, scroll]);
+
+        final state = container.read(breedsNotifierProvider).requireValue;
+        expect(state.items, _breeds(25));
+        expect(state.isLoadingMore, isFalse);
+      },
+    );
+
+    test('a failed next page after a refresh does not surface', () async {
+      final repository = _SlowNextPageRepository(_breeds(30));
+      final container = _container(repository);
+      await _start(container);
+      final notifier = container.read(breedsNotifierProvider.notifier);
+
+      final inFlight = notifier.loadMore();
+      await notifier.refresh();
+      repository.pending.completeError(const NetworkException());
+      await inFlight;
+
+      final state = container.read(breedsNotifierProvider);
+      expect(
+        state.hasError,
+        isFalse,
+        reason: 'the failure belongs to a page the gesture replaced',
+      );
+      expect(state.requireValue.loadMoreError, isNull);
+      expect(state.requireValue.items, _breeds(25));
+      expect(state.requireValue.page, 0);
+    });
+
+    test('a refresh that lands after the query changed is discarded', () async {
+      final repository = _SlowRefreshRepository(
+        _breeds(30),
+        searchResults: [_breed(99)],
+      );
+      final appliedQuery = _SwitchableAppliedQuery();
+      final container = ProviderContainer(
+        overrides: [
+          breedsRepositoryProvider.overrideWithValue(repository),
+          breedsAppliedQueryProvider.overrideWith(() => appliedQuery),
+        ],
+      );
+      addTearDown(container.dispose);
+      await _start(container);
+      final notifier = container.read(breedsNotifierProvider.notifier);
+
+      final refreshing = notifier.refresh();
+      appliedQuery.query = 'breed-99';
+      final searched = await container.read(breedsNotifierProvider.future);
+      expect(searched.query, 'breed-99');
+
+      // The page read for the list the user left arrives late.
+      repository.pending.complete(
+        repository._page(
+          _breeds(30),
+          page: 0,
+          limit: ApiConstants.breedsPageSize,
+        ),
+      );
+      await refreshing;
+
+      final state = container.read(breedsNotifierProvider).requireValue;
+      expect(
+        state.query,
+        'breed-99',
+        reason: 'the refresh belonged to the query the user left',
+      );
+      expect(state.items.map((breed) => breed.id), ['breed-99']);
     });
   });
 }

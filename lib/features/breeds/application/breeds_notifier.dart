@@ -24,17 +24,23 @@ class BreedsNotifier extends _$BreedsNotifier {
   /// no `pagination-count`. It is the only source of `hasMore` on the list.
   int? _totalCount;
 
+  /// Bumped whenever the list starts over (a rebuild or a refresh), so a read that
+  /// left before it can tell its result is stale and drop it instead of landing on
+  /// a state it never asked for.
+  int _generation = 0;
+
   @override
   Future<BreedsState> build() {
     // Watched, not read: a repository override (a test, a scope) has to rebuild
     // this state instead of leaving the previous one in place.
     ref.watch(breedsRepositoryProvider);
     _totalCount = null;
+    _generation++;
     return _firstPage(ref.watch(breedsAppliedQueryProvider));
   }
 
   /// Appends the next page. A no-op while a page is in flight, when `hasMore` is
-  /// false, or when the query changed after the page left.
+  /// false, or when the list restarted (a new query, a refresh) after it left.
   ///
   /// A failure keeps every item on screen and exposes itself as
   /// [BreedsState.loadMoreError]; it also closes `hasMore`, because scrolling is
@@ -44,12 +50,14 @@ class BreedsNotifier extends _$BreedsNotifier {
     if (current == null || current.isLoadingMore || !current.hasMore) return;
     final query = current.query;
     final nextPage = current.page + 1;
+    final generation = _generation;
     state = AsyncData(current.copyWith(isLoadingMore: true));
 
     try {
       final page = await _read(query: query, page: nextPage);
       final latest = state.value;
       if (latest == null || latest.query != query) return;
+      if (generation != _generation) return _dropStaleRead();
 
       final items = [...latest.items, ...page.items];
       _totalCount = page.totalCount ?? _totalCount;
@@ -69,6 +77,7 @@ class BreedsNotifier extends _$BreedsNotifier {
     } on AppException catch (error) {
       final latest = state.value;
       if (latest == null || latest.query != query) return;
+      if (generation != _generation) return _dropStaleRead();
       // The items are still on screen, so the failure is data for a notice, not a
       // state that replaces them.
       state = AsyncData(
@@ -84,14 +93,36 @@ class BreedsNotifier extends _$BreedsNotifier {
   /// Pull to refresh: drops the cached pages and reads page `0` again.
   ///
   /// Ignored while a request is in flight (the free plan allows ten per minute),
-  /// and `ref.invalidate` alone would re-read the warm cache for an hour.
+  /// and `ref.invalidate` alone would re-read the warm cache for an hour. A next
+  /// page already in flight is dropped rather than flushed: the gesture spends no
+  /// request, and the scroll reads that page again once it lands.
   Future<void> refresh() async {
     if (state.isLoading) return;
-    final query = state.value?.query ?? '';
+    final current = state.value;
+    if (current != null && current.isLoadingMore) {
+      // The page in flight belongs to the list this gesture restarts: dropping
+      // it keeps page 0 whole instead of appending a page read before it.
+      _generation++;
+      return;
+    }
+    final query = current?.query ?? '';
+    final generation = ++_generation;
     ref.read(breedsRepositoryProvider).clearCache();
     _totalCount = null;
     state = const AsyncLoading<BreedsState>();
-    state = await AsyncValue.guard(() => _firstPage(query));
+    final refreshed = await AsyncValue.guard(() => _firstPage(query));
+    // A query applied while the read was in flight already owns the state.
+    if (generation != _generation) return;
+    state = refreshed;
+  }
+
+  /// Drops the flag of a read whose result is going nowhere, so the scroll can ask
+  /// for that page again. Skipped while a newer build is loading, because that
+  /// state owns the flag.
+  void _dropStaleRead() {
+    final latest = state.value;
+    if (latest == null || !latest.isLoadingMore || state.isLoading) return;
+    state = AsyncData(latest.copyWith(isLoadingMore: false));
   }
 
   Future<BreedsState> _firstPage(String query) async {
