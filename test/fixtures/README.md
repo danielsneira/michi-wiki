@@ -1,20 +1,33 @@
-# Fixtures de test — origen de cada archivo
+# Test fixtures — what each file is
 
-## `breeds.json` — payload real, medido
+## `breeds.json` — the real payload, measured
 
-Copia **byte a byte** de la respuesta real de `GET /v1/breeds` (107 razas, medido el
-2026-12-05, `plans/api_reference.md` §8). No se recorta ni se reformatea: su valor está en
-conservar las rarezas del contrato real (`image` ausente en 41/107, `origin` null en 7,
-`life_span` sin separador en 7). Lo leen `test/core/models/breed_test.dart` (2a) y
-`test/core/network/breeds_api_test.dart` (2b).
+A byte-for-byte copy of a real `GET /v1/breeds` response: 107 breeds, measured 2026-12-05 and
+recorded in [docs/api-contract.md](../../docs/api-contract.md) under "The `Breed` payload".
 
-## `breeds_full_schema.json` — muestra sintética, NO medida
+It is not trimmed, reordered or reformatted, because its value is the oddities of the real
+contract: `image` absent in 41 of 107, `reference_image_id` null in the same 41, `origin` null
+in 7, `life_span` without a separator in 7, and the one corrupt `Caracat` record.
 
-Los 3 registros son **sintéticos**. No hubo ninguna cuenta de plan pago: el full breed
-schema nunca se midió (`plans/api_reference.md` §9). Cada registro parte de una raza real
-de `breeds.json` y le agrega los campos del full schema a mano, con valores plausibles del
-rango 1–5. **Nunca se cita como evidencia del contrato vivo**: existe sólo para ejercitar
-la rama donde `intelligence`/`adaptability` vienen con valor. Lo leen
-`test/core/models/breed_test.dart` (2a) y
-`test/features/breeds/presentation/breed_detail_screen_test.dart` (2g); los `testBreeds`
-con valor presente de `test/helpers/fakes.dart` salen de acá.
+Read by `test/core/models/breed_test.dart`, `test/core/models/breed_serialization_test.dart`,
+`test/core/network/breeds_api_test.dart` and
+`test/features/breeds/presentation/breed_detail_info_test.dart`.
+
+## `breeds_full_schema.json` — synthetic, never measured
+
+The three records are **invented**. No paid-plan account was involved and the full breed schema
+has never been measured; see "Why `intelligence` and `adaptability` are absent" in
+[docs/api-contract.md](../../docs/api-contract.md).
+
+Each record starts from the real breed with the same `id` in `breeds.json` — same fields, same
+values — and adds the full-schema fields by hand with plausible values in the 1–5 range:
+
+| `id` | Added | Exercises |
+| --- | --- | --- |
+| `abys` | the whole schema, 20 extra keys | `intelligence` and `adaptability` both present |
+| `amer` | `intelligence` only | one score present, the other absent |
+| `cara` | nothing | a real free-plan record, no scores at all |
+
+This file is **never evidence of the live contract**: it exists only to reach the branch where
+`intelligence`/`adaptability` arrive with a value, which the free plan never sends. Read by
+`test/core/models/breed_test.dart`.
