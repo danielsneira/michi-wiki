@@ -33,7 +33,7 @@ Write English everywhere: the repository and the screen say the same thing. Pick
 | Comments, doc comments, log and exception messages, error identifiers, YAML keys, scripts | English |
 | Test names and test descriptions | English |
 | Commit messages and branch names | English |
-| UI copy rendered to the user — `Michi Wiki`, `Breed name`, `More...`, `Origin`, `Country of origin`, `Intelligence`, `Adaptability`, `Life span`, `Search breeds`, `No breeds found for "{query}"` | English — named constants in one place, never literals inside widgets |
+| UI copy rendered to the user — `Michi Wiki`, `Breed name`, `More...`, `Origin`, `Temperament`, `Country of origin`, `Intelligence`, `Adaptability`, `Life span`, `Search breeds`, `No breeds found for "{query}"` | English — named constants in one place, never literals inside widgets |
 | Breed data from the API | English, shown verbatim, never translated |
 
 The UI copy lives in `lib/core/constants/app_strings.dart` as named constants. A visible literal inside a widget is wrong even when it works. Localisation is not offered: the free API plan answers `403` for `?lang=`, so the product is English-only by measurement, not by omission.
@@ -217,6 +217,7 @@ Consequences you must respect:
 
 - **A missing field is hidden, not rendered.** No `—`, no empty label, no reserved row in the detail: the field does not exist on screen. In the card foot the row is not drawn either; the space a full foot row takes is reserved so the grid row keeps one height. A missing photo is different from a failed photo: no `image` → design-system placeholder, download error → the splash logo.
 - `life_span` is displayed as returned. Do not convert it to a number or a range object.
+- The card foot is `origin` + `temperament`, never `intelligence`: temperament is present in 107 of 107, intelligence in 0 of 107. Temperament is capped at `InfoRow.stackedValueMaxLines` and ellipsized; the reserved foot height and the skeleton follow that cap.
 - Decode tolerantly: `as num?` for numeric fields, then narrow.
 - A page is not "everything": `hasMore` comes from `pagination-count` on `/breeds` and from `items.length < limit` on search, never from a guess of 107.
 

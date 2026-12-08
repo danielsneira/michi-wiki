@@ -9,6 +9,7 @@ void main() {
     expect(AppStrings.originLabel, 'Origin');
     expect(AppStrings.detailCountryLabel, 'Country of origin');
     expect(AppStrings.intelligenceLabel, 'Intelligence');
+    expect(AppStrings.temperamentLabel, 'Temperament');
     expect(AppStrings.adaptabilityLabel, 'Adaptability');
     expect(AppStrings.lifeSpanLabel, 'Life span');
     expect(AppStrings.searchHint, 'Search breeds');

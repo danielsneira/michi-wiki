@@ -18,11 +18,11 @@ import '../../../helpers/ui_test_helpers.dart';
 const String _longName =
     'Norwegian Forest Cat of the Northern Fjords and Beyond';
 
-Breed _breed() => const Breed(
+Breed _breed({String temperament = 'Calm'}) => Breed(
   id: 'norw',
   name: _longName,
   description: 'A large, sturdy cat.',
-  temperament: 'Calm',
+  temperament: temperament,
   lifeSpan: '14-16',
   origin: 'Norway',
   intelligence: 4,
@@ -61,6 +61,42 @@ void main() {
       skeleton.height,
       closeTo(card.height, 0.5),
       reason: 'the skeleton stands in for the card: the list must not jump',
+    );
+  });
+
+  testWidgets('matches a card whose foot value takes two lines', (
+    tester,
+  ) async {
+    const width = 320.0;
+    const longTemperament =
+        'Affectionate, Curious, Gentle, Intelligent, Interactive, Lively, '
+        'Loyal, Playful, Sensible, Social';
+
+    await pumpSharedUi(
+      tester,
+      const SizedBox(width: width, child: BreedCardSkeleton()),
+    );
+    final skeleton = tester.getSize(find.byType(BreedCardSkeleton));
+
+    await pumpSharedUi(
+      tester,
+      SizedBox(
+        width: width,
+        child: BreedCard(
+          breed: _breed(temperament: longTemperament),
+          imageFactory: FakeNetworkImageFactory().call,
+          onOpen: (_) {},
+          onMore: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = tester.getSize(find.byType(BreedCard));
+
+    expect(
+      skeleton.height,
+      closeTo(card.height, 0.5),
+      reason: 'the skeleton stands in for the tallest card, not the shortest',
     );
   });
 

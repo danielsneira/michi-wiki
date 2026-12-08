@@ -90,7 +90,7 @@ Measured over all 107 breeds. "Null/absent" distinguishes the two: `null` is a p
 | `id` | `String` | 0 / 0 | Yes → `String` | Identity; it is the `:id` of the detail route |
 | `name` | `String` | 0 / 0 | Yes → `String` | Card and detail heading; also what the search matches |
 | `description` | `String` | 0 / 0 | Yes → `String` | Detail body text |
-| `temperament` | `String` | 0 / 0 | Yes → `String` | Comma-separated list, shown as it arrives |
+| `temperament` | `String` | 0 / 0 | Yes → `String` | Comma-separated list, shown as it arrives; the card's second foot cell, because it is present in 107/107 while `intelligence` is present in 0/107 |
 | `origin` | `String` | **7 null**, 0 absent | Yes → `String?` | A missing country is `null`, never `''` |
 | `life_span` | `String` | 0 / 0 | Yes → `String` | Free text: `"14-17"` in 100 records and a bare `"1"`, `"4"`, `"5"` in 7 |
 | `intelligence` | absent | **absent in 107/107** | Yes → `int?` | The key does not exist on a free-plan account; see below |
@@ -118,6 +118,7 @@ Consequences, all of which the current code already respects:
 - The model declares them `int?`, so a paid account needs no migration and no recompile.
 - The UI decides **per record**, not per account: a value means the row is drawn; no value means the row, its label and its space do not exist.
 - They are never invented, never derived from `temperament`, never hardcoded per breed.
+- The card foot therefore pairs `origin` with `temperament` (107/107) rather than with `intelligence` (0/107): the free plan would otherwise leave the foot of a breed without origin empty.
 - The other eleven 1–5 scores and the booleans of the "full breed schema" are not modelled; they reach the map, get discarded, and showing them would be a new product decision.
 
 ### Missing, corrupt and free-form data

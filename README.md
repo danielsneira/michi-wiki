@@ -11,6 +11,7 @@ Three screens: **splash**, **landing** (list + search) and **detail**.
 - **Detail by id** (`GET /v1/breeds/{id}`): the screen paints the breed the list already loaded and confirms it with the endpoint, so opening a card does not flash. If the request fails, the loaded record stays; only a `404` without previous data shows "breed not found".
 - **1-hour in-memory cache** for list pages and details, with an injectable clock. It never caches searches or failures, and pull-to-refresh clears it.
 - **A missing value is not drawn.** No row, no cell, no label, no placeholder dash: the block simply does not exist. In the grid the card keeps its foot-row height so the layout stays aligned.
+- **The card foot shows `Origin` and `Temperament`.** Temperament is the field the free plan actually returns (107 of 107), so the seven breeds without an origin still carry a value instead of an empty foot; the long comma-separated list is capped at two lines and ellipsized.
 - **1, 2 or 3 columns** by logical width, with a floor of 2 columns in landscape.
 - **Card-height skeletons** while the first page loads and while the next one arrives, instead of a full-screen spinner.
 - **Photos:** a breed without `image` shows the design-system placeholder with the cat illustration; a photo that exists and fails to download shows the splash logo. Two different states, never a hole.
@@ -124,7 +125,7 @@ That is the free plan's limit, and the whole data layer is read against it.
 Docs: <https://developers.thecatapi.com/>. Everything below is measured over the real 107-breed payload; commands and full detail are in [docs/api-contract.md](docs/api-contract.md).
 
 1. **41 of 107 breeds have no photo.** The `image` key is absent (not `null`). The card reserves the box and paints the placeholder; a photo that fails to download shows the splash logo. Never a hole.
-2. **`intelligence` and `adaptability` do not exist on the free plan** (0 of 107). The gate is the account plan, not the key. The model declares them `int?` so they activate on their own the day they arrive, and until then the row is not drawn — they are never invented or derived from `temperament`.
+2. **`intelligence` and `adaptability` do not exist on the free plan** (0 of 107). The gate is the account plan, not the key. The model declares them `int?` so they activate on their own the day they arrive, and until then the row is not drawn — they are never invented or derived from `temperament`. That absence is why the card foot shows `temperament` (107/107) and keeps the scores for the detail.
 3. **One record is corrupt.** `Caracat`'s `description` ends with the numeric tail of the columns that follow it, and its `weight`/`height` carry shifted phrases. The app trims that tail from the description and shows the rest; `weight` and `height` are not modelled, so the shifted values never reach the screen.
 4. **`life_span` is free text:** `"14-17"`, and seven breeds carry a bare `"1"`. It is shown raw, never parsed. `origin` is `null` in 7 of 107, and then that row is not drawn.
 

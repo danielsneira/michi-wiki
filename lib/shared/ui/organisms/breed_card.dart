@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +8,16 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/atoms/app_network_image.dart';
+import 'package:michi_wiki/shared/ui/molecules/card_foot.dart';
 import 'package:michi_wiki/shared/ui/molecules/info_row.dart';
 import 'package:michi_wiki/shared/ui/network_image_factory.dart';
 
 /// The breed card: header with the name and `More...`, the photo, then the origin
-/// and intelligence columns. Everything arrives by constructor — the card reads no
+/// and temperament columns. Everything arrives by constructor — the card reads no
 /// provider, so it mounts without a `ProviderScope`.
+///
+/// Temperament is the second foot cell because it is present in every breed the
+/// free plan returns, while the 1–5 scores are not; intelligence stays detail data.
 class BreedCard extends StatelessWidget {
   const BreedCard({
     required this.breed,
@@ -55,11 +58,8 @@ class BreedCard extends StatelessWidget {
     final footRows = <Widget>[
       if (InfoRow.hasValue(breed.origin))
         InfoRow(label: AppStrings.originLabel, value: breed.origin),
-      if (InfoRow.hasValue(breed.intelligence?.toString()))
-        InfoRow(
-          label: AppStrings.intelligenceLabel,
-          value: breed.intelligence?.toString(),
-        ),
+      if (InfoRow.hasValue(breed.temperament))
+        InfoRow(label: AppStrings.temperamentLabel, value: breed.temperament),
     ];
 
     return Material(
@@ -148,7 +148,7 @@ class BreedCard extends StatelessWidget {
               // reserved: the card keeps the grid height of the card beside it.
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: _footHeight(context, typography, spacing),
+                  minHeight: CardFoot.height(context),
                 ),
                 child: footRows.isEmpty
                     ? const SizedBox(width: double.infinity)
@@ -173,37 +173,4 @@ class BreedCard extends StatelessWidget {
       ),
     );
   }
-
-  /// Height a full foot row takes: label, `space4`, value, or
-  /// [AppSpacing.dataRowHeight] when those two lines fit inside it.
-  ///
-  /// Measured with the engine instead of multiplying `fontSize` by `height`,
-  /// because line boxes are the engine's call; reserving it keeps a card with no
-  /// data at the height of the cards beside it, at any text scale.
-  static double _footHeight(
-    BuildContext context,
-    AppTypographyExtension typography,
-    AppSpacingExtension spacing,
-  ) {
-    double lineHeight(TextStyle style) {
-      final painter = TextPainter(
-        text: TextSpan(text: _footProbeText, style: style),
-        maxLines: 1,
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      final height = painter.height;
-      painter.dispose();
-      return height;
-    }
-
-    final natural =
-        lineHeight(typography.label) +
-        spacing.space4 +
-        lineHeight(typography.bodySmall);
-    return math.max(natural, AppSpacing.dataRowHeight);
-  }
 }
-
-/// Text whose wrapping is irrelevant: only its line boxes are measured.
-const String _footProbeText = 'Breed';

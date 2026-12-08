@@ -102,8 +102,8 @@ test/
 | Manual retry only | A failure is published once and never retried automatically; providers survive their last listener |
 | `429` cooldown | A `429` opens the 60-second window from the list, the pagination and the detail; the counter reaches zero and only re-enables the action; the first frame shows the full window, not `0 s` |
 | Detail seeded from the list | The endpoint confirms the record; on failure the list record is kept with no error screen; without a seed a `404` is "not found"; a `429` opens the cooldown the same way |
-| The empty is not drawn | A row without a value does not exist (no label, no reserved height); the card keeps its foot-row height without drawing it; an empty description draws neither its block nor its separator |
-| Card and foot row | Header with name and `More...`, photo at 3:2, cells per field; no prefetch of a photo that does not exist; haptics fire where they should |
+| The empty is not drawn | A row without a value does not exist (no label, no reserved height); the card keeps its full foot-row height without drawing it; an empty description draws neither its block nor its separator |
+| Card and foot row | Header with name and `More...`, photo at 3:2, `Origin` and `Temperament` cells, one cell at full width when the other is empty; a long temperament ellipsized at two lines without growing the card; the skeleton matches the card's height; no prefetch of a photo that does not exist; haptics fire where they should |
 | Infinite scroll and its edges | Near the end the next page is requested once; a `429` on the next page is not retried by scrolling; unmounting mid-scroll breaks nothing; a search with a page in flight discards the late page |
 | Skeletons instead of a spinner | First load and next-page footer draw three card-height skeletons, no spinner |
 | Columns by width and orientation | 599.9 → 1 column, 600 and 1024 → 2, 1025 → 3; landscape raises the floor to 2 without lowering a wider grid |

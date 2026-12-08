@@ -4,6 +4,7 @@ abstract final class AppStrings {
   static const String moreActionLabel = 'More...';
   static const String nameLabel = 'Breed name';
   static const String originLabel = 'Origin';
+  static const String temperamentLabel = 'Temperament';
   static const String detailCountryLabel = 'Country of origin';
   static const String intelligenceLabel = 'Intelligence';
   static const String adaptabilityLabel = 'Adaptability';

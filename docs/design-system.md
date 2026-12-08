@@ -83,8 +83,8 @@ No other family is allowed. Both are loaded through `google_fonts`, so the first
 | `typeHeadline` | 1.5 rem | Source Serif 4 | 600 | 1.25 | Breed name in the detail bar |
 | `typeTitle` | 1.125 rem | Inter | 600 | 1.35 | `Breed name` in the card header |
 | `typeBody` | 1 rem | Inter | 400 | 1.6 | Breed description |
-| `typeBodySm` | 0.875 rem | Inter | 400 | 1.6 | Data values: country, intelligence, adaptability |
-| `typeLabel` | 0.75 rem | Inter | 600 | 1.4 | `Origin`, `Intelligence`, `Adaptability`; uppercase, +8% tracking |
+| `typeBodySm` | 0.875 rem | Inter | 400 | 1.6 | Data values: country, temperament, the 1–5 scores |
+| `typeLabel` | 0.75 rem | Inter | 600 | 1.4 | `Origin`, `Temperament`, `Adaptability`; uppercase, +8% tracking |
 | `typeAction` | 0.875 rem | Inter | 500 | 1.4 | The `More...` card action |
 
 Breed data (name, description, temperament) arrives in English and is shown verbatim. UI copy is English too and lives as named constants in `lib/core/constants/app_strings.dart`, never as a literal inside a widget. The free API plan does not localise (`?lang=` is `403`), so there is no language switch.
@@ -101,6 +101,7 @@ Breed data (name, description, temperament) arrives in English and is shown verb
 | `dataRowHeight` | 48 |
 | `cardPhotoAspect` | 3:2 |
 | `cardNameMaxLines` | 2 |
+| `InfoRow.stackedValueMaxLines` | 2 |
 | `detailImageMax` / `detailImageMaxLandscape` | 360 / 280 |
 | `detailInfoMin` | 200 |
 | `focusRingWidth` / `focusRingOffset` | 2 / 2 |
@@ -160,15 +161,17 @@ Card anatomy, top to bottom:
 
 1. **Header row** — minimum height `touchTargetMin`. `Breed name` on the left in `typeTitle` / `onSurface`; `More...` on the right in `typeAction` / `onSurfaceVariant`, same baseline. No icon, no arrow, no underline.
 2. **Photo** — full card width, fixed `cardPhotoAspect` (3:2), centered crop on the subject. No overlay, no gradient, no text on top. It touches no corner, so the card radius never clips it.
-3. **Foot row** — two equal columns: `Origin` on the left, `Intelligence` on the right; label above in `typeLabel` / `onSurfaceVariant`, value below in `typeBodySm` / `onSurface`, `space4` apart.
+3. **Foot row** — two equal columns: `Origin` on the left, `Temperament` on the right; label above in `typeLabel` / `onSurfaceVariant`, value below in `typeBodySm` / `onSurface`, `space4` apart. Temperament is the second cell because it arrives in all 107 breeds while `intelligence` arrives in none on the free plan; the equal columns keep the foot one row tall, which a full-width temperament row would double.
 
-**The empty hides.** A cell without a value is not drawn and the other cell takes the full width. With both empty the foot row is not drawn, and the card **keeps its grid height** by reserving a full foot row measured with the layout engine (so it still holds at any text scale). The card background is `surfaceContainerLow`, radius `radiusMedium`, padding `space20`, `space8` between header and photo, `space16` between photo and foot, `space24` between cards. No internal dividers: no line is ever drawn between header, photo and foot.
+**A long value wraps twice, then ellipsizes.** `InfoRow.stackedValueMaxLines` (2) is the cap, and a comma-separated temperament simply ends in `…`. The reserved height below counts those two value lines, so the second line never grows a card.
+
+**The empty hides.** A cell without a value is not drawn and the other cell takes the full width. With both empty the foot row is not drawn, and the card **keeps its grid height** by reserving a full foot row — label plus the value lines `InfoRow.stackedValueMaxLines` keeps — measured with the layout engine (so it still holds at any text scale). The card background is `surfaceContainerLow`, radius `radiusMedium`, padding `space20`, `space8` between header and photo, `space16` between photo and foot, `space24` between cards. No internal dividers: no line is ever drawn between header, photo and foot.
 
 Grid columns: `compact` (<600) → 1, `medium` (600–1024 inclusive) → 2, `expanded` (>1024) → 3, and landscape raises the floor to 2: `max(columnsForWidth(width), orientation == landscape ? 2 : 1)`. A landscape 568-wide phone goes from 1 to 2 columns; a landscape tablet keeps the 3 its width gives it, because the floor is a minimum, never a ceiling. The card anatomy does not change with width.
 
 Card states: default `surfaceContainerLow` on `surface`, no shadow; pressed to `surfaceContainerHighest` over `motionFast`, no scale; focus ring on a `radiusMedium` perimeter. Disabled does not apply: a breed with missing data is shown whole, not dimmed.
 
-**Loading** uses card skeletons, three per batch, with a real card's height (header bar, photo block in `cardPhotoAspect`, foot bar), all in `surfaceContainerHigh`, static, no shimmer. The photo block and the in-progress photo state paint the cat illustration centered at low opacity. The same skeleton is the footer while the next page loads, so there is never a full-screen spinner.
+**Loading** uses card skeletons, three per batch, with a real card's height (header bar, photo block in `cardPhotoAspect`, foot bar drawn at the same reserved height the card uses), all in `surfaceContainerHigh`, static, no shimmer. The photo block and the in-progress photo state paint the cat illustration centered at low opacity. The same skeleton is the footer while the next page loads, so there is never a full-screen spinner.
 
 **Photo states are three, and they differ:** no `image` → design-system placeholder (the illustration, low opacity, no download attempted); download in progress → static skeleton; download failed → the splash logo over `surfaceContainerHigh`, with the reserved ratio intact. The `ImageProvider` enters by constructor: `CachedNetworkImageProvider` in production, an injected `MemoryImage` in widget tests, so the package never decides the error state.
 

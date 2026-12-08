@@ -34,6 +34,10 @@ class InfoRow extends StatelessWidget {
 
   final InfoRowLayout layout;
 
+  /// Lines a stacked value keeps before it ellipsizes. The card foot reserves a
+  /// full row against this count, so a long value never resizes the grid row.
+  static const int stackedValueMaxLines = 2;
+
   static bool hasValue(String? value) =>
       value != null && value.trim().isNotEmpty;
 
@@ -61,7 +65,7 @@ class InfoRow extends StatelessWidget {
     final valueText = Text(
       current!,
       style: typography.bodySmall.copyWith(color: colors.onSurface),
-      maxLines: 2,
+      maxLines: stackedValueMaxLines,
       overflow: TextOverflow.ellipsis,
     );
 

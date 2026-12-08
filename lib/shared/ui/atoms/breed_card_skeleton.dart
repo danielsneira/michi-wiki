@@ -5,6 +5,7 @@ import 'package:michi_wiki/core/theme/app_colors.dart';
 import 'package:michi_wiki/core/theme/app_spacing.dart';
 import 'package:michi_wiki/core/theme/app_typography.dart';
 import 'package:michi_wiki/shared/ui/atoms/photo_illustration.dart';
+import 'package:michi_wiki/shared/ui/molecules/card_foot.dart';
 
 /// The card's shape with no data in it: header bar, photo block and foot bar on
 /// the card plane, all of them static.
@@ -68,7 +69,8 @@ class BreedCardSkeleton extends StatelessWidget {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: spacing.space16),
             child: SizedBox(
-              height: AppSpacing.dataRowHeight,
+              // The same reservation the card makes, so the two stay level.
+              height: CardFoot.height(context),
               child: ColoredBox(color: block),
             ),
           ),

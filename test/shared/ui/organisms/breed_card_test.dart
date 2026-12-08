@@ -37,18 +37,23 @@ final class HapticRecorder {
   }
 }
 
+/// A real temperament: a long comma-separated list, unlike a single word.
+const String _longTemperament =
+    'Affectionate, Curious, Gentle, Intelligent, Interactive, Lively, Loyal, '
+    'Playful, Sensible, Social';
+
 Breed _breed({
   String? origin = 'Egypt',
-  int? intelligence,
+  String temperament = 'Active',
   String? imageUrl = _imageUrl,
 }) => Breed(
   id: 'emau',
   name: 'Egyptian Mau',
   description: 'A spotted cat.',
-  temperament: 'Active',
+  temperament: temperament,
   lifeSpan: '12-15',
   origin: origin,
-  intelligence: intelligence,
+  intelligence: 5,
   imageUrl: imageUrl,
 );
 
@@ -73,18 +78,17 @@ void main() {
   ) async {
     await pumpSharedUi(
       tester,
-      _card(
-        _breed(intelligence: 5),
-        imageFactory: FakeNetworkImageFactory().call,
-      ),
+      _card(_breed(), imageFactory: FakeNetworkImageFactory().call),
     );
 
     expect(find.text('Egyptian Mau'), findsOneWidget);
     expect(find.text(AppStrings.moreActionLabel), findsOneWidget);
     expect(find.text(AppStrings.originLabel), findsOneWidget);
-    expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+    expect(find.text(AppStrings.temperamentLabel), findsOneWidget);
     expect(find.text('Egypt'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    // Intelligence is detail data: the card foot no longer shows it.
+    expect(find.text(AppStrings.intelligenceLabel), findsNothing);
 
     expect(find.text(AppStrings.detailCountryLabel), findsNothing);
 
@@ -97,7 +101,7 @@ void main() {
   });
 
   testWidgets('More... calls onMore without opening the card', (tester) async {
-    final breed = _breed(intelligence: 5);
+    final breed = _breed();
     final opened = <Breed>[];
     final more = <Breed>[];
 
@@ -119,7 +123,7 @@ void main() {
   });
 
   testWidgets('tapping the card calls onOpen with its breed', (tester) async {
-    final breed = _breed(intelligence: 5);
+    final breed = _breed();
     final opened = <Breed>[];
     final more = <Breed>[];
 
@@ -141,19 +145,21 @@ void main() {
   });
 
   group('foot row', () {
-    testWidgets('draws both cells when both values exist', (tester) async {
+    testWidgets('draws origin and temperament when both values exist', (
+      tester,
+    ) async {
       await pumpSharedUi(
         tester,
         _card(
-          _breed(intelligence: 5),
+          _breed(temperament: _longTemperament),
           imageFactory: FakeNetworkImageFactory().call,
         ),
       );
 
       expect(find.text(AppStrings.originLabel), findsOneWidget);
-      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
+      expect(find.text(AppStrings.temperamentLabel), findsOneWidget);
       expect(find.text('Egypt'), findsOneWidget);
-      expect(find.text('5'), findsOneWidget);
+      expect(find.text(_longTemperament), findsOneWidget);
     });
 
     test('draws no cell for a missing value', () async {
@@ -169,16 +175,38 @@ void main() {
       await pumpSharedUi(
         tester,
         _card(
-          _breed(origin: 'Egypt'),
+          _breed(temperament: ''),
           imageFactory: FakeNetworkImageFactory().call,
         ),
       );
 
       expect(find.text(AppStrings.originLabel), findsOneWidget);
       expect(find.text('Egypt'), findsOneWidget);
-      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+      expect(find.text(AppStrings.temperamentLabel), findsNothing);
 
       // The card keeps the grid height and the surviving cell owns the row.
+      final cell = tester.getSize(find.byType(InfoRow));
+      final content = tester.getSize(find.byType(BreedCard)).width;
+      expect(cell.width, content - AppSpacing.space16 * 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a breed without origin still draws its temperament', (
+      tester,
+    ) async {
+      // Seven of the 107 real breeds carry no origin; the card used to look empty.
+      await pumpSharedUi(
+        tester,
+        _card(
+          _breed(origin: null, temperament: _longTemperament),
+          imageFactory: FakeNetworkImageFactory().call,
+        ),
+      );
+
+      expect(find.text(AppStrings.originLabel), findsNothing);
+      expect(find.text(AppStrings.temperamentLabel), findsOneWidget);
+      expect(find.text(_longTemperament), findsOneWidget);
+
       final cell = tester.getSize(find.byType(InfoRow));
       final content = tester.getSize(find.byType(BreedCard)).width;
       expect(cell.width, content - AppSpacing.space16 * 2);
@@ -192,7 +220,7 @@ void main() {
         await pumpSharedUi(
           tester,
           _card(
-            _breed(origin: 'Iran', intelligence: 5),
+            _breed(origin: 'Iran'),
             imageFactory: FakeNetworkImageFactory().call,
           ),
           textScale: textScale,
@@ -202,14 +230,14 @@ void main() {
         await pumpSharedUi(
           tester,
           _card(
-            _breed(origin: 'Iran', intelligence: null),
+            _breed(origin: 'Iran', temperament: ''),
             imageFactory: FakeNetworkImageFactory().call,
           ),
           textScale: textScale,
         );
 
         expect(find.text(AppStrings.originLabel), findsOneWidget);
-        expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+        expect(find.text(AppStrings.temperamentLabel), findsNothing);
         expect(
           tester.getSize(find.byType(BreedCard)).height,
           closeTo(fullHeight, 0.5),
@@ -222,10 +250,9 @@ void main() {
         await pumpSharedUi(
           tester,
           _card(
-            // `Iran` stays on one line in the square test font even at a 2.0
-            // text scale, which is the case the reserved box models: a full
-            // row of label plus one line of value.
-            _breed(origin: 'Iran', intelligence: 5),
+            // The reserved box models a full foot row: a label plus the value
+            // lines `InfoRow` keeps.
+            _breed(origin: 'Iran'),
             imageFactory: FakeNetworkImageFactory().call,
           ),
           textScale: textScale,
@@ -235,19 +262,51 @@ void main() {
         await pumpSharedUi(
           tester,
           _card(
-            _breed(origin: null, intelligence: null),
+            _breed(origin: null, temperament: ''),
             imageFactory: FakeNetworkImageFactory().call,
           ),
           textScale: textScale,
         );
 
         expect(find.text(AppStrings.originLabel), findsNothing);
-        expect(find.text(AppStrings.intelligenceLabel), findsNothing);
+        expect(find.text(AppStrings.temperamentLabel), findsNothing);
         expect(find.byType(InfoRow), findsNothing);
         expect(
           tester.getSize(find.byType(BreedCard)).height,
           closeTo(fullHeight, 0.5),
           reason: 'the grid row must not change height because data is missing',
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a long temperament is ellipsized, not taller, at text scale '
+          '$textScale', (tester) async {
+        await pumpSharedUi(
+          tester,
+          _card(
+            _breed(temperament: 'Calm'),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+        final shortHeight = tester.getSize(find.byType(BreedCard)).height;
+
+        await pumpSharedUi(
+          tester,
+          _card(
+            _breed(temperament: _longTemperament),
+            imageFactory: FakeNetworkImageFactory().call,
+          ),
+          textScale: textScale,
+        );
+
+        final value = tester.widget<Text>(find.text(_longTemperament));
+        expect(value.maxLines, InfoRow.stackedValueMaxLines);
+        expect(value.overflow, TextOverflow.ellipsis);
+        expect(
+          tester.getSize(find.byType(BreedCard)).height,
+          closeTo(shortHeight, 0.5),
+          reason: 'a second temperament line must not resize the grid row',
         );
         expect(tester.takeException(), isNull);
       });
@@ -327,7 +386,7 @@ void main() {
   group('haptics', () {
     testWidgets('opening the card fires a light impact once', (tester) async {
       final haptics = HapticRecorder();
-      final breed = _breed(intelligence: 5);
+      final breed = _breed();
       final opened = <Breed>[];
 
       await pumpSharedUi(
@@ -350,7 +409,7 @@ void main() {
       tester,
     ) async {
       final haptics = HapticRecorder();
-      final breed = _breed(intelligence: 5);
+      final breed = _breed();
       final more = <Breed>[];
       final opened = <Breed>[];
 
@@ -377,10 +436,7 @@ void main() {
 
       await pumpSharedUi(
         tester,
-        _card(
-          _breed(intelligence: 5),
-          imageFactory: FakeNetworkImageFactory().call,
-        ),
+        _card(_breed(), imageFactory: FakeNetworkImageFactory().call),
       );
 
       expect(haptics.calls, isEmpty);

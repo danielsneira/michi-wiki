@@ -39,7 +39,7 @@ Breed _breed(
   int index, {
   String? name,
   String? origin = 'Egypt',
-  int? intelligence,
+  String? temperament,
   String? imageUrl = 'https://example.test/cat.jpg',
 }) {
   final label = index.toString().padLeft(2, '0');
@@ -47,10 +47,9 @@ Breed _breed(
     id: 'breed-$label',
     name: name ?? 'Breed $label',
     description: 'Description $label',
-    temperament: 'Temperament $label',
+    temperament: temperament ?? 'Temperament $label',
     lifeSpan: '12-15',
     origin: origin,
-    intelligence: intelligence,
     imageUrl: imageUrl,
   );
 }
@@ -250,15 +249,16 @@ void main() {
       await _pumpLanding(
         tester,
         repository: FakeBreedsRepository(
-          breeds: [_breed(1, name: 'Persian', intelligence: 3)],
+          breeds: [_breed(1, name: 'Persian', temperament: 'Gentle')],
         ),
       );
 
       expect(find.text('Persian'), findsOneWidget);
       expect(find.text(AppStrings.moreActionLabel), findsOneWidget);
       expect(find.text(AppStrings.originLabel), findsOneWidget);
-      expect(find.text(AppStrings.intelligenceLabel), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text(AppStrings.temperamentLabel), findsOneWidget);
+      expect(find.text('Gentle'), findsOneWidget);
+      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
     });
 
     testWidgets('twenty breeds scroll down to the last card with no overflow', (
@@ -297,19 +297,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a breed without intelligence draws no intelligence cell', (
+    testWidgets('a breed without temperament draws no temperament cell', (
       tester,
     ) async {
       await _pumpLanding(
         tester,
         repository: FakeBreedsRepository(
-          breeds: [_breed(1, name: 'Persian', intelligence: null)],
+          breeds: [_breed(1, name: 'Persian', temperament: '')],
         ),
       );
 
       expect(find.text(AppStrings.originLabel), findsOneWidget);
-      expect(find.text(AppStrings.intelligenceLabel), findsNothing);
-      expect(find.text('null'), findsNothing);
+      expect(find.text(AppStrings.temperamentLabel), findsNothing);
     });
 
     testWidgets('a card with no foot data keeps the height of a full card', (
@@ -319,8 +318,8 @@ void main() {
         tester,
         repository: FakeBreedsRepository(
           breeds: [
-            _breed(1, name: 'Persian', intelligence: 3),
-            _breed(2, name: 'Siamese', origin: null, intelligence: null),
+            _breed(1, name: 'Persian'),
+            _breed(2, name: 'Siamese', origin: null, temperament: ''),
           ],
         ),
         size: const Size(800, 900),
